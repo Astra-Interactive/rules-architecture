@@ -278,7 +278,7 @@ ReExportShape	modules/probe/std/src/probes.rs:14	probe_print_stdout	A non-privat
 ReExportShape	modules/probe/std/src/probes.rs:18	probe_print_stderr	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 ReExportShape	modules/probe/std/src/probes.rs:22	probe_dbg_macro	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 ReExportShape	modules/probe/std/src/probes.rs:26	probe_allow_attributes	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
-ExpectScope	modules/probe/std/src/probes.rs:29	probe::probes	Expect only a prescribed lint on the smallest item, never an inner attribute or module (notes.rs.md)
+ExpectScope	modules/probe/std/src/probes.rs:29	probe::probes	Expect only a prescribed lint on the smallest item, never an inner attribute or module (exceptions.rs.md)
 ReExportShape	modules/probe/std/src/probes.rs:32	probe_let_underscore_must_use	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 ReExportShape	modules/probe/std/src/probes.rs:36	probe_unused_result_ok	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 ReExportShape	modules/probe/std/src/probes.rs:40	probe_undocumented_unsafe_blocks	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
@@ -313,9 +313,9 @@ PluralPackageName	modules/probe/std/src/probes.rs:211	probe::probes::tests	name 
 RootFileShape	modules/probe/std/src/probes.rs:211	probe::probes	only the crate root declares modules
 TestMirror	modules/probe/std/src/probes.rs:211	probe::probes	tests live in the root test block; path attributes belong only to the root test and fixture blocks
 TestMirror	modules/probe/std/src/probes.rs:213	probe::probes	tests live in the root test block; path attributes belong only to the root test and fixture blocks
-TestFunctionName	modules/probe/std/src/probes.rs:214	probe::probes::tests::probe_silent_allow_unwrap_in_tests	Use given_<state>_when_<action>_then_<outcome> for a test (testing.rs.md)
+TestFunctionName	modules/probe/std/src/probes.rs:214	probe::probes::tests::probe_silent_allow_unwrap_in_tests	Use given_<state>_when_<action>_then_<outcome> for a test (testing-rust skill)
 TestMirror	modules/probe/std/src/probes.rs:219	probe::probes	tests live in the root test block; path attributes belong only to the root test and fixture blocks
-TestFunctionName	modules/probe/std/src/probes.rs:220	probe::probes::tests::probe_silent_allow_expect_in_tests	Use given_<state>_when_<action>_then_<outcome> for a test (testing.rs.md)
+TestFunctionName	modules/probe/std/src/probes.rs:220	probe::probes::tests::probe_silent_allow_expect_in_tests	Use given_<state>_when_<action>_then_<outcome> for a test (testing-rust skill)
 KindShape	modules/probe/time/src/lib.rs:1	probe_time::probes	a concept holds kind blocks; files live in a named kind
 RootFileShape	modules/probe/time/src/lib.rs:1	probe_time	the root file holds only the module tree and the items the platform calls
 ReExportShape	modules/probe/time/src/probes.rs:1	probe_chrono_utc_now	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block

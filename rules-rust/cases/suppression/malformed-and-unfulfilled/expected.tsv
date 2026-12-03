@@ -17,7 +17,7 @@ MalformedExpectation	modules/sample/src/sample/checks.rs:9	AnonymousTuple	the re
 ReExportShape	modules/sample/src/sample/checks.rs:9	blank_reason	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 VisibilityTier	modules/sample/src/sample/checks.rs:9	blank_reason	visibility follows the actual workspace users of the item
 AnonymousTuple	modules/sample/src/sample/checks.rs:10	case_sample::sample::checks	a tuple of 2 elements as a type: use a struct with named fields (no-tuples.rs.md)
-ExpectScope	modules/sample/src/sample/checks.rs:11	case_sample::sample::checks	Expect only a prescribed lint on the smallest item, never an inner attribute or module (notes.rs.md)
+ExpectScope	modules/sample/src/sample/checks.rs:11	case_sample::sample::checks	Expect only a prescribed lint on the smallest item, never an inner attribute or module (exceptions.rs.md)
 MalformedExpectation	modules/sample/src/sample/checks.rs:11		the predicate must be the bare `klibs_rules`
 ReExportShape	modules/sample/src/sample/checks.rs:11	other_predicate	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 VisibilityTier	modules/sample/src/sample/checks.rs:11	other_predicate	visibility follows the actual workspace users of the item

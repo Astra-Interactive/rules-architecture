@@ -237,7 +237,7 @@ impl<'source> NameVisitor<'source> {
         if self.rule == "TestFunctionName" && is_test && !Self::is_test_name(&name) {
             self.report_name(
                 &signature.ident,
-                "Use given_<state>_when_<action>_then_<outcome> for a test (testing.rs.md)",
+                "Use given_<state>_when_<action>_then_<outcome> for a test (testing-rust skill)",
             );
         }
         let is_lookup =

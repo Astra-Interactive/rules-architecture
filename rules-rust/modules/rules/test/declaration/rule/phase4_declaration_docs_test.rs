@@ -454,7 +454,7 @@ fn given_doc_code_spans_when_checked_then_only_resolved_unlinked_candidates_repo
 #[test]
 fn given_doc_self_members_and_private_scope_when_checked_then_real_member_identity_is_used() {
     // `Self::run` in the doc of `run` itself is not reported: a comment does not link the item it
-    // documents (rustdoc.rs.md, What to write).
+    // documents (the docs-rust skill, What to write).
     assert_lines(
         &IntraDocLink,
         &read_code_context(

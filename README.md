@@ -430,7 +430,7 @@ The last column names the document section each check enforces.
 - The checks cover what a rule states as a fixed name, number or shape: the package names, the concept/kind shape,
   the naming of implementations, the dependencies between units, and the platform and framework imports of
   `model`, `api` and `usecase` (the built-in framework list and `technologyWords`). Everything else in the rules is
-  left to review; the Kotlin section of `TODO.md` lists what the rules state and no check reads.
+  left to review.
 - A kind is known by its package word: `model`, `api`, `usecase`, `util`, `di`, `theme`, `fake`; `stub`, `table`,
   `entity` and the technology names (`cache4k`, `datastore`, `exposed`, `file`, `krate`, `ktor`, `memory`,
   `okhttp`, `retrofit`, `room`, `sqldelight`) as implementation packages; the entry-point and UI words `command`,
