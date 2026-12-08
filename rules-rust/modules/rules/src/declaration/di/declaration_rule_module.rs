@@ -1,8 +1,8 @@
 use crate::check::api::Rule;
 use crate::declaration::rule::{
     BareIdentifier, CallbackDeclaration, ContractShape, ErrorFamilyShape,
-    InitializerOnDeclarationLine, LocalItem, ModelDerives, NamespaceType, TypeAliasOnOneLine,
-    ValidatedModelDerives, ValueObjectShape,
+    InitializerOnDeclarationLine, LocalItem, ModelDerives, NamespaceType, SingleUsePrivateFunction,
+    TypeAliasOnOneLine, ValidatedModelDerives, ValueObjectShape,
 };
 use std::sync::Arc;
 
@@ -25,6 +25,7 @@ impl DeclarationRuleModule {
             Arc::new(ErrorFamilyShape),
             Arc::new(TypeAliasOnOneLine),
             Arc::new(InitializerOnDeclarationLine),
+            Arc::new(SingleUsePrivateFunction),
         ];
         let active_rule_ids = vec![
             "BareIdentifier",
@@ -38,6 +39,7 @@ impl DeclarationRuleModule {
             "ErrorFamilyShape",
             "TypeAliasOnOneLine",
             "InitializerOnDeclarationLine",
+            "SingleUsePrivateFunction",
         ];
         Self {
             rules: rules.into(),

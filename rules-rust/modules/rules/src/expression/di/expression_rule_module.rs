@@ -1,6 +1,7 @@
 use crate::check::api::Rule;
 use crate::expression::rule::{
-    BooleanOperatorWrapping, ClosureSingleIfGuard, OperatorBeforeTrailingCall, TrivialClosurePath,
+    BooleanOperatorWrapping, ClosureSingleIfGuard, OperatorBeforeTrailingCall, ReassignedLocal,
+    TrivialClosurePath,
 };
 use std::sync::Arc;
 
@@ -15,12 +16,14 @@ impl ExpressionRuleModule {
             Arc::new(BooleanOperatorWrapping),
             Arc::new(ClosureSingleIfGuard),
             Arc::new(OperatorBeforeTrailingCall),
+            Arc::new(ReassignedLocal),
             Arc::new(TrivialClosurePath),
         ];
         let active_rule_ids = vec![
             "BooleanOperatorWrapping",
             "ClosureSingleIfGuard",
             "OperatorBeforeTrailingCall",
+            "ReassignedLocal",
             "TrivialClosurePath",
         ];
         Self {

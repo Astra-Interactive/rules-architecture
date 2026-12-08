@@ -157,6 +157,8 @@ fn build_code_style_entries() -> Vec<CatalogueEntry> {
         build_entry("ClosureSingleIfGuard", 2, NODE, false),
         build_entry("OperatorBeforeTrailingCall", 2, NODE, false),
         build_entry("TrivialClosurePath", 4, NODE, false),
+        build_entry("ReassignedLocal", 2, NODE, false),
+        build_entry("SingleUsePrivateFunction", 2, NODE, false),
         build_entry("ImportOrdering", 1, NODE, false),
         build_entry("BlockOnOutsideBoundary", 2, NODE, false),
         build_entry("BlockOnInTest", 2, NODE, false),

@@ -249,6 +249,7 @@ pub(crate) mod source {
         pub(crate) use derive_attribute::list_derive_paths;
         pub(crate) use expression_attribute::find_expression_attributes;
         pub(crate) use format_captures::list_format_captures;
+        pub(crate) use ident_mentions::count_ident_mentions;
         pub(crate) use macro_arguments::parse_macro_arguments;
         pub(crate) use macro_arguments::parse_macro_expressions;
         pub(crate) use macro_arguments::parse_select_parts;
@@ -271,6 +272,7 @@ pub(crate) mod source {
         mod expression_attribute;
         mod external_path_ext;
         mod format_captures;
+        mod ident_mentions;
         mod macro_arguments;
         mod module_id_ext;
         mod node_span_ext;
@@ -807,12 +809,16 @@ pub(crate) mod expression {
         pub(crate) use closure_single_if_guard::ClosureSingleIfGuard;
         pub(crate) use expression_visitor::ExpressionVisitor;
         pub(crate) use operator_before_trailing_call::OperatorBeforeTrailingCall;
+        pub(crate) use reassigned_local::ReassignedLocal;
+        pub(crate) use reassigned_local_visitor::ReassignedLocalVisitor;
         pub(crate) use trivial_closure_path::TrivialClosurePath;
         mod adapter_chain_visitor;
         mod boolean_operator_wrapping;
         mod closure_single_if_guard;
         mod expression_visitor;
         mod operator_before_trailing_call;
+        mod reassigned_local;
+        mod reassigned_local_visitor;
         mod trivial_closure_path;
     }
 
@@ -922,6 +928,8 @@ pub(crate) mod declaration {
         pub(crate) use local_item::LocalItem;
         pub(crate) use model_derives::ModelDerives;
         pub(crate) use namespace_type::NamespaceType;
+        pub(crate) use single_use_private_function::SingleUsePrivateFunction;
+        pub(crate) use single_use_visitor::SingleUseVisitor;
         pub(crate) use type_alias_on_one_line::TypeAliasOnOneLine;
         pub(crate) use type_alias_visitor::TypeAliasVisitor;
         pub(crate) use validated_model_derives::ValidatedModelDerives;
@@ -936,6 +944,8 @@ pub(crate) mod declaration {
         mod local_item;
         mod model_derives;
         mod namespace_type;
+        mod single_use_private_function;
+        mod single_use_visitor;
         mod type_alias_on_one_line;
         mod type_alias_visitor;
         mod validated_model_derives;
@@ -1003,6 +1013,7 @@ mod test {
             mod boolean_operator_wrapping_test;
             mod closure_single_if_guard_test;
             mod operator_before_trailing_call_test;
+            mod reassigned_local_test;
         }
     }
     mod runtime {
@@ -1050,6 +1061,7 @@ mod test {
             mod model_derives_test;
             mod namespace_type_test;
             mod phase4_declaration_docs_test;
+            mod single_use_private_function_test;
             mod type_alias_on_one_line_test;
             mod validated_model_derives_test;
             mod value_object_shape_test;
