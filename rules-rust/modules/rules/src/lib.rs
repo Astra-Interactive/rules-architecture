@@ -438,6 +438,7 @@ pub(crate) mod naming {
         pub(crate) use name_visitor::NameVisitor;
         pub(crate) use roleless_type_name::RolelessTypeName;
         pub(crate) use test_function_name::TestFunctionName;
+        pub(crate) use verb_return_type::VerbReturnType;
         mod closure_parameter_name;
         mod explicit_it_name;
         mod function_verb;
@@ -446,6 +447,19 @@ pub(crate) mod naming {
         mod name_visitor;
         mod roleless_type_name;
         mod test_function_name;
+        mod verb_return_type;
+    }
+
+    pub(crate) mod model {
+        pub(crate) use expected_return::ExpectedReturn;
+        mod expected_return;
+    }
+
+    pub(crate) mod util {
+        pub(crate) use return_shape::{
+            describe_expected_return, find_expected_return, has_expected_return,
+        };
+        mod return_shape;
     }
 
     pub(crate) mod di {
@@ -808,6 +822,7 @@ pub(crate) mod expression {
         pub(crate) use boolean_operator_wrapping::BooleanOperatorWrapping;
         pub(crate) use closure_single_if_guard::ClosureSingleIfGuard;
         pub(crate) use expression_visitor::ExpressionVisitor;
+        pub(crate) use function_single_if_guard::FunctionSingleIfGuard;
         pub(crate) use operator_before_trailing_call::OperatorBeforeTrailingCall;
         pub(crate) use reassigned_local::ReassignedLocal;
         pub(crate) use reassigned_local_visitor::ReassignedLocalVisitor;
@@ -816,6 +831,7 @@ pub(crate) mod expression {
         mod boolean_operator_wrapping;
         mod closure_single_if_guard;
         mod expression_visitor;
+        mod function_single_if_guard;
         mod operator_before_trailing_call;
         mod reassigned_local;
         mod reassigned_local_visitor;
@@ -1012,6 +1028,7 @@ mod test {
         mod rule {
             mod boolean_operator_wrapping_test;
             mod closure_single_if_guard_test;
+            mod function_single_if_guard_test;
             mod operator_before_trailing_call_test;
             mod reassigned_local_test;
         }
@@ -1242,6 +1259,7 @@ mod test {
             mod kind_name_in_package_test;
             mod roleless_type_name_test;
             mod test_function_name_test;
+            mod verb_return_type_test;
         }
     }
     mod ordering {

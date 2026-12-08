@@ -67,7 +67,7 @@ complexity:
     active: true
     allowedConditions: 4
   ComplexInterface:
-    active: false
+    active: true
     allowedDefinitions: 10
     includeStaticDeclarations: false
     includePrivateDeclarations: false
@@ -116,7 +116,7 @@ complexity:
     active: true
     allowedDepth: 4
   NestedScopeFunctions:
-    active: false
+    active: true
     allowedDepth: 1
     functions:
       - 'kotlin.apply'
@@ -569,7 +569,7 @@ style:
   MandatoryBracesLoops:
     active: false
   MaxChainedCallsOnSameLine:
-    active: false
+    active: true
     maxChainedCalls: 5
   MaxLineLength:
     active: true

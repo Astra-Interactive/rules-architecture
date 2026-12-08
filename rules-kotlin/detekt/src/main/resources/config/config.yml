@@ -58,6 +58,8 @@ architecture:
     active: true
   ExpressionBodyOnOneLine:
     active: true
+  FunctionSingleIfGuard:
+    active: true
   FunctionVerb:
     active: true
   GetOrThrowInMain:
@@ -98,6 +100,8 @@ architecture:
   OneTypeFamilyPerFile:
     active: true
   OperatorBeforeTrailingCall:
+    active: true
+  ParameterTypeCast:
     active: true
   PreviewBlockLast:
     active: true
@@ -161,4 +165,6 @@ architecture:
     active: true
     mikroCore: false
   TryCatchCancellation:
+    active: true
+  VerbReturnType:
     active: true

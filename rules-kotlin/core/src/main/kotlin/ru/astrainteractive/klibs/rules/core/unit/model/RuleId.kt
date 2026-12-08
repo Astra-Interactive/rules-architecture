@@ -82,6 +82,7 @@ public enum class RuleId(public val ruleName: String, public val engine: Engine)
     EXPLICIT_INVOKE("ExplicitInvoke", Engine.DETEKT),
     EXPLICIT_IT_NAME("ExplicitItName", Engine.DETEKT),
     EXPRESSION_BODY_ON_ONE_LINE("ExpressionBodyOnOneLine", Engine.DETEKT),
+    FUNCTION_SINGLE_IF_GUARD("FunctionSingleIfGuard", Engine.DETEKT),
     FUNCTION_VERB("FunctionVerb", Engine.DETEKT),
     GET_OR_THROW_IN_MAIN("GetOrThrowInMain", Engine.DETEKT),
     GUARD_IF_BRACES("GuardIfBraces", Engine.DETEKT),
@@ -100,6 +101,7 @@ public enum class RuleId(public val ruleName: String, public val engine: Engine)
     NON_COMPOSABLE_FILE_IN_COMPOSABLE("NonComposableFileInComposable", Engine.DETEKT),
     ONE_TYPE_FAMILY_PER_FILE("OneTypeFamilyPerFile", Engine.DETEKT),
     OPERATOR_BEFORE_TRAILING_CALL("OperatorBeforeTrailingCall", Engine.DETEKT),
+    PARAMETER_TYPE_CAST("ParameterTypeCast", Engine.DETEKT),
     PREVIEW_BLOCK_LAST("PreviewBlockLast", Engine.DETEKT),
     PROPERTY_AS_FUNCTION("PropertyAsFunction", Engine.DETEKT),
     PROPERTY_DECLARATION_ON_ONE_LINE("PropertyDeclarationOnOneLine", Engine.DETEKT),
@@ -128,7 +130,8 @@ public enum class RuleId(public val ruleName: String, public val engine: Engine)
     THROW_INSIDE_RUN_CATCHING("ThrowInsideRunCatching", Engine.DETEKT),
     TRIVIAL_LAMBDA_REFERENCE("TrivialLambdaReference", Engine.DETEKT),
     TRY_CAST_OVER_SAFE_CAST("TryCastOverSafeCast", Engine.DETEKT),
-    TRY_CATCH_CANCELLATION("TryCatchCancellation", Engine.DETEKT);
+    TRY_CATCH_CANCELLATION("TryCatchCancellation", Engine.DETEKT),
+    VERB_RETURN_TYPE("VerbReturnType", Engine.DETEKT);
 
     public enum class Engine { STRUCTURE, BUILD, KONSIST, DETEKT }
 }

@@ -658,7 +658,7 @@ fixture-lines = "11-62"
 [[example]]
 claim = "no-print.rs:Rule:8"
 half = "bad"
-expected = [{ path = "modules/bad/no-print-rs/src/example_44.rs", line = 23, carrier = "clippy::print_stderr" }, { path = "modules/bad/no-print-rs/src/example_44.rs", line = 24, carrier = "clippy::dbg_macro" }]
+expected = [{ path = "modules/bad/no-print-rs/src/example_44.rs", line = 22, carrier = "FunctionSingleIfGuard" }, { path = "modules/bad/no-print-rs/src/example_44.rs", line = 23, carrier = "clippy::print_stderr" }, { path = "modules/bad/no-print-rs/src/example_44.rs", line = 24, carrier = "clippy::dbg_macro" }]
 review = []
 [[example.fragment]]
 path = "modules/bad/no-print-rs/src/example_44.rs"

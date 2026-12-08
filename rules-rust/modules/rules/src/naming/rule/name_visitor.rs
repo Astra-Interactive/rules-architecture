@@ -180,7 +180,7 @@ impl<'source> NameVisitor<'source> {
                 .iter()
                 .any(|suffix| name.ends_with(suffix));
         if is_roleless || repeats_model_kind || misplaced_service || vague_contract {
-            self.report_name(ident, "Name a type by its role without a utility suffix or a repeated domain model kind (clean-code.rs.md; arch-package.md)");
+            self.report_name(ident, "Name a type by its role without a utility suffix or a repeated domain model kind (arch-package.md)");
         }
     }
 
@@ -222,7 +222,7 @@ impl<'source> NameVisitor<'source> {
         }
     }
 
-    fn is_field_accessor(item: &syn::ImplItemFn) -> bool {
+    pub(crate) fn is_field_accessor(item: &syn::ImplItemFn) -> bool {
         item.sig.receiver().is_some()
             && matches!(item.block.stmts.as_slice(),
                 [syn::Stmt::Expr(expression, None)] if Self::reads_own_field(expression, &item.sig.ident))
@@ -249,7 +249,7 @@ impl<'source> NameVisitor<'source> {
             is_lookup && signature.receiver().is_some() && signature.inputs.len() > 1;
         let is_exempt = is_keyed_lookup || is_test || self.is_trait_impl;
         if checks_function_verb && forbidden && !is_exempt {
-            self.report_name(&signature.ident, "Use a specific verb instead of get, map, make, do, handle or process (clean-code.rs.md)");
+            self.report_name(&signature.ident, "Use a specific verb instead of get, map, make, do, handle or process (function-naming.rs.md)");
         }
     }
 

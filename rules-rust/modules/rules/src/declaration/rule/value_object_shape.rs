@@ -118,6 +118,24 @@ impl ValueObjectShape {
             || (visitor.constructed && !visitor.checked)
     }
 
+    pub(crate) fn is_invalid_parser(
+        context: &RuleContext,
+        ordinal: usize,
+        parser: &crate::source::model::IndexedItem,
+    ) -> bool {
+        parser.name.starts_with("parse_")
+            && context.indexes[ordinal]
+                .items
+                .iter()
+                .enumerate()
+                .any(|(identity, item)| {
+                    parser.name == format!("parse_{}", to_snake_case(&item.name))
+                        && Self::has_invariant(context, ordinal, identity)
+                        && (find_kind_name(context, ordinal, parser.module) != "util"
+                            || Self::parser_is_invalid(context, ordinal, parser, identity))
+                })
+    }
+
     fn has_invariant(context: &RuleContext, ordinal: usize, identity: usize) -> bool {
         let index = &context.indexes[ordinal];
         is_model_item(context, ordinal, &index.items[identity])
@@ -299,13 +317,7 @@ impl Rule for ValueObjectShape {
             for parser in index.items.iter().filter(|item| {
                 matches!(item.syntax, Item::Fn(_)) && item.name.starts_with("parse_")
             }) {
-                let matching = index.items.iter().enumerate().any(|(identity, item)| {
-                    parser.name == format!("parse_{}", to_snake_case(&item.name))
-                        && Self::has_invariant(context, ordinal, identity)
-                        && (find_kind_name(context, ordinal, parser.module) != "util"
-                            || Self::parser_is_invalid(context, ordinal, parser, identity))
-                });
-                if matching {
+                if Self::is_invalid_parser(context, ordinal, parser) {
                     findings.push(build_shape_item_finding(
                         index,
                         parser,

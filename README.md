@@ -176,6 +176,7 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 | `ImplicitItParameter`       | the implicit lambda parameter `it`                                               |
 | `ExplicitItName`            | a parameter, property, destructured entry or label named `it`                    |
 | `FunctionVerb`              | a function starting with `get`, `map`, `make`, `do`, `handle` or `process`       |
+| `VerbReturnType`            | `create…`/`parse…` not returning `Result`, `find…` not nullable (a collection is fine), `is…`/`has…`/`can…`/`should…` not `Boolean`, `format…` not text (*types*) |
 | `ImplementationName`        | `Impl` and `Interface` suffixes, the `I` prefix on an interface                  |
 | `RolelessClassName`         | `…Validator`, `…Factory`; `…WarmUp`, `…Migration`, `…ViewModel` outside their package |
 | `KindNameInPackage`         | `Helper`, `Util`, `Manager`; `Model`/`Entity` without a technology word; a platform service outside `service` (*types*) |
@@ -225,10 +226,12 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 | `MultilineCallChainWrapping`           | an inline continuation call, safe cast or Elvis in a wrapped chain    |
 | `GuardIfBraces`                        | `if (…) { return }` that fits one line without braces                 |
 | `LambdaSingleIfGuard`                  | a lambda whose whole body is one `if` without `else`                  |
+| `FunctionSingleIfGuard`                | a function whose block body is one `if` without `else` around several statements |
 | `OperatorBeforeTrailingCall`           | `(a * b).sp`, a chain of `plus`/`times` calls                         |
 | `ExplicitInvoke`                       | `callback(…)` instead of `callback.invoke(…)`                         |
 | `TrivialLambdaReference`               | a lambda that only forwards to a call instead of a reference (*types*) |
 | `TryCastOverSafeCast`                  | `value as? T` when mikro-core is in the version catalog               |
+| `ParameterTypeCast`                    | `is`, `as`, `as?` or `tryCast` on a function parameter, which should take the exact type (*types*) |
 
 </details>
 

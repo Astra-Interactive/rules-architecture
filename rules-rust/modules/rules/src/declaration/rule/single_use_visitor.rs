@@ -225,7 +225,7 @@ impl<'source> SingleUseVisitor<'source> {
                         &self.file.path,
                         find_node_span(candidate.span),
                         format!("{module}::{}", candidate.name),
-                        format!("`{}` has one call site: write its body inline there (clean-code.rs.md)", candidate.name),
+                        format!("`{}` has one call site: write its body inline there (function-body.rs.md)", candidate.name),
                     )
                 })
             })

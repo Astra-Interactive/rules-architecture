@@ -5,10 +5,7 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
-import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.analyze
-import org.jetbrains.kotlin.analysis.api.types.KaClassType
-import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.name.StandardClassIds
 import org.jetbrains.kotlin.psi.KtCatchClause
@@ -17,6 +14,7 @@ import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.psiUtil.parents
+import ru.astrainteractive.klibs.rules.detekt.util.isClassOrSubclassOf
 
 /**
  * Reports a `catch` parameter, a lambda parameter and a function parameter that holds a `Throwable` (its type is
@@ -28,15 +26,13 @@ import org.jetbrains.kotlin.psi.psiUtil.parents
  */
 internal class ThrowableName(config: Config) : Rule(config, DESCRIPTION), RequiresAnalysisApi {
 
-    private fun KaSession.isThrowable(type: KaType): Boolean {
-        val types = sequenceOf(type).plus(type.allSupertypes)
-        return types.any { candidate -> (candidate as? KaClassType)?.classId == StandardClassIds.Throwable }
-    }
-
     private fun check(parameter: KtParameter, isCatchParameter: Boolean) {
         val name = parameter.name ?: return
         if (name == NAME || name == UNDERSCORE) return
-        if (!isCatchParameter && !analyze(parameter) { isThrowable(parameter.symbol.returnType) }) return
+        val isThrowable = isCatchParameter || analyze(parameter) {
+            isClassOrSubclassOf(parameter.symbol.returnType, StandardClassIds.Throwable)
+        }
+        if (!isThrowable) return
         val isNameTaken = parameter.parents.any { scope ->
             when (scope) {
                 is KtCatchClause -> scope.catchParameter?.name == NAME

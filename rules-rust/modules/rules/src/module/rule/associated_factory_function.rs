@@ -3,6 +3,7 @@ use crate::check::model::{RuleContext, RuleFinding};
 use crate::check::util::build_node_finding;
 use crate::module::util::{find_kind_name, is_model_item, owns_implementation};
 use crate::source::model::IndexedImpl;
+use crate::source::model::IndexedItem;
 use crate::source::model::{CrateIndex, Resolution, WorkspaceResolvedPath};
 use crate::source::util::find_node_span;
 use syn::spanned::Spanned;
@@ -101,6 +102,19 @@ impl AssociatedFactoryFunction {
         }
     }
 
+    pub(crate) fn is_invalid_factory(
+        context: &RuleContext,
+        ordinal: usize,
+        item: &IndexedItem,
+        function: &syn::ItemFn,
+    ) -> bool {
+        let index = &context.indexes[ordinal];
+        function.sig.ident.to_string().starts_with("create_")
+            && matches!(&function.sig.output, syn::ReturnType::Type(_, value) if Self::returns_model(context, ordinal, item.module, value, 0))
+            && (find_kind_name(context, ordinal, item.module) != "util"
+                || !matches!(&function.sig.output, syn::ReturnType::Type(_, value) if Self::returns_result(index, item.module, value, 0)))
+    }
+
     fn returns_own_type(function: &syn::ImplItemFn, implementation: &IndexedImpl) -> bool {
         let syn::ReturnType::Type(_, returned) = &function.sig.output else {
             return false;
@@ -170,11 +184,7 @@ impl Rule for AssociatedFactoryFunction {
                 let syn::Item::Fn(function) = &item.syntax else {
                     continue;
                 };
-                let invalid = function.sig.ident.to_string().starts_with("create_")
-                    && matches!(&function.sig.output, syn::ReturnType::Type(_, value) if Self::returns_model(context, ordinal, item.module, value, 0))
-                    && (find_kind_name(context, ordinal, item.module) != "util"
-                        || !matches!(&function.sig.output, syn::ReturnType::Type(_, value) if Self::returns_result(index, item.module, value, 0)));
-                if invalid {
+                if Self::is_invalid_factory(context, ordinal, item, function) {
                     findings.push(build_node_finding("AssociatedFactoryFunction", &item.file, item.span, item.name.clone(), "Create an aggregate with a create_* function returning Result in util (arch-domain.rs.md)".to_owned()));
                 }
             }

@@ -114,19 +114,33 @@ impl ExpressionVisitor<'_> {
         }
         let is_multiline = condition.span().start().line != condition.span().end().line;
         if is_multiline && !Self::is_simple_operand(condition) {
-            self.report(condition.span(), "Split complex multiline boolean clauses into guards and named values (clean-code.rs.md)");
+            self.report(condition.span(), "Split complex multiline boolean clauses into guards and named values (expression-layout.rs.md)");
         }
     }
 
+    fn find_guard(block: &syn::Block) -> Option<&syn::ExprIf> {
+        let [syn::Stmt::Expr(syn::Expr::If(condition), _)] = block.stmts.as_slice() else {
+            return None;
+        };
+        (condition.else_branch.is_none() && condition.then_branch.stmts.len() >= 2)
+            .then_some(condition)
+    }
+
     fn check_guard(&mut self, block: &syn::Block) {
-        if self.rule != "ClosureSingleIfGuard" || block.stmts.len() != 1 {
+        if self.rule != "ClosureSingleIfGuard" {
             return;
         }
-        let syn::Stmt::Expr(syn::Expr::If(condition), _) = &block.stmts[0] else {
+        if let Some(condition) = Self::find_guard(block) {
+            self.report(condition.span(), "Use an early-return guard for a closure or async body with multiple conditional statements (expression-layout.rs.md)");
+        }
+    }
+
+    fn check_function_guard(&mut self, block: &syn::Block) {
+        if self.rule != "FunctionSingleIfGuard" {
             return;
-        };
-        if condition.else_branch.is_none() && condition.then_branch.stmts.len() >= 2 {
-            self.report(condition.span(), "Use an early-return guard for a closure or async body with multiple conditional statements (clean-code.rs.md)");
+        }
+        if let Some(condition) = Self::find_guard(block) {
+            self.report(condition.span(), "Use an early-return guard for a function body that is one conditional around several statements (expression-layout.rs.md)");
         }
     }
 
@@ -302,12 +316,29 @@ impl<'ast> Visit<'ast> for ExpressionVisitor<'_> {
             {
                 self.report(
                     condition.span(),
-                    "Use an early-return guard (clean-code.rs.md)",
+                    "Use an early-return guard (expression-layout.rs.md)",
                 );
             }
             _ => {}
         }
         syn::visit::visit_expr_closure(self, expression);
+    }
+
+    fn visit_item_fn(&mut self, item: &'ast syn::ItemFn) {
+        self.check_function_guard(&item.block);
+        syn::visit::visit_item_fn(self, item);
+    }
+
+    fn visit_impl_item_fn(&mut self, item: &'ast syn::ImplItemFn) {
+        self.check_function_guard(&item.block);
+        syn::visit::visit_impl_item_fn(self, item);
+    }
+
+    fn visit_trait_item_fn(&mut self, item: &'ast syn::TraitItemFn) {
+        if let Some(block) = &item.default {
+            self.check_function_guard(block);
+        }
+        syn::visit::visit_trait_item_fn(self, item);
     }
 
     fn visit_expr_async(&mut self, expression: &'ast syn::ExprAsync) {
@@ -329,7 +360,7 @@ impl<'ast> Visit<'ast> for ExpressionVisitor<'_> {
             let lone_call = !has_trailing_call && self.is_imported_operator_call(expression);
             let is_method = self.is_discarded(expression) || self.is_builder_chain(expression);
             if parenthesized_arithmetic || (!is_method && (chained_arithmetic || lone_call)) {
-                self.report(expression.span(), "Use one arithmetic method before a trailing call, or name a multi-operator result first (clean-code.rs.md)");
+                self.report(expression.span(), "Use one arithmetic method before a trailing call, or name a multi-operator result first (expression-layout.rs.md)");
             }
         }
         self.trailing_call = Self::is_method_call(&expression.receiver);

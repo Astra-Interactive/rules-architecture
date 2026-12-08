@@ -76,7 +76,7 @@ impl TypeAliasVisitor {
         let name = name.unraw();
         let subject = format!("{} type {name}", self.module_path);
         let message = format!(
-            "`type {name}` spans several lines: shorten the alias or name a generic argument as an alias of its own (clean-code.rs.md)"
+            "`type {name}` spans several lines: shorten the alias or name a generic argument as an alias of its own (expression-layout.rs.md)"
         );
         self.findings.push(build_node_finding(
             Self::RULE,

@@ -270,7 +270,7 @@ impl<'source> ReassignedLocalVisitor<'source> {
             &self.file.path,
             find_node_span(local.span()),
             module,
-            "write the result as one expression (sum, fold, collect, an if or a match value) instead of a `let mut` that a loop or an if reassigns (clean-code.rs.md)".to_owned(),
+            "write the result as one expression (sum, fold, collect, an if or a match value) instead of a `let mut` that a loop or an if reassigns (function-body.rs.md)".to_owned(),
         ));
     }
 
