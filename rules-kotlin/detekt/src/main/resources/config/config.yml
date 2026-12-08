@@ -21,6 +21,8 @@ architecture:
     active: true
   CallbackFlowShape:
     active: true
+  CallFitsOnOneLine:
+    active: true
   CalleeBeforeCaller:
     active: true
   ClockSystemOutsideDi:
@@ -101,9 +103,13 @@ architecture:
     active: true
   PropertyAsFunction:
     active: true
+  PropertyDeclarationOnOneLine:
+    active: true
   PropertyInitializerOnDeclarationLine:
     active: true
   PropertyReadBeforeDeclaration:
+    active: true
+  ReassignedLocalVar:
     active: true
   RememberInName:
     active: true
@@ -129,6 +135,8 @@ architecture:
     active: true
   SharedFlowEvent:
     active: true
+  SingleUsePrivateFunction:
+    active: true
   SingleJobLaunchMode:
     active: true
   StateFlowTimeout:
@@ -137,7 +145,11 @@ architecture:
     active: true
   TestFunctionName:
     active: true
+  TestSeam:
+    active: true
   ThemeObjectFunction:
+    active: true
+  ThrowableName:
     active: true
   ThreadPrimitive:
     active: true
@@ -145,5 +157,8 @@ architecture:
     active: true
   TrivialLambdaReference:
     active: true
+  TryCastOverSafeCast:
+    active: true
+    mikroCore: false
   TryCatchCancellation:
     active: true

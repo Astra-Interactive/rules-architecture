@@ -180,4 +180,68 @@ class DetektSettingsTaskTest {
         assertTrue(initialContext != contextFile.readText())
         assertEquals(TaskOutcome.SUCCESS, changed.task(":modules:jail:detekt")?.outcome)
     }
+
+    @Test
+    fun GIVEN_mikro_core_in_the_version_catalog_WHEN_settings_written_THEN_turns_try_cast_on_and_safe_cast_off(
+        @TempDir
+        rootDirectory: File
+    ) {
+        val moduleScript = """
+            plugins {
+                `java-library`
+                id("ru.astrainteractive.klibs.rules.gradle.linter")
+            }
+        """.trimIndent()
+        val catalog = """
+            [libraries]
+            klibs-mikro-core = { module = "ru.astrainteractive.klibs:mikro-core", version = "1.0.0" }
+        """.trimIndent()
+        val build = IsolatedProjectsBuild(rootDirectory)
+            .withRootBuildScript("")
+            .withModule(name = "modules:jail", buildScript = moduleScript)
+            .withSourceFile("gradle/libs.versions.toml", catalog)
+
+        build.run(":modules:jail:architectureDetektSettings")
+
+        val lines = build.file("modules/jail/build/detekt/architecture-settings.yml").readLines()
+        assertEquals(listOf("style:", "  SafeCast:", "    active: false"), lines.take(3))
+        assertEquals(
+            listOf("  TryCastOverSafeCast:", "    mikroCore: true"),
+            lines.drop(lines.indexOf("  TryCastOverSafeCast:")).take(2)
+        )
+    }
+
+    @Test
+    fun GIVEN_disabled_try_cast_rule_without_mikro_core_WHEN_settings_written_THEN_only_disables_it(
+        @TempDir
+        rootDirectory: File
+    ) {
+        val moduleScript = """
+            plugins {
+                `java-library`
+                id("ru.astrainteractive.klibs.rules.gradle.linter")
+            }
+
+            linter {
+                unit(ru.astrainteractive.klibs.rules.core.unit.model.UnitRole.Context(
+                    checks = ru.astrainteractive.klibs.rules.core.unit.model.Checks(
+                        disabled = mapOf(
+                            ru.astrainteractive.klibs.rules.core.unit.model.RuleId.TRY_CAST_OVER_SAFE_CAST to "migration"
+                        )
+                    )
+                ))
+            }
+        """.trimIndent()
+        val build = IsolatedProjectsBuild(rootDirectory)
+            .withRootBuildScript("")
+            .withModule(name = "modules:jail", buildScript = moduleScript)
+
+        build.run(":modules:jail:architectureDetektSettings")
+
+        val lines = build.file("modules/jail/build/detekt/architecture-settings.yml").readLines()
+        val tryCastIndex = lines.indexOf("  TryCastOverSafeCast:")
+        assertEquals(listOf("  TryCastOverSafeCast:", "    active: false"), lines.drop(tryCastIndex).take(2))
+        assertEquals(1, lines.count { line -> line == "  TryCastOverSafeCast:" })
+        assertTrue(lines.none { line -> line.contains("mikroCore") || line == "style:" })
+    }
 }

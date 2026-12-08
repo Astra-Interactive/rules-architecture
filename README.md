@@ -184,6 +184,10 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 | `CallbackDeclaration`       | an `on…` function-type parameter outside Compose, `…Listener` and `…Callback` interfaces |
 | `CompanionFactoryFunction`  | a `create…` function in a companion object                                       |
 | `PropertyAsFunction`        | a function without parameters that only returns a property                       |
+| `ThrowableName`             | a `catch`, lambda or function parameter holding a `Throwable` not named `t` (*types*) |
+| `TestSeam`                  | a function-typed constructor parameter, `@VisibleForTesting`                     |
+| `ReassignedLocalVar`        | a local `var` assigned only inside loops or `if`/`when` branches                 |
+| `SingleUsePrivateFunction`  | a private function called from one place, to be written inline                   |
 
 </details>
 
@@ -214,7 +218,9 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 |----------------------------------------|-----------------------------------------------------------------------|
 | `ExpressionBodyOnOneLine`              | an expression body that spans several lines                           |
 | `PropertyInitializerOnDeclarationLine` | an initializer that starts on the line after its `=`                  |
+| `PropertyDeclarationOnOneLine`         | a property wrapped inside its initializer that fits one line          |
 | `ArgumentPerLine`                      | a call with three or more arguments not one per line                  |
+| `CallFitsOnOneLine`                    | a wrapped call with one or two arguments that fits one line           |
 | `BooleanOperatorWrapping`              | a line break around `&&` or `\|\|`                                    |
 | `MultilineCallChainWrapping`           | an inline continuation call, safe cast or Elvis in a wrapped chain    |
 | `GuardIfBraces`                        | `if (…) { return }` that fits one line without braces                 |
@@ -222,6 +228,7 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 | `OperatorBeforeTrailingCall`           | `(a * b).sp`, a chain of `plus`/`times` calls                         |
 | `ExplicitInvoke`                       | `callback(…)` instead of `callback.invoke(…)`                         |
 | `TrivialLambdaReference`               | a lambda that only forwards to a call instead of a reference (*types*) |
+| `TryCastOverSafeCast`                  | `value as? T` when mikro-core is in the version catalog               |
 
 </details>
 
@@ -421,6 +428,8 @@ The last column names the document section each check enforces.
   adds to them.
 - `RunCatchingCancellation` accepts the inline `CancellationException` check only when mikro-core is not in the
   version catalog.
+- `TryCastOverSafeCast` speaks only when mikro-core is in the version catalog (`mikroCore: true`); detekt's own
+  `SafeCast` is then switched off, since it asks for `as?`.
 
 </details>
 
