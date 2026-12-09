@@ -1,6 +1,7 @@
 package ru.astrainteractive.klibs.rules.konsist.check.placement.konsist
 
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
 import com.lemonappdev.konsist.api.declaration.KoImportDeclaration
 import com.lemonappdev.konsist.api.declaration.KoInterfaceDeclaration
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
@@ -13,12 +14,15 @@ import ru.astrainteractive.klibs.rules.konsist.check.model.util.signatureTypeTex
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.simpleName
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.topLevelClasses
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.topLevelTypeNames
+import ru.astrainteractive.klibs.rules.konsist.check.model.util.withoutNonCode
 import ru.astrainteractive.klibs.rules.konsist.layout.model.Kind
 
 /**
  * Checks `util` both ways: a `util` package holds functions, never a class, an interface or an object, and none of
  * them names a contract of the project as its receiver, a parameter, a context parameter or a type-parameter bound
- * (`Repo?`, `List<Repo>` and a type alias of one included; a data type nested in a contract is no contract); and an
+ * (`Repo?`, `List<Repo>` and a type alias of one included; a data type nested in a contract is no contract), and
+ * none calls one: the code of its body names a contract, or uses a top-level property of the file whose declared
+ * type is one (`arch-package.md`, Concepts and kinds 3); and an
  * extension function lives in `util/<Subject>Ext.kt`, never in the file of its receiver type. The subject is the
  * receiver type, or its first type argument when the receiver is a standard collection, flow or function type
  * (`Collection<Coloring>` goes to `ColoringExt.kt`). Two exceptions: a `private` extension in a Compose composable
@@ -93,6 +97,32 @@ internal class UtilShape : ArchitectureCheck {
         return contracts + aliases
     }
 
+    private fun findContractCall(
+        file: KoFileDeclaration,
+        function: KoFunctionDeclaration,
+        contracts: Set<String>
+    ): String? {
+        val code = function.text.withoutNonCode()
+        val namedContract = findContractType(
+            file,
+            code,
+            contracts
+        )
+        if (namedContract != null) return namedContract
+        val parameterNames = function.parameters.map { parameter -> parameter.name }.toSet()
+        return file.properties(includeNested = false).firstNotNullOfOrNull { property ->
+            val propertyType = property.type?.text ?: return@firstNotNullOfOrNull null
+            val contract = findContractType(
+                file,
+                propertyType,
+                contracts
+            ) ?: return@firstNotNullOfOrNull null
+            val isUsed = property.name !in parameterNames && Regex("""\b${Regex.escape(property.name)}\b""")
+                .containsMatchIn(code)
+            contract.takeIf { isUsed }
+        }
+    }
+
     private fun checkContractParameters(
         sources: UnitSources,
         file: KoFileDeclaration,
@@ -100,17 +130,26 @@ internal class UtilShape : ArchitectureCheck {
     ): List<Violation> {
         return file.functions(includeNested = false, includeLocal = false).mapNotNull { function ->
             val receiverType = function.receiverType
-            val contract = function.signatureTypeTexts().firstNotNullOfOrNull { typeText ->
+            val signatureContract = function.signatureTypeTexts().firstNotNullOfOrNull { typeText ->
                 findContractType(
                     file,
                     typeText,
                     contracts
                 )
-            } ?: return@mapNotNull null
+            }
+            val contract = signatureContract ?: findContractCall(
+                file,
+                function,
+                contracts
+            ) ?: return@mapNotNull null
             val subject = if (receiverType == null) function.name else "${receiverType.simpleName}.${function.name}"
-            val message = "Move ${function.name} out of util: a util function takes no contract " +
-                "(${contract.substringAfterLast('.')}); a flow over a contract is a use case, a single call is made " +
-                "by the caller."
+            val message = if (signatureContract == null) {
+                "Move ${function.name} out of util: a util function calls a contract " +
+                    "(${contract.substringAfterLast('.')}); $FLOW_HINT"
+            } else {
+                "Move ${function.name} out of util: a util function takes no contract " +
+                    "(${contract.substringAfterLast('.')}); $FLOW_HINT"
+            }
             sources.createViolation(
                 RULE,
                 file,
@@ -204,6 +243,8 @@ internal class UtilShape : ArchitectureCheck {
 
     private companion object {
         const val RULE = "UtilShape"
+        const val FLOW_HINT = "a flow over a contract is a use case, a single call is made by the caller " +
+            "(arch-package.md, Concepts and kinds 3)."
         const val FUNCTION_ARROW = "->"
         const val COMPOSABLE = "Composable"
 

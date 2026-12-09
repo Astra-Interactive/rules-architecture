@@ -10,6 +10,7 @@ import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.Impleme
 import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.NestedDataClass
 import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.NestedEnum
 import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.SealedFamilyFile
+import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.StatePlacement
 import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.ThemeVisibility
 import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.UseCaseAbstraction
 import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.UseCaseShape
@@ -36,6 +37,7 @@ import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.PlatformP
 import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.PluralPackageName
 import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.RootModulePlacement
 import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.RootPackagePath
+import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.StubShape
 import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.TestMirror
 import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.UtilFileName
 import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.UtilFunctionAsExtension
@@ -70,6 +72,8 @@ internal fun registeredChecks(): Map<RuleId, ArchitectureCheck> {
         RuleId.ROOT_MODULE_PLACEMENT to RootModulePlacement(),
         RuleId.ROOT_PACKAGE_PATH to RootPackagePath(),
         RuleId.SEALED_FAMILY_FILE to SealedFamilyFile(),
+        RuleId.STATE_PLACEMENT to StatePlacement(),
+        RuleId.STUB_SHAPE to StubShape(),
         RuleId.TEST_MIRROR to TestMirror(),
         RuleId.THEME_VISIBILITY to ThemeVisibility(),
         RuleId.USE_CASE_ABSTRACTION to UseCaseAbstraction(),

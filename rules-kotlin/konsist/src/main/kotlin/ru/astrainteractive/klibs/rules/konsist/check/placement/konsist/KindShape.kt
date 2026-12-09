@@ -16,8 +16,9 @@ import ru.astrainteractive.klibs.rules.konsist.layout.model.Placement
 import ru.astrainteractive.klibs.rules.konsist.layout.util.describe
 
 /**
- * Checks the shape `<unit root>[/<concept>]/<kind>/<File>`: no file lies loose in the unit root or in a concept
- * package, and a kind package holds files, not packages. A technology unit's concept packages hold its
+ * Checks the shape `<unit root>[/<concept>[/<sub-concept>]]/<kind>/<File>`: no file lies loose in the unit root or in
+ * a concept package, a concept nests at most one sub-concept (a third concept level is reported), and a kind package
+ * holds files, not packages. A technology unit's concept packages hold its
  * implementations, technology packages may hold their own kinds (`table`), and the entry point keeps its main
  * class at the root.
  *
@@ -78,6 +79,11 @@ internal class KindShape : ArchitectureCheck {
         if (kind == null && placement.concepts.isEmpty()) {
             if (sources.kind == UnitKind.ENTRY_POINT) return null
             return "Move ${file.baseName} into a kind package: the unit root holds only packages."
+        }
+        if (placement.concepts.size > MAX_CONCEPT_DEPTH) {
+            return "Move ${file.baseName} out of '${packagePath(placement)}': a concept holds at most one " +
+                "sub-concept, a path reads <unit root>/<concept>/<sub-concept>/<kind> " +
+                "(arch-package.md, Concepts and kinds)."
         }
         if (kind == null) {
             return "Move ${file.baseName} into a kind package of ${placement.describe()}: a concept package " +
@@ -205,6 +211,7 @@ internal class KindShape : ArchitectureCheck {
     private companion object {
         const val RULE = "KindShape"
         const val MEMORY_WORD = "memory"
+        const val MAX_CONCEPT_DEPTH = 2
 
         @JvmField
         val STATE_HOLDER_SUFFIXES = mapOf(

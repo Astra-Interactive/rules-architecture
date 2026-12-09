@@ -167,7 +167,7 @@ impl<'source> NameVisitor<'source> {
                     .iter()
                     .any(|segment| self.technology_words.iter().any(|word| word == segment))
             });
-        let is_roleless = ["Helper", "Util", "Utils", "Manager"]
+        let is_roleless = ["Helper", "Util", "Utils", "Manager", "Controller"]
             .iter()
             .any(|suffix| name.ends_with(suffix));
         let repeats_model_kind =
@@ -306,7 +306,7 @@ impl<'source> NameVisitor<'source> {
             .collect()
     }
 
-    pub(crate) const IMPLEMENTATION_NAME_MESSAGE: &'static str = "Name a type by its contract or implementation variant, without Impl, Interface or an I-prefix (arch-package.md)";
+    pub(crate) const IMPLEMENTATION_NAME_MESSAGE: &'static str = "Name a type by its contract or implementation variant, without Impl, Interface or an I-prefix (package-layout.md, Contracts and implementations)";
 }
 
 impl<'ast> Visit<'ast> for NameVisitor<'_> {

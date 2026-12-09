@@ -59,7 +59,7 @@ impl ImplementationName {
                 findings.push(Self::build_item_finding(
                     index,
                     item,
-                    "Database, Network, Local and Remote are not technology prefixes (arch-package.md)",
+                    "Database, Network, Local and Remote are not technology prefixes (package-layout.md, Contracts and implementations)",
                 ));
             }
         }

@@ -92,3 +92,33 @@ fn given_technology_only_package_names_when_checked_then_role_controls_all_three
         assert!(findings.iter().all(|finding| matches!(&finding.anchor, Anchor::Module { file, body_file, .. } if file == "src/lib.rs" && body_file == "src/lib.rs")));
     }
 }
+
+#[test]
+fn given_storage_names_below_a_technology_package_when_checked_then_any_unit_may_hold_them() {
+    let context = read_import_context(
+        "mod invoice {\n    mod sqlx {\n        mod table {}\n        mod model {\n            mod entity {}\n        }\n    }\n    mod file {\n        mod database {}\n    }\n}",
+        Role::Context,
+        &[],
+        &[],
+        "app",
+    );
+    assert!(ForbiddenPackageName.check(&context).is_empty());
+}
+
+#[test]
+fn given_storage_names_outside_a_technology_package_when_checked_then_each_reports() {
+    let context = read_import_context(
+        "mod invoice {\n    mod table {}\n    mod model {\n        mod entity {}\n    }\n    mod sqlx {}\n    mod database {}\n}",
+        Role::Context,
+        &[],
+        &[],
+        "app",
+    );
+    let mut lines: Vec<u32> = ForbiddenPackageName
+        .check(&context)
+        .iter()
+        .map(|finding| finding.finding.location.line.expect("line"))
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [2, 4, 7]);
+}

@@ -62,7 +62,7 @@ internal enum class Kind(val words: Set<String>) {
         const val COMPOSABLE_WORD = "composable"
 
         /**
-         * The words `arch-package.md` (Concepts and kinds 10) forbids as the name of a package inside a unit.
+         * The words `package-layout.md` (Concepts and kinds 10) forbids as the name of a package inside a unit.
          */
         val FORBIDDEN_WORDS: Set<String> = setOf(
             "adapter",

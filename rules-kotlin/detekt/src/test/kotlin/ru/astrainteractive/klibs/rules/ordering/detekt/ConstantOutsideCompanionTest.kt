@@ -53,6 +53,22 @@ internal class ConstantOutsideCompanionTest {
     }
 
     @Test
+    fun GIVEN_private_object_of_constants_in_a_composable_file_WHEN_linted_THEN_reports_nothing() {
+        val code = """
+            private object OrderSummaryDefaults {
+                const val MAX_VISIBLE_ITEMS = 3
+            }
+
+            object OrderSummaryComposableDefaults
+
+            @Composable
+            fun OrderSummaryComposable() = Unit
+        """.trimIndent()
+
+        assertEquals(0, rule.lint(code).size)
+    }
+
+    @Test
     fun GIVEN_state_computed_values_and_companion_constants_WHEN_linted_THEN_reports_nothing() {
         val code = """
             private object Holder {

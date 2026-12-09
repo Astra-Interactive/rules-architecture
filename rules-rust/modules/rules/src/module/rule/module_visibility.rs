@@ -56,7 +56,7 @@ impl Rule for ModuleVisibility {
                         rule_id: RuleId("ModuleVisibility".to_owned()),
                         location: Location { path: declaration.file.clone(), line: Some(declaration.span.start.line) },
                         subject: format_module_path(&module.id.crate_name, &module.id.path),
-                        message: format!("module visibility must be {expected:?} (arch-package.rs.md, Modules and directories)"),
+                        message: format!("module visibility must be {expected:?} (package-layout.rs.md, Modules and directories)"),
                     },
                     anchor: Anchor::Module { module: module.id.clone(), file: declaration.file.clone(), body_file: declaration.body_file.clone(), declaration: declaration.span },
                 });

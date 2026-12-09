@@ -1,7 +1,7 @@
 ContractShape	modules/sample/src/lib.rs:2	case_sample::api::Repository	Declare contracts as non-generic Send + Sync traits, with async_trait for async methods (arch-domain.rs.md)
 RootFileShape	modules/sample/src/lib.rs:2	case_sample	a module block in the root file holds only use and mod items
 ModelDerives	modules/sample/src/model/invoice.rs:1	case_sample::model::invoice::Invoice	Derive Debug, Clone, PartialEq, Eq, Hash on this model struct (arch-domain.rs.md)
-NamespaceType	modules/sample/src/model/invoice.rs:1	case_sample::model::invoice::Invoice	Use module functions instead of a fieldless namespace type (arch-package.rs.md)
+NamespaceType	modules/sample/src/model/invoice.rs:1	case_sample::model::invoice::Invoice	Use module functions instead of a fieldless namespace type (package-layout.rs.md, What goes in one file)
 KindImportDirection	modules/sample/src/util/invoice_ext.rs:1	util::invoice_ext	This kind may not use `api` (unit-dependencies.md, Inside a unit)
 KindImportDirection	modules/sample/src/util/invoice_ext.rs:5	util::invoice_ext	This kind may not use `api` (unit-dependencies.md, Inside a unit)
 UtilShape	modules/sample/src/util/invoice_ext.rs:5	case_sample::util::settle	a util function takes no contract of the project; a use case or an implementation calls it

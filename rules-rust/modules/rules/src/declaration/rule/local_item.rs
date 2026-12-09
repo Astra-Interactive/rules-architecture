@@ -21,7 +21,7 @@ impl LocalItem {
     fn check_file(file: &SourceFile) -> Vec<RuleFinding> {
         let mut visitor = Self::new();
         visitor.visit_file(&file.syntax);
-        visitor.spans.into_iter().map(|span| build_node_finding("LocalItem", &file.path, span, file.path.clone(), "Declare types, impls and modules outside executable bodies (arch-package.rs.md)".to_owned())).collect()
+        visitor.spans.into_iter().map(|span| build_node_finding("LocalItem", &file.path, span, file.path.clone(), "Declare types, impls and modules outside executable bodies (package-layout.rs.md, What goes in one file)".to_owned())).collect()
     }
 }
 

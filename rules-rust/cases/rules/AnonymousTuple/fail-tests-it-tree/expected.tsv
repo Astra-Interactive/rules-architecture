@@ -5,10 +5,10 @@ AnonymousTuple	modules/macros/tests/it/derive/derive_test.rs:3	case_macros::deri
 AnonymousTuple	modules/macros/tests/it/derive/derive_test.rs:3	case_macros::derive::derive_test	destructure a tuple where it appears instead of binding anonymous domain data to one name
 KindShape	modules/macros/tests/it/main.rs:2	case_macros::derive::derive_test	a concept holds kind blocks; files live in a named kind
 TestMirror	modules/macros/tests/it/main.rs:2	case_macros::derive::derive_test	the test file has no source file at its mirrored src path
-FakePlacement	modules/sample/Cargo.toml	case-sample features.fake	The fixture block and an empty fake = [] feature must be declared together (arch-package.rs.md)
+FakePlacement	modules/sample/Cargo.toml	case-sample features.fake	The fixture block and an empty fake = [] feature must be declared together (package-layout.rs.md, Tests)
 RootFileShape	modules/sample/src/build/kept.rs	modules/sample/src/build/kept.rs	no module tree declares this Rust source file
-ModuleVisibility	modules/sample/src/lib.rs:3	case_sample::fixture	module visibility must be Crate (arch-package.rs.md, Modules and directories)
-ModuleVisibility	modules/sample/src/lib.rs:6	case_sample::fixture::sample	module visibility must be Crate (arch-package.rs.md, Modules and directories)
-ModuleVisibility	modules/sample/src/lib.rs:7	case_sample::fixture::sample::fake	module visibility must be Crate (arch-package.rs.md, Modules and directories)
-FakePlacement	modules/sample/src/lib.rs:8	case_sample::fixture::sample::fake::fake_sample	A file of the fake kind declares a Fake type: a double under another name is renamed, or, when it only stores values, is an InMemory type in memory (arch-package.rs.md, Tests)
+ModuleVisibility	modules/sample/src/lib.rs:3	case_sample::fixture	module visibility must be Crate (package-layout.rs.md, Modules and directories)
+ModuleVisibility	modules/sample/src/lib.rs:6	case_sample::fixture::sample	module visibility must be Crate (package-layout.rs.md, Modules and directories)
+ModuleVisibility	modules/sample/src/lib.rs:7	case_sample::fixture::sample::fake	module visibility must be Crate (package-layout.rs.md, Modules and directories)
+FakePlacement	modules/sample/src/lib.rs:8	case_sample::fixture::sample::fake::fake_sample	A file of the fake kind declares a Fake type: a double under another name is renamed, or, when it only stores values, is an InMemory type in memory (package-layout.rs.md, Tests)
 TestMirror	modules/sample/src/lib.rs:18	case_sample::test::sample::usecase::sample_test	the test file has no source file at its mirrored src path

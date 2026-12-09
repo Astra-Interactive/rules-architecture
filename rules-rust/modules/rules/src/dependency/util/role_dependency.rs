@@ -139,7 +139,7 @@ impl RuleContext {
             && from != Some(Role::ProcMacro)
         {
             return Some(format!(
-                "{} enables the fake feature of {} outside [dev-dependencies] (arch-package.rs.md, Tests)",
+                "{} enables the fake feature of {} outside [dev-dependencies] (package-layout.rs.md, Tests)",
                 member.name, provider.name
             ));
         }

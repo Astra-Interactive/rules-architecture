@@ -13,6 +13,11 @@ private val NON_CODE = Regex(
 private const val FACTORY_NAME = "Factory"
 private val QUALIFIED_REFERENCE =Regex("""\b(?:[a-z_]\w*\.)+[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*""")
 
+/**
+ * The code of this text: comments, string and character literals removed.
+ */
+internal fun String.withoutNonCode(): String = replace(NON_CODE, "")
+
 internal val KoFileDeclaration.qualifiedReferences: Set<String>
     get() {
         val declarationsText = declarations()

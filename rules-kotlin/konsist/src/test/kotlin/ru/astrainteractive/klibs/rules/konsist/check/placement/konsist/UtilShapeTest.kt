@@ -321,7 +321,8 @@ internal class UtilShapeTest {
         )
         assertEquals(
             "Move countVotes out of util: a util function takes no contract (VoteRepository); a flow over a " +
-                "contract is a use case, a single call is made by the caller.",
+                "contract is a use case, a single call is made by the caller (arch-package.md, Concepts and " +
+                "kinds 3).",
             violations.first { violation -> violation.subject == "countVotes" }.message
         )
     }

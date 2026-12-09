@@ -589,4 +589,46 @@ internal class KindShapeTest {
             actual = KindShape().check(pluginApi) + KindShape().check(storageContract) + KindShape().check(appImpl)
         )
     }
+
+    @Test
+    fun GIVEN_concepts_nested_to_two_and_three_levels_WHEN_checked_THEN_reports_only_the_third_level(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .main("x.shop.order.model/Order.kt", "class Order")
+            .main("x.shop.order.line.model/Line.kt", "class Line")
+            .main("x.shop.order.line.discount.model/Discount.kt", "class Discount")
+            .main("x.shop.order.line.discount.rule.usecase/ApplyRuleUseCase.kt", "class ApplyRuleUseCase")
+            .load(UnitKind.CONTEXT, rootPackage = "x.shop")
+
+        assertEquals(
+            listOf(
+                "Move ApplyRuleUseCase out of 'order/line/discount/rule/usecase': a concept holds at most one " +
+                    "sub-concept, a path reads <unit root>/<concept>/<sub-concept>/<kind> " +
+                    "(arch-package.md, Concepts and kinds).",
+                "Move Discount out of 'order/line/discount/model': a concept holds at most one sub-concept, a " +
+                    "path reads <unit root>/<concept>/<sub-concept>/<kind> (arch-package.md, Concepts and kinds)."
+            ),
+            KindShape().check(sources).map(Violation::message).sorted()
+        )
+    }
+
+    @Test
+    fun GIVEN_technology_unit_with_implementations_in_a_third_concept_level_WHEN_checked_THEN_reports_them(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .main("x.data.exposed.rating/ExposedRatingRepository.kt", "class ExposedRatingRepository")
+            .main("x.data.exposed.rating.history/ExposedHistoryRepository.kt", "class ExposedHistoryRepository")
+            .main("x.data.exposed.rating.history.entry/ExposedEntryRepository.kt", "class ExposedEntryRepository")
+            .load(UnitKind.TECHNOLOGY, rootPackage = "x.data.exposed")
+
+        assertEquals(
+            listOf("ExposedEntryRepository"),
+            KindShape().check(sources).map(Violation::subject)
+        )
+    }
 }
+

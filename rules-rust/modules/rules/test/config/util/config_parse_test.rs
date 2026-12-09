@@ -71,6 +71,30 @@ fn given_a_role_kind_equal_to_a_fixed_kind_word_when_configuration_is_read_then_
 }
 
 #[test]
+fn given_a_role_kind_equal_to_a_roleless_class_word_when_configuration_is_read_then_reports_the_word()
+ {
+    for word in ["manager", "helper", "controller", "utils"] {
+        let workspace = read_configuration_error(&format!("role-kinds = [\"{word}\"]"), "");
+        assert!(workspace.contains(&format!("\"{word}\"")), "{workspace}");
+        assert!(workspace.contains("renames the class"), "{workspace}");
+        let package = read_configuration_error("", &format!("role-kinds = [\"{word}\"]"));
+        assert!(package.contains("renames the class"), "{package}");
+    }
+    let util = read_configuration_error("role-kinds = [\"util\"]", "");
+    assert!(util.contains("\"util\""), "{util}");
+}
+
+#[test]
+fn given_role_kinds_that_merely_contain_a_roleless_word_when_configuration_is_read_then_they_are_accepted()
+ {
+    let result = read_configuration(
+        "role-kinds = [\"managerial\", \"helper_pool\", \"controllers\"]",
+        "",
+    );
+    assert!(result.is_ok(), "{:?}", result.err());
+}
+
+#[test]
 fn given_a_role_kind_equal_to_an_entry_point_word_when_configuration_is_read_then_reports_the_word()
 {
     let built_in = read_configuration_error("role-kinds = [\"command\"]", "");

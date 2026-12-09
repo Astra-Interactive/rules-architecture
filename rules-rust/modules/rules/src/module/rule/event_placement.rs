@@ -1,6 +1,5 @@
 use crate::check::api::Rule;
 use crate::check::model::{RuleContext, RuleFinding};
-use crate::config::model::Role;
 use crate::module::util::{
     build_shape_item_finding, external_trait, find_kind_name, owns_implementation,
 };
@@ -68,10 +67,7 @@ impl Rule for EventPlacement {
     fn check(&self, context: &RuleContext) -> Vec<RuleFinding> {
         let mut findings = Vec::new();
         for (ordinal, index) in context.indexes.iter().enumerate() {
-            let platform = context
-                .find_role_config(&index.crate_name)
-                .and_then(|config| config.role)
-                == Some(Role::Platform);
+            let platform = context.holds_platform(ordinal);
             for (identity, item) in index.items.iter().enumerate() {
                 let is_type = matches!(
                     item.syntax,

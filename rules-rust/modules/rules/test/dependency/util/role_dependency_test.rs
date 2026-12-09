@@ -307,7 +307,7 @@ fn given_fake_feature_outside_dev_dependencies_when_checked_then_the_message_nam
     let mut context = read_role_context(Role::Context, Role::Api, DependencyKind::Normal);
     context.workspace.members[0].dependencies[0].features = vec!["fake".to_owned()];
     assert_eq!(
-        "case-consumer enables the fake feature of case-provider outside [dev-dependencies] (arch-package.rs.md, Tests)",
+        "case-consumer enables the fake feature of case-provider outside [dev-dependencies] (package-layout.rs.md, Tests)",
         read_single_message(&context)
     );
 }
@@ -319,7 +319,7 @@ fn given_dependent_without_a_detected_role_when_it_enables_the_fake_feature_outs
     context.project_config.crates[0].role = None;
     context.workspace.members[0].dependencies[0].features = vec!["fake".to_owned()];
     assert_eq!(
-        "case-consumer enables the fake feature of case-provider outside [dev-dependencies] (arch-package.rs.md, Tests)",
+        "case-consumer enables the fake feature of case-provider outside [dev-dependencies] (package-layout.rs.md, Tests)",
         read_single_message(&context)
     );
 }

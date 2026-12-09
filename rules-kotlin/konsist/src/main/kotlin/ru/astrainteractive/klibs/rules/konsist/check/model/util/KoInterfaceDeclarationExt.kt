@@ -13,6 +13,7 @@ import ru.astrainteractive.klibs.rules.konsist.layout.model.Vocabulary
 internal val FRAMEWORK_PREFIXES: List<String> = listOf(
     "android.",
     "androidx.",
+    "com.arkivanov.",
     "com.velocitypowered.",
     "io.ktor.",
     "io.papermc.",

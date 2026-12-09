@@ -49,7 +49,7 @@ impl ReExportShape {
                         &binding.file,
                         binding.span,
                         binding.name.clone().unwrap_or_else(|| "*".to_owned()),
-                        "no re-export at the crate root (arch-package.rs.md, Modules and directories)"
+                        "no re-export at the crate root (package-layout.rs.md, Modules and directories)"
                             .to_owned(),
                     ));
                     continue;

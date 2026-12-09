@@ -1,6 +1,7 @@
 use crate::check::api::Rule;
 use crate::module::rule::EntryPointVisibility;
 use crate::test::check::usecase::read_case_context;
+use crate::test::module::util::read_import_context;
 use crate::test::module::util::read_shape_context;
 
 #[test]
@@ -168,5 +169,41 @@ fn given_entry_kind_type_used_by_a_library_module_of_the_same_crate_when_checked
     assert_eq!(
         list_findings_by_line(&context),
         ["2 shop_cli::command::InvoiceCommand"]
+    );
+}
+
+const UNSPLIT_EVENT_SOURCE: &str = "mod event {\n    use host_api::HostEvent;\n    pub struct PlayerJoinEvent(u32);\n    impl HostEvent for PlayerJoinEvent {}\n    pub struct PlayerQuitEvent(u32);\n}";
+
+#[test]
+fn given_unsplit_unit_that_depends_on_a_platform_crate_when_checked_then_only_its_public_host_event_is_exempt()
+ {
+    let context = read_import_context(
+        UNSPLIT_EVENT_SOURCE,
+        crate::config::model::Role::Context,
+        &["host"],
+        &[],
+        "platform-plugin",
+    );
+    assert_eq!(
+        list_findings_by_line(&context),
+        ["5 case_sample::event::PlayerQuitEvent"]
+    );
+}
+
+#[test]
+fn given_unit_that_holds_no_platform_when_checked_then_its_public_host_event_reports() {
+    let context = read_import_context(
+        UNSPLIT_EVENT_SOURCE,
+        crate::config::model::Role::Context,
+        &[],
+        &[],
+        "platform-plugin",
+    );
+    assert_eq!(
+        list_findings_by_line(&context),
+        [
+            "3 case_sample::event::PlayerJoinEvent",
+            "5 case_sample::event::PlayerQuitEvent"
+        ]
     );
 }

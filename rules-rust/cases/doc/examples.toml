@@ -1,7 +1,7 @@
 # The examples the gate compiles and checks: one [[example]] per half; a carrier is expected at `line` of `path`.
 
 [[example]]
-claim = "arch-package.rs:Modules:5"
+claim = "package-layout.rs:Modules:5"
 half = "good"
 expected = []
 review = []
@@ -10,7 +10,7 @@ path = "modules/good/arch-package-rs-tree/src/lib.rs"
 fixture-lines = "1-42"
 
 [[example]]
-claim = "arch-package.rs:Modules:27"
+claim = "package-layout.rs:Modules:27"
 half = "good"
 expected = []
 review = []
@@ -19,7 +19,7 @@ path = "modules/good/arch-package-rs-clipboard/src/lib.rs"
 fixture-lines = "2-11"
 
 [[example]]
-claim = "arch-package.rs:Visibility:20"
+claim = "package-layout.rs:Visibility:20"
 half = "good"
 expected = []
 review = []
@@ -31,7 +31,7 @@ path = "modules/good/arch-package-rs-tree/src/invoice/file/file_invoice_reposito
 fixture-lines = "6-8"
 
 [[example]]
-claim = "arch-package.rs:Tests:19"
+claim = "package-layout.rs:Tests:19"
 half = "good"
 expected = []
 review = []
@@ -40,7 +40,7 @@ path = "modules/good/arch-package-rs-fixture/api/src/lib.rs"
 fixture-lines = "19-28"
 
 [[example]]
-claim = "arch-package.rs:block:4"
+claim = "package-layout.rs:block:4"
 half = "good"
 expected = []
 review = []

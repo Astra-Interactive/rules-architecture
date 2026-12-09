@@ -199,7 +199,7 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 |-----------------------------|----------------------------------------------------------------------------------|
 | `DeclarationOrder`          | members not in the order properties, constructors, functions, `init`, companion  |
 | `CalleeBeforeCaller`        | a function that calls one declared below it                                      |
-| `OneTypeFamilyPerFile`      | a top-level function beside a type, two classes with behaviour in one file       |
+| `OneTypeFamilyPerFile`      | a top-level function beside a type, two classes with behaviour in one file; a `private object` of values only in a composable file is no type |
 | `ConstantOutsideCompanion`  | a constant in a class body outside its companion                                 |
 | `NamespaceObject`           | an `object` that only groups functions                                           |
 | `LocalOrInnerClass`         | a class inside a function, an `inner class`                                      |
@@ -241,7 +241,7 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 | Rule                            | Reports                                                                   |
 |---------------------------------|---------------------------------------------------------------------------|
 | `ComposableName`                | a UI composable not named `…Composable`                                   |
-| `ComposableFileType`            | a class beside a top-level `@Composable`                                  |
+| `ComposableFileType`            | a class beside a top-level `@Composable`, a `private object` of values only (no function, getter or supertype) and a design-system `<Component>Defaults` aside |
 | `ComposableWhenBranch`          | a multi-line `when` branch in a composable that is not a block            |
 | `NonComposableFileInComposable` | a file in `composable` without a `@Composable`                            |
 | `PreviewBlockLast`              | code after the first `@Preview`, a preview not named `…Preview`           |
@@ -308,38 +308,40 @@ The last column names the document section each check enforces.
 
 | Check | Reports | Enforces |
 |---|---|---|
-| `KindShape` | a file loose in the unit root or a concept package; a package below a kind package; a `composable` that holds both files and sub-packages, or a `model`, `util` or `theme` sub-package of it; in an app's `api` unit, a kind package other than `api`, `model`, `util`, `usecase`, `stub`, `di`, `component`, `viewmodel`, `feature` (`memory` included), or anything but an interface of a state-holder or component kind in `viewmodel`, `feature` or `component`; in a role kind, a top-level class whose name does not end with the kind's word (`…Limiter` in `limiter`), and a top-level function, interface or `object` | `arch-package.md`, Concepts and kinds 1; `arch-package.md`, Concepts and kinds 3 (role kind); `arch-package.md`, Units 5 |
+| `KindShape` | a file loose in the unit root or a concept package; a third concept level (`<root>/<concept>/<sub-concept>/<kind>` is the deepest path); a package below a kind package; a `composable` that holds both files and sub-packages, or a `model`, `util` or `theme` sub-package of it; in an app's `api` unit, a kind package other than `api`, `model`, `util`, `usecase`, `stub`, `di`, `component`, `viewmodel`, `feature` (`memory` included), or anything but an interface of a state-holder or component kind in `viewmodel`, `feature` or `component`; in a role kind, a top-level class whose name does not end with the kind's word (`…Limiter` in `limiter`), and a top-level function, interface or `object` | `arch-package.md`, Concepts and kinds (path shape); `arch-package.md`, Concepts and kinds 1; `arch-package.md`, Concepts and kinds 3 (role kind); `arch-package.md`, Units 5 |
 | `RootPackagePath` | a root package that does not end with the unit name | `arch-package.md`, Units 3; `arch-package.kt.md`, Packages and directories |
 | `KindImportDirection` | an import or qualified reference against the direction table: `model` imports only `model`; an `api` contract imports `model` and no other contract, except a type used solely as a parameter of its nested `fun interface Factory` whose function returns the enclosing contract; an implementation imports another implementation only from its own technology package, or, in a unit that is wholly one technology or platform, from any implementation of the unit; `util` imports `model`, `util`, `theme`, the data, enum and sealed types and the data objects nested in a contract and no other part of it, and `table`, `entity`, `database` in a technology unit; a role kind imports `model`, `util` and role kinds, and only use cases, implementations, entry-point kinds and `di` import it; a `fake` imports `api`, `model`, `util` and other fakes, and, whichever kind holds them, an interface of the unit that a class of its file implements (a DI-module interface in `di`) and the types its `override` members name; a screen imported by anything but what hosts or opens it; a domain model, contract or use case that imports a framework registration interface; `di` imported by anything but `di`, the entry point's root classes and a fake of a DI-module interface, which names that interface | `unit-dependencies.md`, Inside a unit |
 | `PackageDependencyCycle` | an import cycle between the packages of one compilation | `unit-dependencies.md`, Inside a unit |
-| `PlatformImport` | a platform or ORM import, or an import from outside the unit with a package segment that is a configured technology word, in `model`, `api`, `usecase` or an `Api` unit | `arch-domain.md`, What the model may import; `arch-package.md`, Contracts and implementations; `unit-dependencies.md`, The dependency graph |
-| `ContractPlacement` | an interface outside `api`, an implementation inside `api`, a `network`/`local`/`remote` package | `arch-package.md`, Contracts and implementations |
+| `PlatformImport` | a platform or ORM import (Decompose's `com.arkivanov` included, allowed in the UI kinds of an `Api` unit), or an import from outside the unit with a package segment that is a configured technology word, in `model`, `api`, `usecase` or an `Api` unit; in `viewmodel` and `feature` of any unit, a Compose UI import (`androidx.compose` or `org.jetbrains.compose` `ui`, `foundation`, `material`, `material3`, `graphics`, `text`, `animation`), `androidx.compose.runtime` aside | `arch-domain.md`, What the model may import; `arch-package.md`, Contracts and implementations; `unit-dependencies.md`, The dependency graph |
+| `ContractPlacement` | an interface outside `api`, an implementation inside `api`, a `network`/`local`/`remote` package | `arch-package.md`, Contracts and implementations; `package-layout.md`, Contracts and implementations (`network`/`local`/`remote`) |
 | `UseCaseShape` | a use case outside `usecase`, with several entries, taking another or passing through | `arch-domain.md`, Use case |
 | `UseCaseAbstraction` | an interface or abstract class named `…UseCase` | `arch-package.md`, Contracts and implementations |
-| `UtilShape` | a class, interface or `object` in `util`; a `util` function whose receiver, a parameter, a context parameter or a type-parameter bound is a contract of the project, an interface in an `api` package of the unit or of a dependency (`Repo?`, `List<Repo>`, a type alias of one and a qualified name included; an explicit import of a namesake hides a wildcard one), the data, enum and sealed types and data objects nested in a contract aside; an extension outside `util` | `arch-package.md`, Concepts and kinds 3 (`util`); `arch-package.md`, Files |
-| `UtilFileName` | in `util`, a file of one receiver's extensions not named `<Receiver>Ext.kt`; anywhere, a file named `Utils.kt`, `Helpers.kt`, `Extensions.kt`, `Misc.kt` or the like | `arch-package.md`, Files; `arch-package.kt.md`, What goes in one file |
+| `UtilShape` | a class, interface or `object` in `util`; a `util` function whose receiver, a parameter, a context parameter or a type-parameter bound is a contract of the project, an interface in an `api` package of the unit or of a dependency (`Repo?`, `List<Repo>`, a type alias of one and a qualified name included; an explicit import of a namesake hides a wildcard one), the data, enum and sealed types and data objects nested in a contract aside; a `util` function that calls a contract: its body names one, or uses a top-level property of the file declared with one; an extension outside `util` | `arch-package.md`, Concepts and kinds 3 (`util`); `arch-package.md`, Files |
+| `UtilFileName` | in `util`, a file of one receiver's extensions not named `<Receiver>Ext.kt`; anywhere, a file named `Utils.kt`, `Helpers.kt`, `Extensions.kt`, `Misc.kt` or the like | `arch-package.md`, Files; `package-layout.kt.md`, What goes in one file |
 | `UtilFunctionAsExtension` | a `util` function whose form does not follow its signature, over the models of the unit and its dependencies, a typed identifier (`…Id`) not counted: a function that returns the type of a model parameter (`T`, `T?`, `Result<T>`), an extension of another model included (`JailInmate.cover(deposit: Money): Money`), or a top-level one whose model parameters are all of one type (`exceeds(amount: Money, limit: Money)`), is an extension of that type; an extension of a model that returns another type and takes a model of another type (`JailInmate.isBailCovered(deposit: Money)`) is a top-level function named after the decision. An extension whose model parameters are all of its receiver's type (`Money.exceeds(limit: Money)`), a top-level function over two or more model types that returns none of them, and `create<Type>` and `parse<Type>` are not reported | `arch-domain.md`, Rules live in `util` |
-| `ForbiddenPackageName` | a forbidden package word; `table`, `entity`, `database` outside technology | `arch-package.md`, Concepts and kinds 10 |
-| `PluralPackageName` | a plural package name, `news`, `settings` and `pluralConcepts` aside | `arch-package.md`, Concepts and kinds 9 |
+| `ForbiddenPackageName` | a forbidden package word; `table`, `entity`, `database` outside technology | `package-layout.md`, Concepts and kinds 10 |
+| `PluralPackageName` | a plural package name, `news`, `settings` and `pluralConcepts` aside | `package-layout.md`, Concepts and kinds 9 |
 | `PlatformPackage` | a package named after a platform in a multiplatform unit | `arch-package.kt.md`, Packages and directories |
 | `ComposeKindWithoutCompose` | a `composable` or `theme` package in a unit without Compose | `arch-package.md`, Concepts and kinds 4 |
 | `ThemeVisibility` | a `theme` object with the wrong visibility for its unit | `compose.kt.md` |
 | `DiPlacement` | a `*Module` of the main sources outside `di`, the `fake` packages of a `<feature>/fake` unit aside: a `*Module` there, or in the test or `testFixtures` sources, is a fake of a DI-module interface | `arch-package.md`, Concepts and kinds 3 (`di`); `di-manual.kt.md` |
-| `DiModuleVisibility` | a public DI module only its own unit constructs | `arch-package.kt.md`, Visibility; `di-manual.kt.md` |
+| `DiModuleVisibility` | a public DI module only its own unit constructs | `package-layout.kt.md`, Visibility; `di-manual.kt.md` |
 | `RootModulePlacement` | a `RootModule` outside the entry point's `di` | `arch-package.md`, Units 1; `di-manual.kt.md` |
-| `EntryPointShape` | an entry-point file outside its root and `di` | `arch-package.md`, Units 1 |
-| `EntryPointVisibility` | a public class the platform invokes (`command`, `event`, `route`, …) | `arch-package.kt.md`, Visibility |
-| `ImplementationVisibility` | a public class in a technology package, unless a DI framework constructs it: a Metro, `javax.inject`/`jakarta.inject`, Dagger/Hilt, Anvil, kotlin-inject or Koin annotation on the class or a constructor | `arch-package.kt.md`, Visibility |
+| `EntryPointShape` | an entry-point file outside its root, `di` and the root `model` and `error` kinds of its framework failure type | `arch-package.md`, Units 1 |
+| `EntryPointVisibility` | a public class the platform invokes (`command`, `event`, `route`, …) | `package-layout.kt.md`, Visibility |
+| `ImplementationVisibility` | a public class in a technology package, unless a DI framework constructs it: a Metro, `javax.inject`/`jakarta.inject`, Dagger/Hilt, Anvil, kotlin-inject or Koin annotation on the class or a constructor | `package-layout.kt.md`, Visibility |
 | `CoreShape` | a use case or a repository interface in a `core` unit | `arch-package.md`, Units 1 |
-| `ContractUnitShape` | a type that is not `@Serializable` or logic in a `Contract` unit | `arch-package.kt.md`, Units and Gradle; `arch-context.md`, What crosses |
+| `ContractUnitShape` | a type that is not `@Serializable` or logic in a `Contract` unit | `package-layout.kt.md`, Units and Gradle; `arch-context.md`, What crosses |
 | `ErrorPlacement` | an error type outside `model` | `arch-package.md`, Files |
 | `SealedFamilyFile` | a subtype of a sealed type declared in another file | `arch-package.md`, Files |
 | `NestedDataClass` | a top-level data class only one class uses | `arch-package.md`, Files |
+| `StatePlacement` | a top-level `…State` data class, the state of a screen or a menu, outside a `model` kind | `arch-package.kt.md`, What goes in one file |
+| `StubShape` | a class or `object` in a `stub` kind that implements no interface of an `api` kind or of an `api` unit | `arch-package.md`, Concepts and kinds 3 (`stub`) |
 | `NestedEnum` | a top-level enum only one class uses | `arch-package.kt.md`, What goes in one file |
-| `AnonymousProjectObject` | an anonymous `object :` implementing a project type | `arch-package.kt.md`, What goes in one file |
-| `TestMirror` | a test in another package or source set than its subject | `arch-package.kt.md`, Tests |
-| `FakePlacement` | a `Fake*` outside a `fake` package, `testFixtures` or a `Fake` unit; in a `Fake` unit, a class that is neither a `Fake*` nor an `InMemory*` in a `memory` package | `arch-package.kt.md`, Tests |
-| `InMemoryPlacement` | an `InMemory*` outside a `memory` package of its source set: main, `test` or `testFixtures` | `arch-package.kt.md`, Tests |
+| `AnonymousProjectObject` | an anonymous `object :` implementing a project type | `package-layout.kt.md`, What goes in one file |
+| `TestMirror` | a test in another package or source set than its subject | `package-layout.kt.md`, Tests |
+| `FakePlacement` | a `Fake*` outside a `fake` package, `testFixtures` or a `Fake` unit; in a `Fake` unit, a class that is neither a `Fake*` nor an `InMemory*` in a `memory` package | `package-layout.kt.md`, Tests |
+| `InMemoryPlacement` | an `InMemory*` outside a `memory` package of its source set: main, `test` or `testFixtures` | `package-layout.kt.md`, Tests; `arch-package.kt.md`, Tests |
 | `AndroidNamespace` | an Android `namespace` that differs from the root package | `arch-package.kt.md`, Packages and directories |
 
 </details>
@@ -358,20 +360,21 @@ The last column names the document section each check enforces.
 | `EntryPointGraphDependency` | root: a dependency on an entry-point unit anywhere in the unit graph | `arch-package.md`, Units 1; `unit-dependencies.md`, The dependency graph |
 | `UnitDependencyCycle` | root: a cycle in the unit graph | `unit-dependencies.md`, The dependency graph |
 | `PluginImplUnit` | root: an `impl`, `impl-ui` or mixed `core` unit in a platform plugin | `arch-package.md`, Units 4; `arch-package.md`, Units 5 |
+| `PublishedLibrarySplit` | root: a published unit with an `api` or `impl` unit under the same parent | `arch-package.md`, Units 1 |
 | `UnitReadme` | a unit without a one-sentence `README.md` | `arch-package.md`, Units 8 |
 | `NestedUnit` | a unit inside another unit's directory | `arch-package.md`, Units 7 |
 | `ContainerSources` | sources in a container directory above units (`modules/gui/src`) | `arch-package.md`, Units 7 |
 | `UnitPath` | a unit at the build root instead of under a container such as `modules` | `arch-package.md`, Units 3 |
-| `ProjectDirMatchesPath` | a unit directory that differs from its Gradle path | `arch-package.kt.md`, Units and Gradle |
+| `ProjectDirMatchesPath` | a unit directory that differs from its Gradle path | `package-layout.kt.md`, Units and Gradle |
 | `PlatformSourceSetUnit` | a unit named after a Multiplatform target instead of a source set | `arch-package.md`, Units 5; `arch-package.kt.md`, Packages and directories |
-| `RootSources` | sources in the root project | `arch-package.kt.md`, Units and Gradle |
-| `RootBuildSubprojects` | `subprojects { }` or `allprojects { }` in the root build file | `arch-package.kt.md`, Units and Gradle |
-| `ApiConfiguration` | an `api(…)` dependency not exported through a Multiplatform framework | `arch-package.kt.md`, Units and Gradle |
-| `PublishedLibraryExplicitApi` | a published unit without strict explicit API | `arch-package.md`, Units 1; `arch-package.kt.md`, Visibility |
-| `UnpublishedExplicitApi` | explicit API in a unit that is not published | `arch-package.kt.md`, Visibility |
-| `ApiUnitPlatformDependency` | a platform dependency in an API unit outside a platform source set | `arch-package.kt.md`, Units and Gradle; `unit-dependencies.md`, The dependency graph |
+| `RootSources` | sources in the root project | `package-layout.kt.md`, Units and Gradle |
+| `RootBuildSubprojects` | `subprojects { }` or `allprojects { }` in the root build file | `package-layout.kt.md`, Units and Gradle |
+| `ApiConfiguration` | an `api(…)` dependency not exported through a Multiplatform framework | `package-layout.kt.md`, Units and Gradle |
+| `PublishedLibraryExplicitApi` | a published unit without strict explicit API | `arch-package.md`, Units 1; `package-layout.kt.md`, Visibility |
+| `UnpublishedExplicitApi` | explicit API in a unit that is not published | `package-layout.kt.md`, Visibility |
+| `ApiUnitPlatformDependency` | a platform dependency in an API unit outside a platform source set | `package-layout.kt.md`, Units and Gradle; `unit-dependencies.md`, The dependency graph |
 | `PlatformDependencyMetadata` | a platform dependency whose source set cannot be established | no document rule: the build metadata `ApiUnitPlatformDependency` needs |
-| `CatalogAliasPrefix` | root: a version catalog alias that is a proper prefix of another alias of the same `[libraries]`, `[plugins]` or `[bundles]` table, `-`, `_` and `.` counting as one separator (`a-b` and `a-b-c`, not `a-b` and `a-bc`) | `arch-package.kt.md`, Units and Gradle |
+| `CatalogAliasPrefix` | root: a version catalog alias that is a proper prefix of another alias of the same `[libraries]`, `[plugins]` or `[bundles]` table, `-`, `_` and `.` counting as one separator (`a-b` and `a-b-c`, not `a-b` and `a-bc`) | `package-layout.kt.md`, Units and Gradle |
 
 </details>
 
@@ -516,7 +519,7 @@ architecture:
   packages; `painterResource` and `stringResource` outside `util`.
 - `DataClassContainsFunctions` and `DataClassShouldBeImmutable`: a data class holds fields only.
 - `ForbiddenComment` for region markers and separators, `WildcardImport` with no exceptions, ktlint
-  `ImportOrdering`, `RedundantVisibilityModifier`, `GlobalCoroutineUsage`, lowercase `PackageNaming`,
+  `ImportOrdering`, `RedundantVisibilityModifier`, `GlobalCoroutineUsage`, lowercase `PackageNaming` (`[a-z]+(\.[a-z][a-z0-9]*)*`, in the bundled `detekt.yml` too),
   `SuspendFunSwallowedCancellation`, `SuspendFunInFinallySection`.
 - `MagicNumber` accepts a number in a property declaration.
 
