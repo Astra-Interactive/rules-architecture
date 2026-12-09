@@ -3,7 +3,7 @@ package ru.astrainteractive.klibs.rules.konsist.layout.model
 import ru.astrainteractive.klibs.rules.core.technology.util.TECHNOLOGY_NAMES
 
 /**
- * A kind package, grouped by the row of the direction table of `arch-context.md` it falls under.
+ * A kind package, grouped by the row of the direction table of `unit-dependencies.md`, Inside a unit, it falls under.
  *
  * Entry-point and technology words are open vocabularies; the sets hold the words the rules and the projects
  * use. Role kinds have no default words. A segment in no set is not a known kind.

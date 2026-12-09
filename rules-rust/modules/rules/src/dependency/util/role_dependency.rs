@@ -4,7 +4,7 @@ use crate::config::util::format_role_name;
 use crate::source::model::SourceTree;
 use crate::workspace::model::{Dependency, DependencyKind, Member, TomlValue};
 
-const DIRECTION_SOURCE: &str = "arch-context.md, Direction and enforcement";
+const DIRECTION_SOURCE: &str = "unit-dependencies.md, Between units";
 
 impl RuleContext {
     pub(crate) fn find_role_config(&self, name: &str) -> Option<&CrateConfig> {
@@ -65,11 +65,21 @@ impl RuleContext {
         if from == Some(Role::ProcMacro) {
             return false;
         }
-        if dependency.features.iter().any(|feature| feature == "fake") {
-            return dependency.kind == DependencyKind::Development;
+        let has_fake_feature = dependency.features.iter().any(|feature| feature == "fake");
+        if has_fake_feature && dependency.kind != DependencyKind::Development {
+            return false;
         }
         if to == Some(Role::ProcMacro) {
             return true;
+        }
+        if has_fake_feature
+            && from.is_some()
+            && matches!(to, Some(Role::Api | Role::StorageContract))
+        {
+            return true;
+        }
+        if from == Some(Role::Contract) {
+            return false;
         }
         if to == Some(Role::Contract) && self.has_contract_access(&member.name) {
             return true;
@@ -124,7 +134,10 @@ impl RuleContext {
             .find_role_config(&provider.name)
             .and_then(|config| config.role);
         let has_fake_feature = dependency.features.iter().any(|feature| feature == "fake");
-        if has_fake_feature && from != Some(Role::ProcMacro) {
+        if has_fake_feature
+            && dependency.kind != DependencyKind::Development
+            && from != Some(Role::ProcMacro)
+        {
             return Some(format!(
                 "{} enables the fake feature of {} outside [dev-dependencies] (arch-package.rs.md, Tests)",
                 member.name, provider.name

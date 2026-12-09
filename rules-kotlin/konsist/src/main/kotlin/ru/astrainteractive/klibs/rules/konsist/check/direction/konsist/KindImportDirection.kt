@@ -1,11 +1,13 @@
 package ru.astrainteractive.klibs.rules.konsist.check.direction.konsist
 
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import ru.astrainteractive.klibs.rules.core.technology.util.isTechnologyName
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.konsist.check.konsist.ArchitectureCheck
 import ru.astrainteractive.klibs.rules.konsist.check.konsist.UnitSources
 import ru.astrainteractive.klibs.rules.konsist.check.model.Violation
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.frameworkRegistrationTypes
+import ru.astrainteractive.klibs.rules.konsist.check.model.util.isFactoryParameterOnly
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.isRequiredOverrideReference
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.packageName
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.sourceReferences
@@ -14,10 +16,14 @@ import ru.astrainteractive.klibs.rules.konsist.layout.model.Placement
 import ru.astrainteractive.klibs.rules.konsist.layout.util.describe
 
 /**
- * Checks the direction table of `arch-context.md` through imports and fully qualified references between kinds.
+ * Checks the direction table of `unit-dependencies.md`, Inside a unit, through imports and fully qualified
+ * references between kinds.
  * Interfaces in `component`, `viewmodel`, `feature` and `usecase` are contract targets; concrete classes retain
  * their kind, and a use case still cannot call another use case through its interface.
  * A screen is used only by what hosts or opens it: another screen, a component's `Render()`, a router, and `di`.
+ * A contract imports another contract only as a parameter of its nested `fun interface Factory`, which returns the
+ * enclosing contract. An implementation imports another implementation only from its own technology package, or, in
+ * a unit that is wholly one technology or platform, from any implementation of the unit.
  *
  * Imports outside the unit are checked only for framework registration interfaces, which stay outside the domain.
  */
@@ -49,7 +55,6 @@ internal class KindImportDirection : ArchitectureCheck {
                 Kind.MODEL,
                 Kind.CONTRACT,
                 Kind.UTIL,
-                Kind.IMPLEMENTATION,
                 Kind.ROLE
             )
             Kind.ENTRY_POINT -> setOf(
@@ -98,6 +103,20 @@ internal class KindImportDirection : ArchitectureCheck {
         return segments.any { segment -> segment in TECHNOLOGY_STORAGE_WORDS }
     }
 
+    private fun technologyPackage(sources: UnitSources, placement: Placement): List<String>? {
+        val segments = placement.concepts + listOfNotNull(placement.kindWord) + placement.below
+        val index = segments.indexOfLast { segment ->
+            isTechnologyName(segment) || segment in sources.layout.vocabulary.technologyWords
+        }
+        return if (index < 0) null else segments.take(index + 1)
+    }
+
+    private fun isOwnTechnologyImplementation(sources: UnitSources, from: Placement, to: Placement): Boolean {
+        if (from == to || sources.kind in TECHNOLOGY_ROLE_UNITS) return true
+        val technology = technologyPackage(sources, from) ?: return false
+        return technology == technologyPackage(sources, to)
+    }
+
     private fun findScreenMessage(from: Placement, fromKind: Kind, to: Placement, importedName: String): String? {
         if (!isScreen(to) || isScreenHost(from, fromKind)) return null
         return "${from.describe()} must not import $importedName from ${to.describe()}: a screen is used only by " +
@@ -113,6 +132,8 @@ internal class KindImportDirection : ArchitectureCheck {
     ): String? {
         val toKind = to.kind ?: return null
         if (toKind in allowedTargets(fromKind)) return null
+        val isImplementation = fromKind == Kind.IMPLEMENTATION && toKind == Kind.IMPLEMENTATION
+        if (isImplementation && isOwnTechnologyImplementation(sources, from, to)) return null
         if (fromKind == Kind.UTIL && isTechnologyStorage(sources, to)) return null
         val isContractData = sources.contractDataTypes.any { name ->
             importedName == name || importedName.startsWith("$name.")
@@ -129,8 +150,13 @@ internal class KindImportDirection : ArchitectureCheck {
         val hasRoleKinds = sources.layout.vocabulary.roleKinds.isNotEmpty()
         val listedTargets = if (hasRoleKinds) allowedTargets(fromKind) else allowedTargets(fromKind) - Kind.ROLE
         val allowed = listedTargets.joinToString { kind -> kind.name.lowercase().replace('_', ' ') }
+        val ownTechnology = if (isImplementation) {
+            ", and on the implementations of its own technology package or unit"
+        } else {
+            ""
+        }
         return "${from.describe()} must not import $importedName from ${to.describe()}: " +
-            "$article $kindName kind depends on $allowed only."
+            "$article $kindName kind depends on $allowed only$ownTechnology."
     }
 
     private fun checkFile(
@@ -154,6 +180,10 @@ internal class KindImportDirection : ArchitectureCheck {
             } else {
                 placement
             }
+            val isFactoryParameter = fromKind == Kind.CONTRACT &&
+                to.kind == Kind.CONTRACT &&
+                file.isFactoryParameterOnly(importedName)
+            if (isFactoryParameter) return@mapNotNull null
             val message = findScreenMessage(
                 from,
                 fromKind,
@@ -256,6 +286,13 @@ internal class KindImportDirection : ArchitectureCheck {
             "route",
             "service",
             "warmup"
+        )
+
+        @JvmField
+        val TECHNOLOGY_ROLE_UNITS = setOf(
+            UnitKind.TECHNOLOGY,
+            UnitKind.PLATFORM,
+            UnitKind.CORE_PLATFORM
         )
 
         @JvmField

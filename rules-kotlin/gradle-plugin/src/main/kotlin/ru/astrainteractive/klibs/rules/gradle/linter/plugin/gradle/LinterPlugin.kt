@@ -48,6 +48,7 @@ import ru.astrainteractive.klibs.rules.gradle.linter.util.readUnitBuild
 import ru.astrainteractive.klibs.rules.gradle.linter.util.readUnitContext
 import ru.astrainteractive.klibs.rules.gradle.linter.util.readVersionCatalogSections
 import ru.astrainteractive.klibs.rules.gradle.linter.util.registerAndroidVariantSources
+import ru.astrainteractive.klibs.rules.gradle.linter.util.testProjectDependencies
 import ru.astrainteractive.klibs.rules.gradle.linter.util.toLine
 import ru.astrainteractive.klibs.rules.gradle.util.hasKotlinPlugin
 import java.io.File
@@ -194,6 +195,7 @@ internal class LinterPlugin : Plugin<Project> {
             }
         )
         projectDependencies.set(project.provider { project.productionProjectDependencies() })
+        testProjectDependencies.set(project.provider { project.testProjectDependencies() })
     }
 
     private fun Project.configureGraphContribution(

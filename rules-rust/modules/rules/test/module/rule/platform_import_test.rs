@@ -150,6 +150,46 @@ fn given_platform_free_roles_when_checked_then_unit_scope_overrides_mechanism_an
 }
 
 #[test]
+fn given_unsplit_core_when_checked_then_unit_scope_reports_platform_and_technology_paths_in_every_module()
+ {
+    for source in [
+        "mod file { use host_api::Context; }",
+        "mod file { use sqlx::Row; }",
+        "mod command { use host_api::Context; }",
+    ] {
+        let core = read_import_context(source, Role::Core, &["host"], &["sqlx"], "app");
+        let findings = PlatformImport.check(&core);
+        assert_eq!(1, findings.len(), "{source}");
+        assert_eq!(Some(1), findings[0].finding.location.line, "{source}");
+        let core_api = read_import_context(source, Role::CoreApi, &["host"], &["sqlx"], "app");
+        assert_eq!(1, PlatformImport.check(&core_api).len(), "{source}");
+    }
+}
+
+#[test]
+fn given_unsplit_core_when_it_uses_serde_or_the_platform_crate_sits_in_a_core_platform_unit_then_nothing_is_reported()
+ {
+    let core = read_import_context(
+        "mod file { use serde::Serialize; }",
+        Role::Core,
+        &["host"],
+        &["sqlx"],
+        "app",
+    );
+    assert!(PlatformImport.check(&core).is_empty());
+    for role in [Role::CorePlatform, Role::CoreUi] {
+        let context = read_import_context(
+            "mod file { use host_api::Context; }",
+            role,
+            &["host"],
+            &[],
+            "app",
+        );
+        assert!(PlatformImport.check(&context).is_empty(), "{role:?}");
+    }
+}
+
+#[test]
 fn given_listener_bridge_types_when_checked_then_framework_registration_signatures_and_event_impls_are_distinguished()
  {
     let context = read_import_context(

@@ -365,7 +365,7 @@ impl KindImportDirection {
 
 impl Rule for KindImportDirection {
     fn check(&self, context: &RuleContext) -> Vec<RuleFinding> {
-        let mut findings:Vec<_>=context.indexes.iter().enumerate().flat_map(|(ordinal, index)| index.edges.iter().filter(move |edge| !Self::is_allowed(context, ordinal, edge)).map(|edge| build_node_finding("KindImportDirection", &edge.file, edge.span, index.modules[edge.source].module.path.join("::"), format!("This kind may not use `{}` (arch-context.md, Direction and enforcement)", index.modules[edge.target].module.path.join("::"))))).collect();
+        let mut findings:Vec<_>=context.indexes.iter().enumerate().flat_map(|(ordinal, index)| index.edges.iter().filter(move |edge| !Self::is_allowed(context, ordinal, edge)).map(|edge| build_node_finding("KindImportDirection", &edge.file, edge.span, index.modules[edge.source].module.path.join("::"), format!("This kind may not use `{}` (unit-dependencies.md, Inside a unit)", index.modules[edge.target].module.path.join("::"))))).collect();
         findings.extend(Self::check_registration(context));
         findings
     }

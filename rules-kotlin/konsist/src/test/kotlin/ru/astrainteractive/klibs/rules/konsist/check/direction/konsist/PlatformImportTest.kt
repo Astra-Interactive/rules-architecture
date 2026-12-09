@@ -564,4 +564,117 @@ internal class PlatformImportTest {
 
         assertEquals(1, PlatformImport().check(sources).size)
     }
+
+    private fun SourceTree.withTechnologyImports(): SourceTree {
+        return main(
+            "x.jail.jail.model",
+            "Jail.kt",
+            "import com.mongodb.client.MongoClient\n\nclass Jail"
+        )
+            .main(
+                "x.jail.jail.api",
+                "JailRepository.kt",
+                "import com.mongodb.client.*\n\ninterface JailRepository"
+            )
+            .main(
+                "x.jail.jail.usecase",
+                "JailPlayerUseCase.kt",
+                "class JailPlayerUseCase(val client: com.mongodb.client.MongoClient)"
+            )
+            .main(
+                "x.jail.jail.mongodb",
+                "MongoJailRepository.kt",
+                "import com.mongodb.client.MongoClient\n\ninternal class MongoJailRepository"
+            )
+            .main(
+                "x.jail.jail.command",
+                "JailCommand.kt",
+                "import com.mongodb.client.MongoClient\n\ninternal class JailCommand"
+            )
+    }
+
+    @Test
+    fun GIVEN_project_technology_word_WHEN_domain_kinds_import_that_technology_THEN_reports_each(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .withTechnologyImports()
+            .load(
+                UnitKind.CONTEXT,
+                unitPath = ":jail",
+                vocabulary = SourceTree.NO_PROJECT_WORDS.copy(technologyWords = setOf("mongodb"))
+            )
+
+        assertEquals(
+            listOf(
+                "x/jail/jail/api/JailRepository.kt -> com.mongodb.client.*",
+                "x/jail/jail/model/Jail.kt -> com.mongodb.client.MongoClient",
+                "x/jail/jail/usecase/JailPlayerUseCase.kt -> com.mongodb.client.MongoClient",
+            ),
+            PlatformImport().check(sources)
+                .map { violation -> "${violation.path.substringAfter("src/main/kotlin/")} -> ${violation.subject}" }
+                .sorted()
+        )
+    }
+
+    @Test
+    fun GIVEN_no_technology_word_WHEN_domain_kinds_import_a_library_THEN_reports_nothing(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .withTechnologyImports()
+            .load(UnitKind.CONTEXT, unitPath = ":jail")
+
+        assertEquals(emptyList(), PlatformImport().check(sources))
+    }
+
+    @Test
+    fun GIVEN_api_unit_WHEN_any_file_imports_a_project_technology_THEN_reports_it(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .main(
+                "x.gui.api.rating.component",
+                "RatingComponent.kt",
+                "import com.mongodb.client.MongoClient\n\nclass RatingComponent"
+            )
+            .load(
+                UnitKind.API,
+                unitPath = ":gui:api",
+                vocabulary = SourceTree.NO_PROJECT_WORDS.copy(technologyWords = setOf("mongodb"))
+            )
+
+        assertEquals(
+            listOf("com.mongodb.client.MongoClient"),
+            PlatformImport().check(sources).map(Violation::subject)
+        )
+    }
+
+    @Test
+    fun GIVEN_technology_word_WHEN_it_is_a_part_of_a_longer_segment_or_names_the_units_own_package_THEN_accepts_it(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .main(
+                "x.jail.jail.model",
+                "Jail.kt",
+                "import com.mongodbx.Client\nimport x.jail.jail.mongodb.MongoSettings\n\nclass Jail"
+            )
+            .main(
+                "x.jail.jail.mongodb",
+                "MongoSettings.kt",
+                "class MongoSettings"
+            )
+            .load(
+                UnitKind.CONTEXT,
+                unitPath = ":jail",
+                vocabulary = SourceTree.NO_PROJECT_WORDS.copy(technologyWords = setOf("mongodb"))
+            )
+
+        assertEquals(emptyList(), PlatformImport().check(sources))
+    }
 }

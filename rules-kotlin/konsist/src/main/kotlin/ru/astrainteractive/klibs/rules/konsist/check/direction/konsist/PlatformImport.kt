@@ -14,8 +14,9 @@ import ru.astrainteractive.klibs.rules.konsist.layout.model.Kind
 
 /**
  * Reports a platform, framework or ORM import in `model`, `api` and `usecase`, and anywhere in an `api` unit,
- * which holds platform-free code only. Mixed app core admits common Ktor client wiring in `di` and Android types in
- * Android-only `util` source sets. Platform and technology units keep their explicit model, contract and use-case
+ * which holds platform-free code only. An import is a platform import when it starts with a built-in framework prefix
+ * or when a package segment of an import from outside the unit is one of the project's technology words.
+ * Mixed app core admits common Ktor client wiring in `di` and Android types in Android-only `util` source sets. Platform and technology units keep their explicit model, contract and use-case
  * boundaries; their implementation packages may import their platform. In a Compose UI unit, `model` and the UI kinds
  * may import Compose: an `api` unit whose state holder declares `Render()` is such a unit.
  */
@@ -27,6 +28,18 @@ internal class PlatformImport : ArchitectureCheck {
             return true
         }
         return sources.placementOf(file)?.kind in CHECKED_KINDS
+    }
+
+    private fun isPlatformReference(sources: UnitSources, reference: String): Boolean {
+        if (FRAMEWORK_PREFIXES.any(reference::startsWith)) return true
+        val technologyWords = sources.layout.vocabulary.technologyWords
+        if (technologyWords.isEmpty() || sources.packageOfImport(reference) != null) return false
+        val packageName = if (reference.endsWith(".*")) {
+            reference.removeSuffix(".*")
+        } else {
+            reference.substringBeforeLast('.')
+        }
+        return packageName.split('.').any { segment -> segment in technologyWords }
     }
 
     private fun isAllowedCoreIntegration(sources: UnitSources, file: KoFileDeclaration, reference: String): Boolean {
@@ -89,7 +102,7 @@ internal class PlatformImport : ArchitectureCheck {
             .filter { file -> isChecked(sources, file) }
             .flatMap { file ->
                 file.sourceReferences()
-                    .filter { importedName -> FRAMEWORK_PREFIXES.any(importedName::startsWith) }
+                    .filter { importedName -> isPlatformReference(sources, importedName) }
                     .filterNot { reference ->
                         isRegistrationSignature(
                             sources,

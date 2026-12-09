@@ -18,7 +18,7 @@ impl Rule for ApiUnitPlatformDependency {
             let role = context.find_role_config(&member.name).and_then(|config| config.role);
             let forbidden = match role {
                 Some(Role::Api) => context.is_plugin_product() || dependency.kind != DependencyKind::Normal || !dependency.is_target_specific,
-                Some(Role::CoreApi | Role::StorageContract | Role::Contract) => true,
+                Some(Role::Core | Role::CoreApi | Role::StorageContract | Role::Contract) => true,
                 _ => false,
             };
             forbidden.then(|| build_dependency_finding("ApiUnitPlatformDependency", member, dependency, &dependency.name, "platform-free units declare no platform dependency; an app api allows one only in target cfg dependencies"))

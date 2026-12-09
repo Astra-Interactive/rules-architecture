@@ -71,7 +71,8 @@ internal data class CliArguments(
         )
 
         /**
-         * `database` is a fixed kind of `arch-context.md` that [Kind] leaves to the placement of a technology unit.
+         * `database` is a fixed kind of `unit-dependencies.md`, Fixed kinds, that [Kind] leaves to the placement of a
+         * technology unit.
          */
         private val FIXED_KIND_WORDS = Kind.entries.flatMap(Kind::words).toSet() + "database"
 

@@ -109,6 +109,12 @@ internal abstract class ArchitectureTask : DefaultTask() {
     abstract val projectDependencies: SetProperty<String>
 
     /**
+     * Project units only the unit's test source sets depend on.
+     */
+    @get:Input
+    abstract val testProjectDependencies: SetProperty<String>
+
+    /**
      * The findings of the unit's own build, read at configuration time, one report line each.
      */
     @get:Input
@@ -244,7 +250,8 @@ internal abstract class ArchitectureTask : DefaultTask() {
             isLibrary = context.publishedLibrary,
             context = context,
             dependencyContexts = contexts,
-            isConventionPlugin = conventionPlugin.get()
+            isConventionPlugin = conventionPlugin.get(),
+            testProjectDependencies = testProjectDependencies.get()
         )
         val checker = StructureChecker(
             listOf(

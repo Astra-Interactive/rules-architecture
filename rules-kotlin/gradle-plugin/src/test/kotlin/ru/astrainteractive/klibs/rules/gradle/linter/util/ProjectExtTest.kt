@@ -2,6 +2,7 @@
 
 package ru.astrainteractive.klibs.rules.gradle.linter.util
 
+import org.gradle.api.Project
 import org.gradle.testfixtures.ProjectBuilder
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -473,6 +474,74 @@ internal class ProjectExtTest {
         assertTrue(common.filterNot(UnitContext.Compilation::test).all { compilation -> compilation.compose == true })
         assertTrue(common.any { compilation -> "commonMain" in compilation.sourceSets })
         assertTrue(readContext(build, "importonly").compilations.none { compilation -> compilation.compose == true })
+    }
+
+    private fun siblingProjects(rootDirectory: File, vararg names: String): List<Project> {
+        val root = ProjectBuilder.builder().withProjectDir(rootDirectory).build()
+        return names.map { name ->
+            val directory = File(rootDirectory, name).apply(File::mkdirs)
+            ProjectBuilder.builder().withName(name).withParent(root).withProjectDir(directory).build()
+        }
+    }
+
+    private fun Project.dependOn(configuration: String, other: Project) {
+        dependencies.add(configuration, dependencies.project(mapOf("path" to other.path)))
+    }
+
+    @Test
+    fun GIVEN_test_only_project_dependency_WHEN_read_THEN_it_is_a_test_edge_and_not_a_production_edge(
+        @TempDir
+        rootDirectory: File
+    ) {
+        val (impl, api, otherImpl) = siblingProjects(rootDirectory, "impl", "api", "other-impl")
+        impl.pluginManager.apply("java-library")
+        impl.dependOn("implementation", api)
+        impl.dependOn("testImplementation", otherImpl)
+
+        assertEquals(setOf(":api"), impl.productionProjectDependencies())
+        assertEquals(setOf(":other-impl"), impl.testProjectDependencies())
+    }
+
+    @Test
+    fun GIVEN_dependency_in_production_and_test_configurations_WHEN_read_THEN_it_stays_a_production_edge(
+        @TempDir
+        rootDirectory: File
+    ) {
+        val (impl, api) = siblingProjects(rootDirectory, "impl", "api")
+        impl.pluginManager.apply("java-library")
+        impl.dependOn("implementation", api)
+        impl.dependOn("testImplementation", api)
+
+        assertEquals(setOf(":api"), impl.productionProjectDependencies())
+        assertEquals(emptySet<String>(), impl.testProjectDependencies())
+    }
+
+    @Test
+    fun GIVEN_test_fixtures_and_plain_test_dependencies_WHEN_read_THEN_only_the_plain_one_is_a_test_edge(
+        @TempDir
+        rootDirectory: File
+    ) {
+        val (impl, fixtures, fake) = siblingProjects(rootDirectory, "impl", "fixtures", "fake")
+        impl.pluginManager.apply("java-library")
+        val fixturesNotation = impl.dependencies.testFixtures(
+            impl.dependencies.project(mapOf("path" to fixtures.path))
+        )
+        impl.dependencies.add("testImplementation", fixturesNotation)
+        impl.dependOn("testImplementation", fake)
+
+        assertEquals(setOf(":fake"), impl.testProjectDependencies())
+    }
+
+    @Test
+    fun GIVEN_unit_without_test_dependencies_WHEN_read_THEN_has_no_test_edges(
+        @TempDir
+        rootDirectory: File
+    ) {
+        val (impl, api) = siblingProjects(rootDirectory, "impl", "api")
+        impl.pluginManager.apply("java-library")
+        impl.dependOn("api", api)
+
+        assertEquals(emptySet<String>(), impl.testProjectDependencies())
     }
 
     private companion object {

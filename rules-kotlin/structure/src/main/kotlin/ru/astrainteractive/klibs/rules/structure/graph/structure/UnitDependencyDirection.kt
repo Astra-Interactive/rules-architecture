@@ -131,6 +131,30 @@ internal object UnitDependencyDirection {
 
     fun findForbidden(unit: BuildUnit): List<String> {
         validateExceptions(unit)
+        return findForbiddenAmong(
+            unit,
+            unit.projectDependencies,
+            isTestSourceSet = false
+        )
+    }
+
+    /**
+     * Test-only edges: the unit's production row plus shared fakes. An edge that is also a production edge is judged
+     * by [findForbidden] alone.
+     */
+    fun findForbiddenInTests(unit: BuildUnit): List<String> {
+        return findForbiddenAmong(
+            unit,
+            unit.testProjectDependencies - unit.projectDependencies,
+            isTestSourceSet = true
+        )
+    }
+
+    private fun findForbiddenAmong(
+        unit: BuildUnit,
+        dependencies: Set<String>,
+        isTestSourceSet: Boolean
+    ): List<String> {
         val source = kindOf(unit)
         val published = unit.context?.publishedLibrary ?: unit.isLibrary
         val core = source in setOf(
@@ -139,17 +163,19 @@ internal object UnitDependencyDirection {
             Kind.CORE_PLATFORM,
             Kind.CORE_UI
         )
-        val allowed = if (published && !core) {
+        val productionRow = if (published && !core) {
             Kind.entries.toSet() - Kind.FAKE - Kind.ENTRY_POINT
         } else {
             allowedTargets(source)
         }
+        val allowed = if (isTestSourceSet) productionRow + Kind.FAKE else productionRow
         val ownContext = unit.path.substringBeforeLast(':')
-        return unit.projectDependencies
+        return dependencies
             .filter { dependency ->
                 val target = targetKind(unit, dependency)
                 if (source == Kind.FAKE) {
-                    target != Kind.API || dependency.substringBeforeLast(':') != ownContext
+                    val ownApi = target == Kind.API && dependency.substringBeforeLast(':') == ownContext
+                    !ownApi && !(isTestSourceSet && target == Kind.FAKE)
                 } else {
                     val explicitlyAllowed = dependency in unit.context?.policy?.checks?.allowedDependencies.orEmpty()
                     val uiPolicyAllows = isAllowedByUiPolicy(
@@ -171,6 +197,15 @@ internal object UnitDependencyDirection {
         } else {
             "Only the entry point depends on $dependency: depend on the api unit next to it."
         }
+    }
+
+    fun testMessage(unit: BuildUnit, dependency: String): String {
+        if (targetKind(unit, dependency) == Kind.ENTRY_POINT) {
+            return "Drop $dependency: nothing depends on an entry-point unit."
+        }
+        return "The test dependency $dependency is not allowed for ${unit.path}: a test source set takes its unit's " +
+            "dependency row plus shared fakes from a fake unit or testFixtures, so depend on an api unit, " +
+            "platform-free core or a fake unit instead."
     }
 
     fun message(unit: BuildUnit, dependency: String): String {

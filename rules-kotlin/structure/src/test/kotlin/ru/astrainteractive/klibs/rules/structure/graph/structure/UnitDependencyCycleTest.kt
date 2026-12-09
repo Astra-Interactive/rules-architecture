@@ -225,4 +225,68 @@ internal class UnitDependencyCycleTest {
 
         assertEquals(emptyList(), UnitDependencyCycle().check(units))
     }
+
+    @Test
+    fun GIVEN_test_only_edge_back_to_a_dependent_unit_WHEN_checked_THEN_it_is_not_a_production_cycle() {
+        val units = listOf(
+            BuildUnit(
+                path = ":a",
+                directory = File("/project"),
+                isEntryPoint = false,
+                isRoot = false,
+                projectDependencies = setOf(":b")
+            ),
+            BuildUnit(
+                path = ":b",
+                directory = File("/project"),
+                isEntryPoint = false,
+                isRoot = false,
+                projectDependencies = emptySet(),
+                testProjectDependencies = setOf(":a")
+            )
+        )
+
+        assertEquals(emptyList(), UnitDependencyCycle().check(units))
+    }
+
+    @Test
+    fun GIVEN_test_only_edge_and_compiled_production_graph_WHEN_checked_THEN_only_production_edges_form_cycles() {
+        val api = compiledUnit(":a", compilation("jvm:jvm:main", ":b"))
+        val impl = compiledUnit(":b", compilation("jvm:jvm:main"))
+        val withTestEdge = BuildUnit(
+            path = impl.path,
+            directory = impl.directory,
+            isEntryPoint = false,
+            isRoot = false,
+            projectDependencies = impl.projectDependencies,
+            context = impl.context,
+            testProjectDependencies = setOf(":a")
+        )
+
+        assertEquals(emptyList(), UnitDependencyCycle().check(listOf(api, withTestEdge)))
+    }
+
+    @Test
+    fun GIVEN_production_cycle_and_test_edges_WHEN_checked_THEN_still_reports_the_production_cycle() {
+        val units = listOf(
+            BuildUnit(
+                path = ":a",
+                directory = File("/project"),
+                isEntryPoint = false,
+                isRoot = false,
+                projectDependencies = setOf(":b"),
+                testProjectDependencies = setOf(":c")
+            ),
+            BuildUnit(
+                path = ":b",
+                directory = File("/project"),
+                isEntryPoint = false,
+                isRoot = false,
+                projectDependencies = setOf(":a")
+            ),
+            unit(":c")
+        )
+
+        assertEquals(listOf(":a -> :b -> :a"), UnitDependencyCycle().check(units).map(StructureViolation::subject))
+    }
 }
