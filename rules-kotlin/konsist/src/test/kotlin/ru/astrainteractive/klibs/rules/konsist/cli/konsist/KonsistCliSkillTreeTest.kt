@@ -339,11 +339,11 @@ internal class KonsistCliSkillTreeTest {
         val APP_TREE = """
             core/ui                         …core.ui: theme/AppTheme.kt  composable/ButtonComposable.kt
             components/shop/payment/api     …shop.payment.api
-              offer/api/PaymentApi.kt  offer/model/Plan.kt  offer/stub/StubPaymentApi.kt
+              offer/api/PaymentGateway.kt  offer/model/Plan.kt  offer/stub/StubPaymentGateway.kt
               offer/usecase/CheckSubscriptionUseCase.kt (interface)
               offer/component/OfferComponent.kt (interface: another unit opens the offer)
             components/shop/payment/impl    …shop.payment.impl
-              offer/usecase/DefaultCheckSubscriptionUseCase.kt  offer/ktor/KtorPaymentApi.kt  offer/di/PaymentModule.kt
+              offer/usecase/DefaultCheckSubscriptionUseCase.kt  offer/ktor/KtorPaymentGateway.kt  offer/di/PaymentModule.kt
             components/shop/payment/impl-ui …shop.payment.implui
               offer/composable/OfferScreenComposable.kt  offer/component/DefaultOfferComponent.kt
               offer/di/PaymentUiModule.kt
@@ -360,7 +360,7 @@ internal class KonsistCliSkillTreeTest {
             "2937578a96f8ec0d2f9a64561ea16ae58e924b139875567a04ffb98534285c99",
             "c82b57e07529544837a07722ef1b27b969c5491d74e477d84db8e3a04a5fcd7d",
             "a7dcaee7a21ea199e7f2a48e88eafdd6a82236b30dc873330baaaa94fd4f257f",
-            "1af5cca635e98d7aab28d59a21204f7a8231e49d02013d09d4ce8bec72b8b2f7"
+            "c750eafd02cdfce78a87931b1806598f0c43a0e3ca0587faacfe78335b7874dd"
         )
 
         // The kinds `detectUnitKind` of the Gradle plugin gives these paths.

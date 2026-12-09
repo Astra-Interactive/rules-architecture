@@ -248,9 +248,9 @@ impl BareIdentifier {
         sites
     }
 
-    const IDENTIFIER_MESSAGE: &'static str = "Use a single-field tuple identifier instead of bare strings, UUIDs or numbers (arch-domain.rs.md)";
+    const IDENTIFIER_MESSAGE: &'static str = "Use a single-field tuple identifier instead of bare strings, UUIDs or numbers (domain-shape.rs.md, Typed identifiers)";
 
-    const SINGLE_PROPERTY_MESSAGE: &'static str = "A model struct with one named field is a single-property value object: write it as a tuple struct (arch-domain.rs.md)";
+    const SINGLE_PROPERTY_MESSAGE: &'static str = "A model struct with one named field is a single-property value object: write it as a tuple struct (domain-shape.rs.md, Typed identifiers)";
 
     const STANDARD_COLLECTIONS: [&'static str; 4] = ["Vec", "VecDeque", "HashSet", "BTreeSet"];
 

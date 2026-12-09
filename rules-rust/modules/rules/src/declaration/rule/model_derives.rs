@@ -329,7 +329,7 @@ impl Rule for ModelDerives {
                             item.name
                         ),
                         format!(
-                            "Derive {} on this model struct (arch-domain.rs.md)",
+                            "Derive {} on this model struct (domain-shape.rs.md, Model shape)",
                             missing.join(", ")
                         ),
                     ));

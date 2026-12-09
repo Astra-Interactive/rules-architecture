@@ -31,6 +31,7 @@ import ru.astrainteractive.klibs.rules.declaration.detekt.CallbackDeclaration
 import ru.astrainteractive.klibs.rules.declaration.detekt.CompanionFactoryFunction
 import ru.astrainteractive.klibs.rules.declaration.detekt.DataClassDefaultValue
 import ru.astrainteractive.klibs.rules.declaration.detekt.LocalOrInnerClass
+import ru.astrainteractive.klibs.rules.declaration.detekt.ModelInitShape
 import ru.astrainteractive.klibs.rules.declaration.detekt.NamespaceObject
 import ru.astrainteractive.klibs.rules.declaration.detekt.OneTypeFamilyPerFile
 import ru.astrainteractive.klibs.rules.declaration.detekt.PropertyAsFunction
@@ -138,6 +139,7 @@ public class ArchitectureRuleSetProvider : RuleSetProvider {
             ::KindNameInPackage,
             ::LambdaSingleIfGuard,
             ::LocalOrInnerClass,
+            ::ModelInitShape,
             ::MultilineCallChainWrapping,
             ::MutableStateFlowEmit,
             ::NamespaceObject,

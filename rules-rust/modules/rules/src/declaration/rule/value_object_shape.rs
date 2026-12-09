@@ -5,6 +5,7 @@ use crate::module::util::{
     build_shape_item_finding, find_kind_name, is_model_item, list_try_from_impls,
     owns_implementation,
 };
+use crate::source::model::CrateIndex;
 use crate::syntax::util::is_accessor_adapter;
 use crate::syntax::util::to_snake_case;
 use syn::{Expr, ImplItem, Item, Stmt, Visibility};
@@ -87,7 +88,6 @@ impl ValueObjectShape {
         parser: &crate::source::model::IndexedItem,
         identity: usize,
     ) -> bool {
-        use syn::visit::Visit;
         let Item::Fn(function) = &parser.syntax else {
             return false;
         };
@@ -101,21 +101,43 @@ impl ValueObjectShape {
                 ["std", "core"].contains(&path.package.as_str())
                     && path.segments.last().is_some_and(|name| name == "Result")
             });
-        let mut visitor = ParserConstructionVisitor {
-            context,
-            ordinal,
-            module: parser.module,
-            identity,
-            constructed: false,
-            checked: false,
-            invalid: false,
-        };
-        visitor.visit_block(&function.block);
         !result
             || !Self::parser_returns(context, ordinal, parser, identity)
             || !Self::has_enum_error(context, ordinal, parser.module, typed)
-            || visitor.invalid
-            || (visitor.constructed && !visitor.checked)
+            || !Self::ends_with_try_from(context, ordinal, parser, function, identity)
+    }
+
+    fn ends_with_try_from(
+        context: &RuleContext,
+        ordinal: usize,
+        parser: &crate::source::model::IndexedItem,
+        function: &syn::ItemFn,
+        identity: usize,
+    ) -> bool {
+        let Some(Stmt::Expr(Expr::Call(call), None)) = function.block.stmts.last() else {
+            return false;
+        };
+        let Expr::Path(callee) = call.func.as_ref() else {
+            return false;
+        };
+        let is_try_from = callee
+            .path
+            .segments
+            .last()
+            .is_some_and(|segment| segment.ident == "try_from");
+        if !is_try_from {
+            return false;
+        }
+        let mut owner = callee.path.clone();
+        owner.segments.pop();
+        owner.segments.pop_punct();
+        if owner.segments.is_empty() {
+            return false;
+        }
+        context
+            .resolve_workspace_path(ordinal, parser.module, &owner)
+            .iter()
+            .any(|target| target.index == ordinal && target.path.item == Some(identity))
     }
 
     pub(crate) fn is_invalid_parser(
@@ -140,7 +162,33 @@ impl ValueObjectShape {
         let index = &context.indexes[ordinal];
         is_model_item(context, ordinal, &index.items[identity])
             && (!list_try_from_impls(index, identity).is_empty()
-                || index.implementations.iter().filter(|implementation| implementation.syntax.trait_.is_none() && owns_implementation(index, identity, implementation)).any(|implementation| implementation.syntax.items.iter().any(|method| matches!(method, ImplItem::Fn(method) if method.sig.ident == "new" && InvariantVisitor::calls_assertion(&method.block)))))
+                || Self::has_asserting_new(&Self::list_methods(index, identity)))
+    }
+
+    fn has_asserting_new(methods: &[&syn::ImplItemFn]) -> bool {
+        methods
+            .iter()
+            .copied()
+            .any(InvariantVisitor::is_asserting_new)
+    }
+
+    fn list_methods(index: &CrateIndex, identity: usize) -> Vec<&syn::ImplItemFn> {
+        index
+            .implementations
+            .iter()
+            .filter(|implementation| {
+                implementation.syntax.trait_.is_none()
+                    && owns_implementation(index, identity, implementation)
+            })
+            .flat_map(|implementation| &implementation.syntax.items)
+            .filter_map(|method| {
+                if let ImplItem::Fn(method) = method {
+                    Some(method)
+                } else {
+                    None
+                }
+            })
+            .collect()
     }
 
     fn parser_returns(
@@ -161,57 +209,6 @@ impl ValueObjectShape {
             .any(|target| target.index == ordinal && target.path.item == Some(identity))
     }
 
-    fn is_assert(statement: &Stmt) -> bool {
-        match statement {
-            Stmt::Macro(statement) => InvariantVisitor::is_assertion(&statement.mac.path),
-            Stmt::Expr(Expr::Macro(expression), _) => {
-                InvariantVisitor::is_assertion(&expression.mac.path)
-            }
-            _ => false,
-        }
-    }
-
-    fn is_construction(expression: &Expr, name: &str) -> bool {
-        let path = match expression {
-            Expr::Struct(expression) => Some(&expression.path),
-            Expr::Call(call) => {
-                if let Expr::Path(path) = call.func.as_ref() {
-                    Some(&path.path)
-                } else {
-                    None
-                }
-            }
-            Expr::Return(returned) => {
-                return returned
-                    .expr
-                    .as_ref()
-                    .is_some_and(|expression| Self::is_construction(expression, name));
-            }
-            _ => None,
-        };
-        path.is_some_and(|path| path.is_ident("Self") || path.is_ident(name))
-    }
-
-    fn invalid_constructor(function: &syn::ImplItemFn, name: &str) -> bool {
-        function
-            .block
-            .stmts
-            .iter()
-            .enumerate()
-            .any(|(position, statement)| {
-                if Self::is_assert(statement) {
-                    return false;
-                }
-                match statement {
-                    Stmt::Expr(expression, _) => {
-                        position + 1 != function.block.stmts.len()
-                            || !Self::is_construction(expression, name)
-                    }
-                    _ => true,
-                }
-            })
-    }
-
     fn check_value(context: &RuleContext, ordinal: usize, identity: usize) -> Option<RuleFinding> {
         let index = &context.indexes[ordinal];
         let item = &index.items[identity];
@@ -221,59 +218,37 @@ impl ValueObjectShape {
         if !is_model_item(context, ordinal, item) {
             return None;
         }
-        let implementations: Vec<_> = index
-            .implementations
-            .iter()
-            .filter(|implementation| {
-                implementation.syntax.trait_.is_none()
-                    && owns_implementation(index, identity, implementation)
-            })
-            .collect();
-        let methods: Vec<_> = implementations
-            .iter()
-            .flat_map(|implementation| &implementation.syntax.items)
-            .filter_map(|method| {
-                if let ImplItem::Fn(method) = method {
-                    Some(method)
-                } else {
-                    None
-                }
-            })
-            .collect();
-        let constructor = methods.iter().find(|method| {
-            method.sig.ident == "new" && InvariantVisitor::calls_assertion(&method.block)
-        });
-        let checked_by_try_from = !list_try_from_impls(index, identity).is_empty();
-        if constructor.is_none() && !checked_by_try_from {
-            return None;
-        }
+        let methods = Self::list_methods(index, identity);
         let exposed = structure
             .fields
             .iter()
             .any(|field| !matches!(field.vis, Visibility::Inherited));
-        let Some(constructor) = constructor else {
-            return exposed.then(|| build_shape_item_finding(index, item, "ValueObjectShape", "a type checked by TryFrom keeps its fields private: a literal in another module would skip the check"));
+        let message = if Self::has_asserting_new(&methods) {
+            Self::ASSERTING_NEW_MESSAGE
+        } else if list_try_from_impls(index, identity).is_empty() {
+            return None;
+        } else if exposed {
+            Self::EXPOSED_FIELD_MESSAGE
+        } else if Self::missing_accessor(structure, &methods) {
+            Self::MISSING_ACCESSOR_MESSAGE
+        } else {
+            return None;
         };
-        let missing_accessor = Self::missing_accessor(structure, constructor, &methods);
-        (exposed || missing_accessor || Self::invalid_constructor(constructor, &item.name)).then(|| build_shape_item_finding(index, item, "ValueObjectShape", "a validated value object keeps fields private, asserts then constructs, and exposes a same-name accessor for each value"))
+        Some(build_shape_item_finding(
+            index,
+            item,
+            "ValueObjectShape",
+            message,
+        ))
     }
 
-    fn missing_accessor(
-        structure: &syn::ItemStruct,
-        constructor: &syn::ImplItemFn,
-        methods: &[&syn::ImplItemFn],
-    ) -> bool {
-        let parameters = Self::tuple_names(constructor);
+    fn missing_accessor(structure: &syn::ItemStruct, methods: &[&syn::ImplItemFn]) -> bool {
         structure
             .fields
             .iter()
             .enumerate()
             .any(|(position, field)| {
-                let name = field
-                    .ident
-                    .as_ref()
-                    .map(ToString::to_string)
-                    .or_else(|| parameters.get(position).cloned().flatten());
+                let name = field.ident.as_ref().map(ToString::to_string);
                 let member = field.ident.as_ref().map_or_else(|| syn::Member::Unnamed(syn::Index::from(position)), |name| syn::Member::Named(name.clone()));
                 let is_accessor = |method: &&&syn::ImplItemFn| method.sig.receiver().is_some() && matches!(method.block.stmts.as_slice(), [Stmt::Expr(expression, _)] if Self::accesses_field(expression, &member));
                 match name {
@@ -285,25 +260,10 @@ impl ValueObjectShape {
             })
     }
 
-    fn tuple_names(constructor: &syn::ImplItemFn) -> Vec<Option<String>> {
-        let Some(Stmt::Expr(expression, _)) = constructor.block.stmts.last() else {
-            return Vec::new();
-        };
-        let expression = match expression {
-            Expr::Return(returned) => returned.expr.as_deref().unwrap_or(expression),
-            _ => expression,
-        };
-        let Expr::Call(call) = expression else {
-            return Vec::new();
-        };
-        call.args
-            .iter()
-            .map(|argument| match argument {
-                Expr::Path(path) => path.path.get_ident().map(ToString::to_string),
-                _ => None,
-            })
-            .collect()
-    }
+    const ASSERTING_NEW_MESSAGE: &'static str = "a type with an invariant keeps its one check in impl TryFrom<Raw> for the type; new is try_from plus a panic, never a second copy of the check (domain-shape.rs.md, Invariants)";
+    const EXPOSED_FIELD_MESSAGE: &'static str = "a type checked by TryFrom keeps its fields private: a literal in another module would skip the check";
+    const PARSER_MESSAGE: &'static str = "a value-object parser lives in util, returns a Result with a workspace enum error and ends with Type::try_from(…) as its tail (domain-shape.rs.md, Parsers)";
+    const MISSING_ACCESSOR_MESSAGE: &'static str = "a type checked by TryFrom exposes each private field through an accessor named after what it holds (domain-shape.rs.md, Invariants)";
 }
 
 impl Rule for ValueObjectShape {
@@ -322,87 +282,11 @@ impl Rule for ValueObjectShape {
                         index,
                         parser,
                         "ValueObjectShape",
-                        "a value-object parser lives in util",
+                        Self::PARSER_MESSAGE,
                     ));
                 }
             }
         }
         findings
     }
-}
-
-struct ParserConstructionVisitor<'context> {
-    context: &'context RuleContext,
-    ordinal: usize,
-    module: usize,
-    identity: usize,
-    constructed: bool,
-    checked: bool,
-    invalid: bool,
-}
-
-impl<'ast> syn::visit::Visit<'ast> for ParserConstructionVisitor<'_> {
-    fn visit_expr_if(&mut self, branch: &'ast syn::ExprIf) {
-        let never = matches!(branch.cond.as_ref(), Expr::Lit(value) if matches!(&value.lit, syn::Lit::Bool(value) if !value.value));
-        if never {
-            if let Some((_, expression)) = &branch.else_branch {
-                self.visit_expr(expression);
-            }
-            return;
-        }
-        syn::visit::visit_expr_if(self, branch);
-    }
-
-    fn visit_expr_return(&mut self, returned: &'ast syn::ExprReturn) {
-        self.checked |= matches!(returned.expr.as_deref(), Some(Expr::Call(call)) if matches!(call.func.as_ref(), Expr::Path(path) if path.path.is_ident("Err")));
-        syn::visit::visit_expr_return(self, returned);
-    }
-
-    fn visit_expr_try(&mut self, attempt: &'ast syn::ExprTry) {
-        self.checked |= matches!(attempt.expr.as_ref(), Expr::Call(_) | Expr::MethodCall(_));
-        syn::visit::visit_expr_try(self, attempt);
-    }
-
-    fn visit_expr_match(&mut self, matched: &'ast syn::ExprMatch) {
-        self.checked |= matched
-            .arms
-            .iter()
-            .any(|arm| rejects_with_err(arm.body.as_ref()));
-        syn::visit::visit_expr_match(self, matched);
-    }
-
-    fn visit_expr_call(&mut self, call: &'ast syn::ExprCall) {
-        if let Expr::Path(path) = call.func.as_ref() {
-            let mut path = path.path.clone();
-            if path
-                .segments
-                .last()
-                .is_some_and(|segment| segment.ident == "new")
-            {
-                path.segments.pop();
-                path.segments.pop_punct();
-                let constructs = self
-                    .context
-                    .resolve_workspace_path(self.ordinal, self.module, &path)
-                    .iter()
-                    .any(|target| {
-                        target.index == self.ordinal && target.path.item == Some(self.identity)
-                    });
-                self.invalid |= constructs && !self.checked;
-                self.constructed |= constructs;
-            }
-        }
-        syn::visit::visit_expr_call(self, call);
-    }
-
-    fn visit_expr_closure(&mut self, _: &'ast syn::ExprClosure) {}
-    fn visit_expr_async(&mut self, _: &'ast syn::ExprAsync) {}
-}
-
-fn rejects_with_err(expression: &Expr) -> bool {
-    let rejection = match expression {
-        Expr::Return(returned) => returned.expr.as_deref(),
-        other => Some(other),
-    };
-    matches!(rejection, Some(Expr::Call(call)) if matches!(call.func.as_ref(), Expr::Path(path) if path.path.is_ident("Err")))
 }

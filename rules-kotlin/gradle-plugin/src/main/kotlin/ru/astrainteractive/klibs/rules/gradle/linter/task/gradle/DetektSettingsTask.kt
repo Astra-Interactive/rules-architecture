@@ -91,6 +91,7 @@ internal abstract class DetektSettingsTask : DefaultTask() {
         val TECHNOLOGY_RULES = listOf(
             "BareIdentifier",
             "KindNameInPackage",
+            "ModelInitShape",
             "RunBlockingOutsideBoundary"
         )
     }

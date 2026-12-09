@@ -4,6 +4,9 @@ use crate::check::model::RuleFinding;
 use crate::check::util::build_node_finding;
 use crate::check::util::format_module_path;
 use crate::declaration::util::has_kind;
+use crate::module::util::find_kind_name;
+use crate::module::util::is_model_item;
+use crate::module::util::item_concept;
 use crate::source::model::CrateIndex;
 use crate::source::model::IndexedImpl;
 use crate::source::model::IndexedItem;
@@ -81,7 +84,20 @@ impl ContractShape {
         if !invalid_api && !missing_async {
             return None;
         }
-        Some(build_node_finding("ContractShape", &item.file, find_node_span(value.ident.span()), format!("{}::{}", format_module_path(&index.crate_name, &index.modules[item.module].module.path), item.name), "Declare contracts as non-generic Send + Sync traits, with async_trait for async methods (arch-domain.rs.md)".to_owned()))
+        Some(build_node_finding("ContractShape", &item.file, find_node_span(value.ident.span()), format!("{}::{}", format_module_path(&index.crate_name, &index.modules[item.module].module.path), item.name), "Declare contracts as Send + Sync traits, with async_trait for async methods (domain-shape.rs.md, Contracts)".to_owned()))
+    }
+
+    fn is_entity_interface(context: &RuleContext, ordinal: usize, item: &IndexedItem) -> bool {
+        if find_kind_name(context, ordinal, item.module) != "api" {
+            return false;
+        }
+        let concept = item_concept(context, ordinal, item.module);
+        context.indexes[ordinal].items.iter().any(|entity| {
+            matches!(entity.syntax, syn::Item::Struct(_))
+                && entity.name == item.name
+                && is_model_item(context, ordinal, entity)
+                && item_concept(context, ordinal, entity.module) == concept
+        })
     }
 
     fn is_async_target(
@@ -119,6 +135,9 @@ impl Rule for ContractShape {
                 let syn::Item::Trait(contract) = &item.syntax else {
                     continue;
                 };
+                if Self::is_entity_interface(context, index_number, item) {
+                    findings.push(crate::module::util::build_shape_item_finding(index, item, "ContractShape", "An entity gets no interface: a trait in api named like a model struct of its concept is removed, the struct stays the type (domain-shape.md, Entity interface)"));
+                }
                 if has_kind(index, item.module, "api") && contract.items.iter().any(|method| matches!(method, syn::TraitItem::Fn(method) if crate::declaration::util::invalid_contract_method(context, index_number, item, method))) {
                     findings.push(crate::module::util::build_shape_item_finding(index, item, "ContractShape", "API contracts expose static BoxStream events, domain values and async results; callbacks, raw streams and task handles remain at their boundary"));
                 }
@@ -137,7 +156,7 @@ impl Rule for ContractShape {
                     .iter()
                     .any(|target| Self::is_async_target(context, implementation, target));
                 if implements_async {
-                    findings.push(build_node_finding("ContractShape", &implementation.file, implementation.span, format_module_path(&index.crate_name, &index.modules[implementation.module].module.path), "Apply async_trait to every implementation of an async contract (arch-domain.rs.md)".to_owned()));
+                    findings.push(build_node_finding("ContractShape", &implementation.file, implementation.span, format_module_path(&index.crate_name, &index.modules[implementation.module].module.path), "Apply async_trait to every implementation of an async contract (domain-shape.rs.md, Contracts)".to_owned()));
                 }
             }
         }

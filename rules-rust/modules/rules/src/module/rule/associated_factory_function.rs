@@ -167,7 +167,7 @@ impl AssociatedFactoryFunction {
                         &implementation.file,
                         find_node_span(function.span()),
                         function.sig.ident.to_string(),
-                        "A model has no associated factory other than new (arch-domain.rs.md)"
+                        "A model has no associated factory other than new (domain-shape.rs.md, Factory functions)"
                             .to_owned(),
                     )
                 })
@@ -185,7 +185,7 @@ impl Rule for AssociatedFactoryFunction {
                     continue;
                 };
                 if Self::is_invalid_factory(context, ordinal, item, function) {
-                    findings.push(build_node_finding("AssociatedFactoryFunction", &item.file, item.span, item.name.clone(), "Create an aggregate with a create_* function returning Result in util (arch-domain.rs.md)".to_owned()));
+                    findings.push(build_node_finding("AssociatedFactoryFunction", &item.file, item.span, item.name.clone(), "Create an aggregate with a create_* function returning Result in util (domain-shape.rs.md, Factory functions)".to_owned()));
                 }
             }
             findings.extend(

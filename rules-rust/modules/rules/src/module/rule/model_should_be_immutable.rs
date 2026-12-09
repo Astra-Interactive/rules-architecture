@@ -105,7 +105,7 @@ impl ModelShouldBeImmutable {
             let method_cfg = CfgPredicate::from_attributes(&method.attrs).in_scope(ordinal);
             if !models.iter().any(|model| model.and(&method_cfg).is_satisfiable()) { return None; }
             let mutable_receiver = method.sig.inputs.iter().any(|argument| matches!(argument, syn::FnArg::Receiver(receiver) if matches!(receiver.kind, syn::ReceiverKind::Reference(_, _, Some(_))) || matches!(&receiver.kind, syn::ReceiverKind::Typed(_, value) if Self::is_mutable_receiver_type(value))));
-            mutable_receiver.then(|| build_node_finding("ModelShouldBeImmutable", &implementation.file, find_node_span(method.span()), method.sig.ident.to_string(), "A model transition returns a new value instead of taking &mut self (arch-domain.rs.md)".to_owned()))
+            mutable_receiver.then(|| build_node_finding("ModelShouldBeImmutable", &implementation.file, find_node_span(method.span()), method.sig.ident.to_string(), "A model transition returns a new value instead of taking &mut self (domain-shape.rs.md, Model shape)".to_owned()))
         }).collect()
     }
 }

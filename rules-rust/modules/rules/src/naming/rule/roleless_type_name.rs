@@ -202,7 +202,7 @@ impl Rule for RolelessTypeName {
                     || misplaced_migration
                     || invalid_factory
                 {
-                    findings.push(build_node_finding("RolelessTypeName", &item.file, item.span, format!("{}::{}", format_module_path(&index.crate_name, &index.modules[item.module].module.path), item.name), "Use model rules in util, runtime factories beside their product, and warmup/migration types in their kind (arch-domain.rs.md)".to_owned()));
+                    findings.push(build_node_finding("RolelessTypeName", &item.file, item.span, format!("{}::{}", format_module_path(&index.crate_name, &index.modules[item.module].module.path), item.name), "Use model rules in util, runtime factories beside their product, and warmup/migration types in their kind (domain-shape.md, Forbidden names; domain-shape.rs.md, Factories; arch-package.md, Concepts and kinds)".to_owned()));
                 }
             }
             for implementation in &index.implementations {
@@ -215,7 +215,7 @@ impl Rule for RolelessTypeName {
                             &index.crate_name,
                             &index.modules[implementation.module].module.path,
                         ),
-                        "Implement a runtime factory in a DI module (arch-domain.rs.md)".to_owned(),
+                        "Implement a runtime factory in a DI module (domain-shape.rs.md, Factories)".to_owned(),
                     ));
                 }
             }

@@ -27,6 +27,9 @@ import ru.astrainteractive.klibs.rules.konsist.layout.model.Kind
  * `material3`, `graphics`, `text` and `animation` are reported, `androidx.compose.runtime` is not
  * (`arch-package.md`, Contracts and implementations). A Decompose `component` is no state holder here: it owns
  * its `Render()`.
+ *
+ * A framework's exception subclass in `model` is allowed only in the entry-point and platform units, which import
+ * the platform (`domain-shape.kt.md`, Platform imports); in any other unit the base type is reported.
  */
 internal class PlatformImport : ArchitectureCheck {
     override val unitKinds: Set<UnitKind> = UnitKind.entries.toSet()
@@ -107,7 +110,7 @@ internal class PlatformImport : ArchitectureCheck {
         file: KoFileDeclaration,
         reference: String
     ): Boolean {
-        if (sources.kind in PLATFORM_FREE_UNITS || sources.placementOf(file)?.kind != Kind.MODEL) return false
+        if (sources.kind !in EXCEPTION_UNIT_KINDS || sources.placementOf(file)?.kind != Kind.MODEL) return false
         val name = reference.substringAfterLast('.')
         if (!EXCEPTION_NAME.matches(name)) return false
         val importDeclaration = file.imports.firstOrNull { declaration -> declaration.name == reference }
@@ -232,16 +235,10 @@ internal class PlatformImport : ArchitectureCheck {
         }
 
         @JvmField
-        val PLATFORM_FREE_UNITS = setOf(
-            UnitKind.API,
-            UnitKind.CORE_API,
-            UnitKind.CORE,
-            UnitKind.STORAGE_CONTRACT,
-            UnitKind.CONTRACT
-        )
+        val EXCEPTION_UNIT_KINDS = setOf(UnitKind.ENTRY_POINT, UnitKind.PLATFORM)
 
         @JvmField
-        val EXCEPTION_NAME = Regex("""\w*(Exception|Error|Throwable)""")
+        val EXCEPTION_NAME =Regex("""\w*(Exception|Error|Throwable)""")
 
         @JvmField
         val CHECKED_KINDS = setOf(

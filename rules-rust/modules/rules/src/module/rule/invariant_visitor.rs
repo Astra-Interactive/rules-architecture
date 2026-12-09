@@ -1,30 +1,21 @@
 use syn::visit::Visit;
 
 pub(crate) struct InvariantVisitor {
-    family: bool,
     found: bool,
 }
 
 impl InvariantVisitor {
-    pub(crate) fn calls_assert(block: &syn::Block) -> bool {
-        let mut visitor = Self {
-            family: false,
-            found: false,
-        };
+    pub(crate) fn is_asserting_new(function: &syn::ImplItemFn) -> bool {
+        function.sig.ident == "new" && Self::calls_assertion(&function.block)
+    }
+
+    fn calls_assertion(block: &syn::Block) -> bool {
+        let mut visitor = Self { found: false };
         visitor.visit_block(block);
         visitor.found
     }
 
-    pub(crate) fn calls_assertion(block: &syn::Block) -> bool {
-        let mut visitor = Self {
-            family: true,
-            found: false,
-        };
-        visitor.visit_block(block);
-        visitor.found
-    }
-
-    pub(crate) fn is_assertion(path: &syn::Path) -> bool {
+    fn is_assertion(path: &syn::Path) -> bool {
         let names = [
             "assert",
             "assert_eq",
@@ -48,11 +39,7 @@ impl InvariantVisitor {
 
 impl<'ast> Visit<'ast> for InvariantVisitor {
     fn visit_macro(&mut self, value: &'ast syn::Macro) {
-        self.found |= if self.family {
-            Self::is_assertion(&value.path)
-        } else {
-            value.path.is_ident("assert")
-        };
+        self.found |= Self::is_assertion(&value.path);
         syn::visit::visit_macro(self, value);
     }
 }

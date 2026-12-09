@@ -99,7 +99,7 @@ impl PlatformImport {
         {
             return None;
         }
-        Some(build_node_finding("PlatformImport", &reference.file, reference.anchor, identity.format_path(), "Keep platform and technology representations behind a contract at their boundary (arch-domain.rs.md; arch-context.md, The anti-corruption layer)".to_owned()))
+        Some(build_node_finding("PlatformImport", &reference.file, reference.anchor, identity.format_path(), "Keep platform and technology representations behind a contract at their boundary (domain-shape.rs.md, Platform crates; arch-context.md, The anti-corruption layer)".to_owned()))
     }
 }
 

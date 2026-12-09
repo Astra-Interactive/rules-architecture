@@ -11,7 +11,7 @@ mod model {
     }
     struct Level(u8);
     impl Level {
-        fn new(value: u8) -> Self { assert!(value < 10); Self(value) }
+        fn new(value: u8) -> Self { Self::try_from(value).expect("valid") }
         fn value(&self) -> u8 { self.0 }
     }
     impl std::convert::TryFrom<u8> for Level {

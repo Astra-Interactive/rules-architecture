@@ -180,7 +180,7 @@ impl<'source> NameVisitor<'source> {
                 .iter()
                 .any(|suffix| name.ends_with(suffix));
         if is_roleless || repeats_model_kind || misplaced_service || vague_contract {
-            self.report_name(ident, "Name a type by its role without a utility suffix or a repeated domain model kind (arch-package.md)");
+            self.report_name(ident, "Name a type by its role without a utility suffix or a repeated domain model kind (domain-shape.md, Forbidden names; Repository contract names)");
         }
     }
 

@@ -487,11 +487,11 @@ class LinterPluginTest {
             .withRootBuildScript("")
             .withModule(name = "modules:library", buildScript = moduleScript)
             .withSourceFile(
-                "modules/library/src/main/kotlin/com/example/library/api/PublicApi.kt",
+                "modules/library/src/main/kotlin/com/example/library/api/PublicGateway.kt",
                 """
                 package com.example.library.api
 
-                public interface PublicApi
+                public interface PublicGateway
 
                 """.trimIndent()
             )
@@ -520,11 +520,11 @@ class LinterPluginTest {
             .withRootBuildScript("")
             .withModule(name = "modules:library", buildScript = moduleScript)
             .withSourceFile(
-                "modules/library/src/commonMain/kotlin/com/example/library/api/PublicApi.kt",
+                "modules/library/src/commonMain/kotlin/com/example/library/api/PublicGateway.kt",
                 """
                 package com.example.library.api
 
-                public interface PublicApi
+                public interface PublicGateway
 
                 """.trimIndent()
             )
@@ -559,20 +559,20 @@ class LinterPluginTest {
             .withRootBuildScript("")
             .withModule(name = "modules:library", buildScript = moduleScript)
             .withSourceFile(
-                "modules/library/src/latestMain/kotlin/com/example/library/api/LatestApi.kt",
+                "modules/library/src/latestMain/kotlin/com/example/library/api/LatestGateway.kt",
                 """
                 package com.example.library.api
 
-                public interface LatestApi
+                public interface LatestGateway
 
                 """.trimIndent()
             )
             .withSourceFile(
-                "modules/library/src/latestTest/kotlin/com/example/library/api/LatestTestApi.kt",
+                "modules/library/src/latestTest/kotlin/com/example/library/api/LatestTestGateway.kt",
                 """
                 package com.example.library.api
 
-                public interface LatestTestApi
+                public interface LatestTestGateway
 
                 """.trimIndent()
             )

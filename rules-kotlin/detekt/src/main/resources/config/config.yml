@@ -89,6 +89,11 @@ architecture:
     active: true
   LocalOrInnerClass:
     active: true
+  ModelInitShape:
+    active: true
+    technologyWords: [ ]
+    unitContext: ''
+    unitContextFile: ''
   MultilineCallChainWrapping:
     active: true
   MutableStateFlowEmit:

@@ -1,6 +1,8 @@
 use crate::declaration::rule::ContractShape;
+use crate::test::declaration::util::FindingMessage;
 use crate::test::declaration::util::assert_code_findings;
 use crate::test::declaration::util::assert_code_fixture;
+use crate::test::declaration::util::list_finding_messages;
 
 use crate::check::api::Rule;
 use crate::config::util::parse_project_config;
@@ -276,4 +278,49 @@ fn given_static_lifetime_supertrait_when_checked_then_only_the_clone_bound_repor
         "mod api {\ntrait Reader: Send + Sync + 'static {}\ntrait Other: Send + Sync + Clone {}\n}",
         &[3],
     );
+}
+
+#[test]
+fn given_api_trait_without_send_and_sync_when_checked_then_the_message_prescribes_send_sync_traits()
+{
+    let context = read_code_context("mod api {\ntrait Missing {}\n}");
+    assert_eq!(
+        vec![FindingMessage {
+            line: 2,
+            message: "Declare contracts as Send + Sync traits, with async_trait for async methods (domain-shape.rs.md, Contracts)".to_owned(),
+        }],
+        list_finding_messages(&ContractShape.check(&context))
+    );
+}
+
+#[test]
+fn given_trait_in_api_named_like_a_model_struct_of_its_concept_when_checked_then_the_entity_interface_is_reported()
+ {
+    let context = read_code_context(
+        "mod invoice {\npub mod api {\npub trait Invoice: Send + Sync {}\n}\npub mod model {\npub struct Invoice;\n}\n}",
+    );
+    assert_eq!(
+        vec![FindingMessage {
+            line: 3,
+            message: "An entity gets no interface: a trait in api named like a model struct of its concept is removed, the struct stays the type (domain-shape.md, Entity interface)".to_owned(),
+        }],
+        list_finding_messages(&ContractShape.check(&context))
+    );
+}
+
+#[test]
+fn given_api_traits_that_share_no_name_and_concept_with_a_model_struct_when_checked_then_nothing_is_reported()
+ {
+    assert_code_findings(
+        &ContractShape,
+        "ContractShape",
+        "mod invoice {\npub mod api {\npub trait InvoiceRepository: Send + Sync {}\npub trait Clock: Send + Sync {}\npub trait Receipt: Send + Sync {}\n}\npub mod model {\npub struct Invoice;\npub enum Clock { Utc }\n}\npub mod usecase {\npub struct Receipt;\n}\n}\nmod claim {\npub mod model {\npub struct InvoiceRepository;\n}\n}",
+        &[],
+    );
+}
+
+#[test]
+fn given_entity_interface_fixtures_when_checked_then_match_exact_anchors() {
+    assert_code_fixture(&ContractShape, "ContractShape", "entity-bad");
+    assert_code_fixture(&ContractShape, "ContractShape", "entity-good");
 }

@@ -88,7 +88,7 @@ path = "modules/good/arch-domain-rs/src/invoice/model/payment_plan.rs"
 fixture-lines = "1-1"
 [[example.fragment]]
 path = "modules/good/arch-domain-rs/src/invoice/model/payment_plan.rs"
-fixture-lines = "5-25"
+fixture-lines = "5-35"
 [[example.fragment]]
 path = "modules/good/arch-domain-rs/src/invoice/model/payment_plan_parts.rs"
 fixture-lines = "4-8"

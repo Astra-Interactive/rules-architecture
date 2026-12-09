@@ -5,6 +5,7 @@ package ru.astrainteractive.klibs.rules.konsist.cli.konsist
 import ru.astrainteractive.klibs.rules.core.unit.model.RuleId
 import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.AnonymousProjectObject
 import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.DiModuleVisibility
+import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.EntityContract
 import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.EntryPointVisibility
 import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.ImplementationVisibility
 import ru.astrainteractive.klibs.rules.konsist.check.declaration.konsist.NestedDataClass
@@ -54,6 +55,7 @@ internal fun registeredChecks(): Map<RuleId, ArchitectureCheck> {
         RuleId.CORE_SHAPE to CoreShape(),
         RuleId.DI_MODULE_VISIBILITY to DiModuleVisibility(),
         RuleId.DI_PLACEMENT to DiPlacement(),
+        RuleId.ENTITY_CONTRACT to EntityContract(),
         RuleId.ENTRY_POINT_SHAPE to EntryPointShape(),
         RuleId.ENTRY_POINT_VISIBILITY to EntryPointVisibility(),
         RuleId.ERROR_PLACEMENT to ErrorPlacement(),
