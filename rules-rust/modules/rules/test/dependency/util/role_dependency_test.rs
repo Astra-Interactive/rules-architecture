@@ -621,7 +621,10 @@ fn given_contract_crate_with_a_route_or_technology_module_when_it_depends_on_ano
             "{source}"
         );
         let findings = UnitDependency.check(&context);
-        assert_eq!("case-consumer -> case-provider", findings[0].finding.subject);
+        assert_eq!(
+            "case-consumer -> case-provider",
+            findings[0].finding.subject
+        );
         assert_eq!(Some(12), findings[0].finding.location.line);
     }
 }
@@ -650,8 +653,8 @@ fn given_every_role_pair_when_the_edge_is_a_development_fake_feature_then_only_r
             let mut context = read_role_context(*from, to, DependencyKind::Development);
             context.workspace.members[0].dependencies[0].features = vec!["fake".to_owned()];
             let findings = UnitDependency.check(&context);
-            let holds_fixtures = *from != Role::ProcMacro
-                && matches!(to, Role::Api | Role::StorageContract);
+            let holds_fixtures =
+                *from != Role::ProcMacro && matches!(to, Role::Api | Role::StorageContract);
             assert_eq!(
                 findings.is_empty(),
                 allowed.contains(&to) || holds_fixtures,
@@ -676,9 +679,16 @@ fn given_development_fake_feature_edge_to_a_fixture_holding_role_when_the_row_fo
     ] {
         let mut context = read_role_context(from, to, DependencyKind::Development);
         context.workspace.members[0].dependencies[0].features = vec!["fake".to_owned()];
-        assert!(UnitDependency.check(&context).is_empty(), "{from:?} -> {to:?}");
+        assert!(
+            UnitDependency.check(&context).is_empty(),
+            "{from:?} -> {to:?}"
+        );
         context.workspace.members[0].dependencies[0].kind = DependencyKind::Normal;
-        assert_eq!(1, UnitDependency.check(&context).len(), "{from:?} -> {to:?}");
+        assert_eq!(
+            1,
+            UnitDependency.check(&context).len(),
+            "{from:?} -> {to:?}"
+        );
     }
     let mut context = read_role_context(Role::Technology, Role::Api, DependencyKind::Development);
     context.workspace.members[1].directory = "modules/other/api".to_owned();
@@ -744,6 +754,10 @@ fn given_development_fake_feature_edge_the_row_forbids_when_checked_then_the_mes
     ] {
         let mut context = read_role_context(from, to, DependencyKind::Development);
         context.workspace.members[0].dependencies[0].features = vec!["fake".to_owned()];
-        assert_eq!(expected, read_single_message(&context), "{from:?} -> {to:?}");
+        assert_eq!(
+            expected,
+            read_single_message(&context),
+            "{from:?} -> {to:?}"
+        );
     }
 }

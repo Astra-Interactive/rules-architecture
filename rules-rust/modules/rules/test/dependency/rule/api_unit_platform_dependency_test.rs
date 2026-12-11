@@ -126,7 +126,8 @@ fn given_platform_dependency_kinds_when_checked_then_app_target_normal_is_the_on
 }
 
 #[test]
-fn given_unsplit_core_when_it_declares_a_platform_crate_then_every_kind_is_reported_like_core_api() {
+fn given_unsplit_core_when_it_declares_a_platform_crate_then_every_kind_is_reported_like_core_api()
+{
     let mut context = read_role_context(Role::Core, Role::Context, DependencyKind::Normal);
     context.workspace.members[0].dependencies[0].name = "bukkit-api".to_owned();
     context.workspace.members[0].dependencies[0].path = None;

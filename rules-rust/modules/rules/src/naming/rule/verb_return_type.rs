@@ -59,7 +59,10 @@ impl VerbReturnType {
             "VerbReturnType",
             site.file,
             find_node_span(signature.ident.span()),
-            format!("{}::{name}", format_module_path(&module.crate_name, &module.path)),
+            format!(
+                "{}::{name}",
+                format_module_path(&module.crate_name, &module.path)
+            ),
             describe_expected_return(expected).to_owned(),
         ))
     }

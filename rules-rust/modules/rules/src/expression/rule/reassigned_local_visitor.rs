@@ -90,7 +90,9 @@ impl<'source> ReassignedLocalVisitor<'source> {
                 let (Some(last), Some(owner)) = (segments.next(), segments.next()) else {
                     return false;
                 };
-                COLLECTION_INITIALIZERS.iter().any(|name| last.ident == name)
+                COLLECTION_INITIALIZERS
+                    .iter()
+                    .any(|name| last.ident == name)
                     && STD_COLLECTIONS.iter().any(|name| owner.ident == name)
             }
             syn::Expr::Macro(item) => item.mac.path.is_ident("vec"),

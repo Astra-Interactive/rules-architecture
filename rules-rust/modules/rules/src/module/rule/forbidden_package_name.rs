@@ -27,7 +27,10 @@ impl ForbiddenPackageName {
             ));
         }
         if name == "prelude" {
-            return Some("`prelude` is never a module name (package-layout.rs.md, Modules and directories)".to_owned());
+            return Some(
+                "`prelude` is never a module name (package-layout.rs.md, Modules and directories)"
+                    .to_owned(),
+            );
         }
         if Self::STANDARD_CRATES.contains(&name) {
             return Some(format!(
