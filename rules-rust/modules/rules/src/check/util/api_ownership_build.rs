@@ -1,4 +1,5 @@
 use crate::check::model::{ApiOwnershipReport, RuleContext};
+use crate::check::util::build_util_ownership;
 use crate::config::model::Role;
 use crate::module::util::find_kind_name;
 use crate::source::model::WorkspaceUseKind;
@@ -176,8 +177,9 @@ pub(crate) fn build_api_ownership(context: &RuleContext) -> ApiOwnershipReport {
     rows.dedup();
     ApiOwnershipReport {
         text: format!(
-            "API ownership advisory (syntactic workspace evidence)\nNo automatic moves. Tests and composition-root DI do not establish shared behavior. External consumers and unresolved inference require review.\n{}",
-            rows.concat()
+            "API ownership advisory (syntactic workspace evidence)\nNo automatic moves. Tests and composition-root DI do not establish shared behavior. External consumers and unresolved inference require review.\n{}\nUtil ownership advisory (syntactic workspace evidence; non-private free functions of util, methods of util inherent impls and of <Trait>Ext impls in util, default bodies of <Trait>Ext traits)\nNo automatic moves. Tests and composition-root DI are not users. A single user is a candidate for a step of that type (a private associated fn) or a general operation that stays in util; the owner decides.\n{}",
+            rows.concat(),
+            build_util_ownership(context)
         ),
     }
 }

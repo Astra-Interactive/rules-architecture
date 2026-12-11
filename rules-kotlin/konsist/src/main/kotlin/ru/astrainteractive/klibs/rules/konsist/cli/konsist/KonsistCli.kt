@@ -42,6 +42,7 @@ import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.StubShape
 import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.TestMirror
 import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.UtilFileName
 import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.UtilFunctionAsExtension
+import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.UtilPurity
 import ru.astrainteractive.klibs.rules.konsist.check.placement.konsist.UtilShape
 import ru.astrainteractive.klibs.rules.konsist.cli.model.CliArguments
 
@@ -82,6 +83,7 @@ internal fun registeredChecks(): Map<RuleId, ArchitectureCheck> {
         RuleId.USE_CASE_SHAPE to UseCaseShape(),
         RuleId.UTIL_FILE_NAME to UtilFileName(),
         RuleId.UTIL_FUNCTION_AS_EXTENSION to UtilFunctionAsExtension(),
+        RuleId.UTIL_PURITY to UtilPurity(),
         RuleId.UTIL_SHAPE to UtilShape(),
     )
 }

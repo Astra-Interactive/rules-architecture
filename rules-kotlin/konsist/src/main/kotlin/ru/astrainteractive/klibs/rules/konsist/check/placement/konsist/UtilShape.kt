@@ -8,12 +8,14 @@ import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.konsist.check.konsist.ArchitectureCheck
 import ru.astrainteractive.klibs.rules.konsist.check.konsist.UnitSources
 import ru.astrainteractive.klibs.rules.konsist.check.model.Violation
+import ru.astrainteractive.klibs.rules.konsist.check.model.util.findSubjectName
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.nestedDataTypeNames
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.packageName
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.signatureTypeTexts
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.simpleName
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.topLevelClasses
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.topLevelTypeNames
+import ru.astrainteractive.klibs.rules.konsist.check.model.util.typeParameterBounds
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.withoutNonCode
 import ru.astrainteractive.klibs.rules.konsist.layout.model.Kind
 
@@ -22,11 +24,17 @@ import ru.astrainteractive.klibs.rules.konsist.layout.model.Kind
  * them names a contract of the project as its receiver, a parameter, a context parameter or a type-parameter bound
  * (`Repo?`, `List<Repo>` and a type alias of one included; a data type nested in a contract is no contract), and
  * none calls one: the code of its body names a contract, or uses a top-level property of the file whose declared
- * type is one (`arch-package.md`, Concepts and kinds 3); and an
- * extension function lives in `util/<Subject>Ext.kt`, never in the file of its receiver type. The subject is the
- * receiver type, or its first type argument when the receiver is a standard collection, flow or function type
- * (`Collection<Coloring>` goes to `ColoringExt.kt`). Two exceptions: a `private` extension in a Compose composable
- * file, which only that file uses, and any extension in a UI kind the project lists in `extensionKinds` (`slot`, where
+ * type is one (`arch-package.md`, Concepts and kinds 3); and an extension function is never in the file of its
+ * receiver type. It has two homes (`arch-package.md`, Files): a step of one class's algorithm is a `private` member of
+ * that class, a general operation is `util/<Subject>Ext.kt` of the level. The subject is the one `findSubject` derives,
+ * shared with `UtilFileName`: the receiver type; the innermost concrete element of a collection or flow
+ * (`Collection<Coloring>` goes to `ColoringExt.kt`); the receiver of a function type, else its first parameter type,
+ * `Function` when there is none or a type parameter comes first; the first upper bound of a bare type parameter,
+ * `Any` when unbounded. Two exceptions: a `private` extension in a Compose composable file whose receiver is a
+ * Compose or UI type (it resolves to `androidx.compose` or `org.jetbrains.compose`: an explicit import, a fully
+ * qualified name or a wildcard import of such a package; `DrawScope`, `Modifier`: a step of that composable; an
+ * extension of any other type, project, library, standard or unresolved, is a general operation and goes to `util`,
+ * `compose.kt.md`), and any extension in a UI kind the project lists in `extensionKinds` (`slot`, where
  * `fun SlotContext.backSlot()` in `BackSlot.kt` is the slot itself).
  */
 internal class UtilShape : ArchitectureCheck {
@@ -160,29 +168,39 @@ internal class UtilShape : ArchitectureCheck {
         }
     }
 
-    private fun findSubject(receiverText: String, receiver: String): String {
-        val typeNames = TYPE_NAME.findAll(receiverText).map(MatchResult::value).toList()
-        if (receiverText.contains(FUNCTION_ARROW)) return typeNames.firstOrNull() ?: receiver
-        if (receiver !in CONTAINER_TYPES) return receiver
-        return typeNames.drop(1).firstOrNull() ?: receiver
-    }
-
     private fun isComposableFile(file: KoFileDeclaration): Boolean {
         return file.functions(includeNested = false, includeLocal = false)
             .any { function -> function.hasAnnotationWithName(COMPOSABLE) }
     }
 
-    private fun isProjectReceiver(file: KoFileDeclaration, receiver: String, projectTypes: Set<String>): Boolean {
-        if (receiver in projectTypes) return true
+    private fun findReceiverOrigin(
+        file: KoFileDeclaration,
+        receiver: String,
+        projectTypes: Set<String>
+    ): ReceiverOrigin {
+        if (receiver in projectTypes) return ReceiverOrigin.PROJECT
         val explicitImport = file.imports.singleOrNull { declaration ->
             val alias = declaration.alias
             val visibleName = if (alias == null) declaration.name.substringAfterLast('.') else alias.name
             !declaration.isWildcard && visibleName == receiver
         }
-        if (explicitImport != null) return explicitImport.name in projectTypes
-        if ("${file.packageName}.$receiver" in projectTypes) return true
-        return file.imports.filter { declaration -> declaration.isWildcard }
-            .any { declaration -> "${declaration.name}.$receiver" in projectTypes }
+        if (explicitImport != null) {
+            return when {
+                explicitImport.name in projectTypes -> ReceiverOrigin.PROJECT
+                UI_PACKAGES.any { prefix -> explicitImport.name.startsWith(prefix) } -> ReceiverOrigin.UI
+                else -> ReceiverOrigin.OTHER
+            }
+        }
+        val wildcards = file.imports.filter { declaration -> declaration.isWildcard }
+        val isProjectType = "${file.packageName}.$receiver" in projectTypes ||
+            wildcards.any { declaration -> "${declaration.name}.$receiver" in projectTypes }
+        val isComposeWildcard = receiver !in LIBRARY_TYPES &&
+            wildcards.any { declaration -> UI_PACKAGES.any { prefix -> "${declaration.name}.".startsWith(prefix) } }
+        return when {
+            isProjectType -> ReceiverOrigin.PROJECT
+            isComposeWildcard || UI_PACKAGES.any { prefix -> receiver.startsWith(prefix) } -> ReceiverOrigin.UI
+            else -> ReceiverOrigin.OTHER
+        }
     }
 
     private fun extensionsOutsideUtil(
@@ -194,17 +212,30 @@ internal class UtilShape : ArchitectureCheck {
         return file.functions(includeNested = false, includeLocal = false).mapNotNull { function ->
             val receiverType = function.receiverType ?: return@mapNotNull null
             val declaredReceiver = receiverType.text.substringBefore('<').removeSuffix("?")
-            val projectReceiver = isProjectReceiver(
+            val origin = findReceiverOrigin(
                 file,
                 declaredReceiver,
                 projectTypes
             )
-            if (allowsPrivateExtensions && function.hasPrivateModifier && !projectReceiver) return@mapNotNull null
+            val isPrivateInComposableFile = allowsPrivateExtensions && function.hasPrivateModifier
+            if (isPrivateInComposableFile && origin == ReceiverOrigin.UI) return@mapNotNull null
             val receiver = receiverType.simpleName
-            val subject = findSubject(receiverType.text, receiver)
-            val message = "Move the extension $receiver.${function.name} to util/${subject}Ext.kt of the level " +
-                "that uses it: the file is named after its subject, the element type of a collection, flow or " +
-                "function type."
+            val subject = receiverType.findSubjectName(function.typeParameterBounds)
+            val destination = if (subject == null) "util of the level" else "util/${subject}Ext.kt of the level"
+            val naming = if (subject == null) {
+                ""
+            } else {
+                " The file is named after its subject: the receiver type, the element type of a collection or " +
+                    "flow, or the first parameter type of a function type."
+            }
+            val message = if (isPrivateInComposableFile && origin == ReceiverOrigin.PROJECT) {
+                "Move the extension $receiver.${function.name} to $destination: a function " +
+                    "over a project type goes to util of the level by the domain rule, never into a composable " +
+                    "file (compose.kt.md)."
+            } else {
+                "Move the extension $receiver.${function.name}: a step of its class → a private member of that " +
+                    "class; a general operation → $destination (arch-package.md, Files).$naming"
+            }
             sources.createViolation(
                 RULE,
                 file,
@@ -241,26 +272,36 @@ internal class UtilShape : ArchitectureCheck {
         }
     }
 
+    private enum class ReceiverOrigin { PROJECT, UI, OTHER }
+
     private companion object {
         const val RULE = "UtilShape"
         const val FLOW_HINT = "a flow over a contract is a use case, a single call is made by the caller " +
             "(arch-package.md, Concepts and kinds 3)."
-        const val FUNCTION_ARROW = "->"
         const val COMPOSABLE = "Composable"
 
         @JvmField
-        val TYPE_NAME = Regex("""\b[A-Z]\w*""")
+        val UI_PACKAGES = listOf("androidx.compose.", "org.jetbrains.compose.")
 
         @JvmField
         val TYPE_REFERENCE = Regex("""\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*""")
 
         @JvmField
-        val CONTAINER_TYPES = setOf(
+        val LIBRARY_TYPES = setOf(
+            "Any",
             "Array",
+            "Boolean",
+            "Byte",
+            "Char",
+            "CharSequence",
             "Collection",
+            "Double",
+            "Float",
             "Flow",
+            "Int",
             "Iterable",
             "List",
+            "Long",
             "Map",
             "MutableCollection",
             "MutableIterable",
@@ -269,10 +310,16 @@ internal class UtilShape : ArchitectureCheck {
             "MutableSet",
             "MutableSharedFlow",
             "MutableStateFlow",
+            "Number",
+            "Pair",
             "Sequence",
             "Set",
             "SharedFlow",
+            "Short",
             "StateFlow",
+            "String",
+            "Triple",
+            "Unit",
         )
     }
 }

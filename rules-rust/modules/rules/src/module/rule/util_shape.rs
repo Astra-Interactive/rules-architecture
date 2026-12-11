@@ -1,18 +1,19 @@
 use crate::check::api::Rule;
 use crate::check::model::{RuleContext, RuleFinding};
 use crate::check::util::build_node_finding;
-use crate::module::rule::UtilContractParameterVisitor;
+use crate::module::rule::{UtilContractParameterVisitor, UtilFutureVisitor};
 use crate::module::util::{
     build_shape_item_finding, declares_type_elsewhere, find_kind_name, format_shape_subject,
-    list_shape_words,
+    is_src_util_source, list_shape_words,
 };
-use crate::source::model::{CfgPredicate, CrateIndex, IndexedImpl, SourceTree};
+use crate::source::model::{CfgPredicate, CrateIndex, IndexedImpl, IndexedItem, SourceTree};
 use crate::source::util::find_node_span;
+use crate::source::util::is_test_gated;
 use crate::source::util::list_format_captures;
 use proc_macro2::{TokenStream, TokenTree};
 use quote::ToTokens;
 use syn::spanned::Spanned;
-use syn::{FnArg, ImplItem, Item, Type};
+use syn::{FnArg, ImplItem, Item, TraitItem, Type};
 
 pub(crate) struct UtilShape;
 
@@ -162,6 +163,121 @@ impl UtilShape {
             .collect()
     }
 
+    fn is_io_signature(signature: &syn::Signature) -> bool {
+        signature.asyncness.is_some() || UtilFutureVisitor::returns_future(signature)
+    }
+
+    fn is_production_scope(index: &CrateIndex, module: usize, cfg: &CfgPredicate) -> bool {
+        let mut current = Some(module);
+        let mut is_production = !cfg.requires_test();
+        while let Some(identity) = current {
+            is_production &= !index.modules[identity].cfg.requires_test();
+            current = index.modules[identity].parent;
+        }
+        is_production
+    }
+
+    fn build_method_finding(
+        index: &CrateIndex,
+        file: &str,
+        module: usize,
+        name: &syn::Ident,
+        span: proc_macro2::Span,
+    ) -> RuleFinding {
+        build_node_finding(
+            "UtilShape",
+            file,
+            find_node_span(span),
+            format_shape_subject(index, module, &name.to_string()),
+            Self::ASYNC_MESSAGE.to_owned(),
+        )
+    }
+
+    fn check_item_io(index: &CrateIndex, item: &IndexedItem) -> Vec<RuleFinding> {
+        match &item.syntax {
+            Item::Fn(function)
+                if Self::is_io_signature(&function.sig) && !is_test_gated(&function.attrs) =>
+            {
+                vec![build_shape_item_finding(
+                    index,
+                    item,
+                    "UtilShape",
+                    Self::ASYNC_MESSAGE,
+                )]
+            }
+            Item::Trait(contract) if contract.ident.to_string().ends_with("Ext") => contract
+                .items
+                .iter()
+                .filter_map(|member| match member {
+                    TraitItem::Fn(method)
+                        if method.default.is_some()
+                            && Self::is_io_signature(&method.sig)
+                            && !is_test_gated(&method.attrs) =>
+                    {
+                        Some(Self::build_method_finding(
+                            index,
+                            &item.file,
+                            item.module,
+                            &method.sig.ident,
+                            method.span(),
+                        ))
+                    }
+                    _ => None,
+                })
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    fn check_impl_io(index: &CrateIndex, implementation: &IndexedImpl) -> Vec<RuleFinding> {
+        implementation
+            .syntax
+            .items
+            .iter()
+            .filter_map(|member| match member {
+                ImplItem::Fn(method)
+                    if Self::is_io_signature(&method.sig) && !is_test_gated(&method.attrs) =>
+                {
+                    Some(Self::build_method_finding(
+                        index,
+                        &implementation.file,
+                        implementation.module,
+                        &method.sig.ident,
+                        method.span(),
+                    ))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn check_async_functions(context: &RuleContext) -> Vec<RuleFinding> {
+        let mut findings = Vec::new();
+        for (ordinal, index) in context.indexes.iter().enumerate() {
+            let items = index.items.iter().filter(|item| {
+                is_src_util_source(context, ordinal, item.module, &item.file)
+                    && Self::is_production_scope(index, item.module, &item.cfg)
+            });
+            for item in items {
+                findings.extend(Self::check_item_io(index, item));
+            }
+            let implementations = index.implementations.iter().filter(|implementation| {
+                is_src_util_source(
+                    context,
+                    ordinal,
+                    implementation.module,
+                    &implementation.file,
+                ) && Self::is_production_scope(index, implementation.module, &implementation.cfg)
+            });
+            for implementation in implementations {
+                findings.extend(Self::check_impl_io(index, implementation));
+            }
+        }
+        findings
+    }
+
+    const ASYNC_MESSAGE: &'static str = "util does no I/O: a member of its owner or a contract";
+
     const CONTRACT_PARAMETER_MESSAGE: &'static str = "a util function takes no contract of the project; a use case or an implementation calls it";
 }
 
@@ -202,12 +318,13 @@ impl Rule for UtilShape {
                     continue;
                 }
                 if declares_type_elsewhere(index, implementation) {
-                    findings.push(build_node_finding("UtilShape", &implementation.file, implementation.span, index.modules[implementation.module].module.path.join("::"), "an out-of-file inherent impl belongs in util or a configured extension kind".to_owned()));
+                    findings.push(build_node_finding("UtilShape", &implementation.file, implementation.span, index.modules[implementation.module].module.path.join("::"), "an out-of-file inherent impl: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs of the level (arch-package.rs.md)".to_owned()));
                 }
             }
         }
         findings.extend(Self::check_function_parameters(context));
         findings.extend(Self::check_method_parameters(context));
+        findings.extend(Self::check_async_functions(context));
         findings
     }
 }

@@ -28,7 +28,8 @@ internal class OneTypeFamilyPerFileTest {
         assertEquals(
             listOf(
                 "'format' sits beside the type 'Pricing': a file that declares a class holds no top-level " +
-                    "function; make it a private member or an extension in util/<Subject>Ext.kt.",
+                    "function; a step of the class → its private member; a general operation → " +
+                    "util/<Subject>Ext.kt of the level.",
                 "'PricingCard' is a composable beside the type 'Pricing': a composable file declares no class; " +
                     "move 'Pricing' to its own file.",
             ),

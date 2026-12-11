@@ -235,6 +235,26 @@ fn given_accessor_constructing_service_in_get_or_init_when_checked_then_only_oth
 }
 
 #[test]
+fn given_nested_function_inside_new_when_the_service_is_constructed_after_it_then_new_still_owns_the_construction()
+ {
+    crate::test::module::util::assert_di_lines(
+        &crate::module::rule::DiModuleShape,
+        "mod api { pub trait Repo {} }\nmod file { pub struct FileRepo; impl crate::api::Repo for FileRepo {} impl FileRepo { pub fn new() -> Self { Self } } }\nmod di {\nstruct NestedNewModule;\nimpl NestedNewModule { fn new() -> Self { fn helper() {} let repo = crate::file::FileRepo::new(); Self } }\n}",
+        &[],
+    );
+}
+
+#[test]
+fn given_nested_function_named_new_inside_another_method_when_the_service_is_constructed_after_it_then_the_method_is_the_constructor()
+ {
+    crate::test::module::util::assert_di_lines(
+        &crate::module::rule::DiModuleShape,
+        "mod api { pub trait Repo {} }\nmod file { pub struct FileRepo; impl crate::api::Repo for FileRepo {} impl FileRepo { pub fn new() -> Self { Self } } }\nmod di {\nstruct LeakyModule;\nimpl LeakyModule { fn build(&self) { fn new() {} let repo = crate::file::FileRepo::new(); } }\n}",
+        &[4],
+    );
+}
+
+#[test]
 fn given_contract_bound_on_di_module_function_when_checked_then_reports_the_struct() {
     for (signature, expected) in [
         (

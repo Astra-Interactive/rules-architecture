@@ -1,10 +1,11 @@
 use crate::check::model::RuleContext;
 use crate::source::model::{
-    CfgPredicate, CrateIndex, NodeSpan, ReferenceSite, Resolution, SourceReference, SourceTree,
-    WorkspaceNameIndex, WorkspaceResolvedPath, WorkspaceUse, WorkspaceUseKind,
+    CallHead, CfgPredicate, CrateIndex, MethodCallSite, MethodCallUse, NodeSpan, ReferenceSite,
+    Resolution, SourceReference, SourceTree, WorkspaceNameIndex, WorkspaceResolvedPath,
+    WorkspaceUse, WorkspaceUseKind,
 };
 use crate::source::syn::ReferenceSiteVisitor;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use syn::visit::Visit;
 
 impl RuleContext {
@@ -32,6 +33,66 @@ fn collect_sites(index: &CrateIndex) -> BTreeMap<(usize, NodeSpan), ReferenceSit
         }
     }
     sites
+}
+
+fn build_method_calls(
+    index: &CrateIndex,
+    source_index: usize,
+    module: usize,
+    cfg: &CfgPredicate,
+    sites: Vec<MethodCallSite>,
+) -> Vec<MethodCallUse> {
+    let cfg = cfg.in_scope(source_index);
+    let production = CfgPredicate::Not(Box::new(CfgPredicate::Atom {
+        key: "test".to_owned(),
+        value: None,
+    }))
+    .in_scope(source_index);
+    let is_test =
+        index.modules[module].tree != SourceTree::Src || !cfg.and(&production).is_satisfiable();
+    sites
+        .into_iter()
+        .map(|site| MethodCallUse {
+            source_index,
+            source_module: module,
+            file: index.modules[module].file.clone(),
+            span: site.span,
+            cfg: cfg.clone(),
+            name: site.name,
+            is_test,
+            via_self: site.via_self,
+            path_span: site.path_span,
+            head: site.head,
+            contract: site.contract,
+        })
+        .collect()
+}
+
+fn collect_method_calls(source_index: usize, index: &CrateIndex) -> Vec<MethodCallUse> {
+    let mut calls = Vec::new();
+    for item in &index.items {
+        let mut visitor = ReferenceSiteVisitor::new();
+        visitor.visit_item(&item.syntax);
+        calls.extend(build_method_calls(
+            index,
+            source_index,
+            item.module,
+            &item.cfg,
+            visitor.method_calls,
+        ));
+    }
+    for implementation in &index.implementations {
+        let mut visitor = ReferenceSiteVisitor::new();
+        visitor.visit_item_impl(&implementation.syntax);
+        calls.extend(build_method_calls(
+            index,
+            source_index,
+            implementation.module,
+            &implementation.cfg,
+            visitor.method_calls,
+        ));
+    }
+    calls
 }
 
 fn expand_target(
@@ -202,7 +263,9 @@ impl WorkspaceNameIndex {
     pub(crate) fn build(context: &RuleContext) -> Self {
         let has_blind_spots = has_name_blind_spots(context);
         let mut uses = Vec::new();
+        let mut method_calls = Vec::new();
         for (source_index, index) in context.indexes.iter().enumerate() {
+            method_calls.extend(collect_method_calls(source_index, index));
             let sites = collect_sites(index);
             uses.extend(index.references.iter().flat_map(|reference| {
                 build_reference_uses(
@@ -213,6 +276,16 @@ impl WorkspaceNameIndex {
                 )
             }));
         }
+        let resolved_paths: BTreeSet<_> = uses
+            .iter()
+            .map(|usage| (usage.source_index, usage.source_module, usage.span))
+            .collect();
+        method_calls.retain(|call| {
+            call.head.as_ref().is_some_and(CallHead::is_projection)
+                || call.path_span.is_none_or(|span| {
+                    !resolved_paths.contains(&(call.source_index, call.source_module, span))
+                })
+        });
         let mut by_target = BTreeMap::<_, Vec<_>>::new();
         for (position, usage) in uses.iter().enumerate() {
             by_target
@@ -243,6 +316,7 @@ impl WorkspaceNameIndex {
         }
         Self {
             uses,
+            method_calls,
             by_target,
             has_blind_spots,
         }

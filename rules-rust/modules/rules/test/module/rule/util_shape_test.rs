@@ -181,6 +181,134 @@ fn list_lines(context: &RuleContext) -> Vec<u32> {
     lines
 }
 
+fn list_messages(context: &RuleContext) -> Vec<String> {
+    let mut lines: Vec<String> = UtilShape
+        .check(context)
+        .iter()
+        .map(|finding| {
+            format!(
+                "{}:{} {}",
+                finding.finding.location.path,
+                finding.finding.location.line.expect("finding line"),
+                finding.finding.message
+            )
+        })
+        .collect();
+    lines.sort();
+    lines
+}
+
+const OUT_OF_FILE_IMPL_MESSAGE: &str = "an out-of-file inherent impl: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs of the level (arch-package.rs.md)";
+const ASYNC_MESSAGE: &str = "util does no I/O: a member of its owner or a contract";
+
+#[test]
+fn given_out_of_file_inherent_impl_outside_util_when_checked_then_message_names_both_homes() {
+    let context = read_shape_context(
+        "mod model { pub(crate) use invoice::Invoice; mod invoice; } mod command { impl crate::model::Invoice {} }",
+        &[("model/invoice.rs", "pub struct Invoice;")],
+    );
+    assert_eq!(
+        list_messages(&context),
+        [format!(
+            "modules/sample/src/lib.rs:1 {OUT_OF_FILE_IMPL_MESSAGE}"
+        )]
+    );
+}
+
+#[test]
+fn given_async_functions_and_methods_in_util_when_checked_then_each_site_reports_once() {
+    let context = read_shape_context(
+        "mod model { pub(crate) use invoice::Invoice; mod invoice; } mod util { mod fetch_rate; mod invoice_ext; mod slug_ext; }",
+        &[
+            ("model/invoice.rs", "pub(crate) struct Invoice;"),
+            (
+                "util/fetch_rate.rs",
+                "pub(crate) async fn fetch_rate() -> i64 { 1 }\npub(crate) fn parse_rate(raw: &str) -> i64 { 1 }",
+            ),
+            (
+                "util/invoice_ext.rs",
+                "use crate::model::Invoice;\nimpl Invoice {\npub(crate) async fn load(&self) -> i64 { 1 }\npub(crate) fn is_settled(&self) -> bool { true }\n}",
+            ),
+            (
+                "util/slug_ext.rs",
+                "use crate::model::Invoice;\npub(crate) trait SlugExt { async fn to_slug(&self) -> i64; }\nimpl SlugExt for Invoice { async fn to_slug(&self) -> i64 { 1 } }",
+            ),
+        ],
+    );
+    assert_eq!(
+        list_messages(&context),
+        [
+            format!("modules/sample/src/util/fetch_rate.rs:1 {ASYNC_MESSAGE}"),
+            format!("modules/sample/src/util/invoice_ext.rs:3 {ASYNC_MESSAGE}"),
+            format!("modules/sample/src/util/slug_ext.rs:3 {ASYNC_MESSAGE}"),
+        ]
+    );
+}
+
+#[test]
+fn given_async_function_outside_util_when_checked_then_util_shape_is_silent() {
+    let context = read_shape_context(
+        "mod command { mod run_command; } mod util { mod parse_rate; }",
+        &[
+            (
+                "command/run_command.rs",
+                "pub(crate) async fn run() -> i64 { 1 }",
+            ),
+            (
+                "util/parse_rate.rs",
+                "pub(crate) fn parse_rate(raw: &str) -> i64 { 1 }",
+            ),
+        ],
+    );
+    assert!(list_messages(&context).is_empty());
+}
+
+#[test]
+fn given_async_function_in_the_util_blocks_of_the_test_and_fixture_trees_when_checked_then_only_the_src_tree_reports()
+ {
+    let source = "pub(crate) async fn fetch_rate() -> i64 { 1 }";
+    let context = read_shape_context(
+        "mod util { mod fetch_rate; }\n#[cfg(any(test, feature = \"fake\"))]\nmod fixture { mod util { mod fetch_rate; } }\n#[cfg(test)]\nmod test { mod util { mod fetch_rate_test; } }",
+        &[
+            ("util/fetch_rate.rs", source),
+            ("fixture/util/fetch_rate.rs", source),
+            ("test/util/fetch_rate_test.rs", source),
+        ],
+    );
+    assert_eq!(
+        list_messages(&context),
+        [format!(
+            "modules/sample/src/util/fetch_rate.rs:1 {ASYNC_MESSAGE}"
+        )]
+    );
+}
+
+#[test]
+fn given_constants_and_immutable_statics_in_util_when_checked_then_none_reports() {
+    let context = read_shape_context(
+        "mod util { mod plain_const; mod plain_static; mod compiled_pattern; mod cached_value; }",
+        &[
+            (
+                "util/plain_const.rs",
+                "const MAX: i64 = 100;\npub(crate) fn clamp() -> i64 { MAX }",
+            ),
+            (
+                "util/plain_static.rs",
+                "static LIMIT: u32 = 100;\npub(crate) fn read_limit() -> u32 { LIMIT }",
+            ),
+            (
+                "util/compiled_pattern.rs",
+                "use std::sync::LazyLock;\nstatic PATTERN: LazyLock<Regex> = LazyLock::new(|| Regex::new(\"x\"));\npub(crate) fn pattern_len() -> usize { PATTERN.len() }",
+            ),
+            (
+                "util/cached_value.rs",
+                "use std::sync::OnceLock;\nstatic CACHED: OnceLock<u32> = OnceLock::new();\npub(crate) fn peek() -> bool { CACHED.get().is_some() }",
+            ),
+        ],
+    );
+    assert!(list_messages(&context).is_empty());
+}
+
 #[test]
 fn given_util_functions_with_project_trait_parameters_when_checked_then_each_form_reports() {
     let context = read_shape_context(
@@ -303,6 +431,84 @@ fn given_contract_parameters_in_the_util_blocks_of_the_test_and_fixture_trees_wh
         [
             "modules/sample/src/util/invoice_ext.rs:4 case_sample::util::settle",
             "modules/sample/src/util/repository_scan.rs:2 case_sample::util::load_all",
+        ]
+    );
+}
+
+#[test]
+fn given_util_functions_returning_a_future_when_checked_then_each_future_form_reports_and_other_returns_pass()
+ {
+    let context = read_shape_context(
+        "mod model { pub(crate) use invoice::Invoice; mod invoice; } mod util { mod future_returns; mod invoice_ext; }",
+        &[
+            ("model/invoice.rs", "pub(crate) struct Invoice;"),
+            (
+                "util/future_returns.rs",
+                "pub(crate) fn pending() -> impl Future<Output = i64> { async { 1 } }\npub(crate) fn boxed() -> BoxFuture<'static, i64> { Box::pin(async { 1 }) }\npub(crate) fn local() -> LocalBoxFuture<'static, i64> { Box::pin(async { 1 }) }\npub(crate) fn pinned() -> Pin<Box<dyn Future<Output = i64>>> { Box::pin(async { 1 }) }\npub(crate) fn qualified() -> impl std::future::Future<Output = i64> { async { 1 } }\npub(crate) fn plain() -> Option<Box<i64>> { None }\npub(crate) fn pinned_reference(value: &mut i64) -> Pin<&mut i64> { Pin::new(value) }",
+            ),
+            (
+                "util/invoice_ext.rs",
+                "use crate::model::Invoice;\nimpl Invoice {\npub(crate) fn load(&self) -> impl Future<Output = i64> { async { 1 } }\npub(crate) fn is_settled(&self) -> bool { true }\n}",
+            ),
+        ],
+    );
+    assert_eq!(
+        list_messages(&context),
+        [
+            format!("modules/sample/src/util/future_returns.rs:1 {ASYNC_MESSAGE}"),
+            format!("modules/sample/src/util/future_returns.rs:2 {ASYNC_MESSAGE}"),
+            format!("modules/sample/src/util/future_returns.rs:3 {ASYNC_MESSAGE}"),
+            format!("modules/sample/src/util/future_returns.rs:4 {ASYNC_MESSAGE}"),
+            format!("modules/sample/src/util/future_returns.rs:5 {ASYNC_MESSAGE}"),
+            format!("modules/sample/src/util/invoice_ext.rs:3 {ASYNC_MESSAGE}"),
+        ]
+    );
+}
+
+#[test]
+fn given_default_bodies_in_an_extension_trait_when_checked_then_async_and_future_returning_defaults_report()
+ {
+    let context = read_shape_context(
+        "mod model { pub(crate) use invoice::Invoice; mod invoice; } mod util { mod slug_ext; }",
+        &[
+            ("model/invoice.rs", "pub(crate) struct Invoice;"),
+            (
+                "util/slug_ext.rs",
+                "use crate::model::Invoice;\npub(crate) trait SlugExt {\nasync fn to_slug(&self) -> i64 { 1 }\nfn plain(&self) -> i64 { 1 }\nfn pending(&self) -> impl Future<Output = i64> { async { 1 } }\nasync fn declared(&self) -> i64;\n}\nimpl SlugExt for Invoice {}",
+            ),
+        ],
+    );
+    assert_eq!(
+        list_messages(&context),
+        [
+            format!("modules/sample/src/util/slug_ext.rs:3 {ASYNC_MESSAGE}"),
+            format!("modules/sample/src/util/slug_ext.rs:5 {ASYNC_MESSAGE}"),
+        ]
+    );
+}
+
+#[test]
+fn given_async_functions_under_cfg_test_or_test_attributes_in_util_when_checked_then_only_production_reports()
+ {
+    let context = read_shape_context(
+        "mod model { pub(crate) use invoice::Invoice; mod invoice; } mod util { mod fetch_rate; mod invoice_ext; }",
+        &[
+            ("model/invoice.rs", "pub(crate) struct Invoice;"),
+            (
+                "util/fetch_rate.rs",
+                "pub(crate) async fn fetch_rate() -> i64 { 1 }\n#[cfg(test)]\nasync fn gated() -> i64 { 1 }\n#[cfg(test)]\nmod tests {\nasync fn helper() -> i64 { 1 }\n#[tokio::test]\nasync fn runs() {}\n}\n#[tokio::test]\nasync fn probe() {}",
+            ),
+            (
+                "util/invoice_ext.rs",
+                "use crate::model::Invoice;\nimpl Invoice {\npub(crate) async fn load(&self) -> i64 { 1 }\n#[cfg(test)]\nasync fn check(&self) -> i64 { 1 }\n}\n#[cfg(test)]\nimpl Invoice {\nasync fn gated(&self) -> i64 { 1 }\n}",
+            ),
+        ],
+    );
+    assert_eq!(
+        list_messages(&context),
+        [
+            format!("modules/sample/src/util/fetch_rate.rs:1 {ASYNC_MESSAGE}"),
+            format!("modules/sample/src/util/invoice_ext.rs:3 {ASYNC_MESSAGE}"),
         ]
     );
 }

@@ -31,6 +31,7 @@ public enum class RuleId(public val ruleName: String, public val engine: Engine)
     ROOT_MODULE_PLACEMENT("RootModulePlacement", Engine.KONSIST),
     ENTRY_POINT_SHAPE("EntryPointShape", Engine.KONSIST),
     UTIL_SHAPE("UtilShape", Engine.KONSIST),
+    UTIL_PURITY("UtilPurity", Engine.KONSIST),
     KIND_SHAPE("KindShape", Engine.KONSIST),
     IN_MEMORY_PLACEMENT("InMemoryPlacement", Engine.KONSIST),
     KIND_IMPORT_DIRECTION("KindImportDirection", Engine.KONSIST),

@@ -144,6 +144,8 @@ complexity:
     ignoreDeprecated: false
     ignorePrivate: false
     ignoreOverridden: false
+    # The option takes exact simple names, no globs; a project lists its own preview annotations in its config.
+    ignoreAnnotatedFunctions: [ 'Preview', 'PreviewLightDark', 'PreviewScreenSizes', 'PreviewFontScale', 'PreviewDynamicColors' ]
 
 coroutines:
   active: true

@@ -6,10 +6,9 @@ use crate::source::model::SelectPart;
 use crate::source::model::SourceFile;
 use crate::source::util::find_node_span;
 use crate::source::util::parse_macro_arguments;
+use crate::source::util::parse_matches_arguments;
 use crate::source::util::parse_select_parts;
 use syn::ext::IdentExt;
-use syn::parse::ParseStream;
-use syn::parse::Parser;
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 
@@ -389,12 +388,7 @@ impl<'ast> Visit<'ast> for NameVisitor<'_> {
     }
 
     fn visit_macro(&mut self, item: &'ast syn::Macro) {
-        let is_matches = item
-            .path
-            .segments
-            .last()
-            .is_some_and(|segment| segment.ident == "matches");
-        if is_matches && let Ok(arguments) = parse_matches_arguments.parse2(item.tokens.clone()) {
+        if let Some(arguments) = parse_matches_arguments(item) {
             self.visit_expr(&arguments.scrutinee);
             self.visit_pat(&arguments.pattern);
             if let Some(guard) = &arguments.guard {
@@ -520,28 +514,4 @@ impl<'ast> Visit<'ast> for NameVisitor<'_> {
 struct ModuleScope {
     ordinal: usize,
     module: usize,
-}
-
-struct MatchesArguments {
-    scrutinee: syn::Expr,
-    pattern: syn::Pat,
-    guard: Option<syn::Expr>,
-}
-
-fn parse_matches_arguments(input: ParseStream) -> syn::Result<MatchesArguments> {
-    let scrutinee: syn::Expr = input.parse()?;
-    input.parse::<syn::Token![,]>()?;
-    let pattern = syn::Pat::parse_multi_with_leading_vert(input)?;
-    let mut guard = None;
-    if input.peek(syn::Token![if]) {
-        input.parse::<syn::Token![if]>()?;
-        let condition: syn::Expr = input.parse()?;
-        guard = Some(condition);
-    }
-    input.parse::<Option<syn::Token![,]>>()?;
-    Ok(MatchesArguments {
-        scrutinee,
-        pattern,
-        guard,
-    })
 }

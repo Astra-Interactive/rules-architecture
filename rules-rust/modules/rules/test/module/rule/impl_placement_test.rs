@@ -34,6 +34,76 @@ fn given_inherent_extension_and_trait_impls_when_checked_then_allows_only_the_do
 }
 
 #[test]
+fn given_impl_outside_its_types_file_when_checked_then_message_names_the_step_and_general_operation_homes()
+ {
+    let context = read_placement_context(&[
+        (
+            "src/lib.rs",
+            "mod model { pub(crate) use value::Value; mod value; } mod command { mod wrong; }",
+        ),
+        ("src/model/value.rs", "pub(crate) struct Value;"),
+        (
+            "src/command/wrong.rs",
+            "impl crate::model::Value { fn compute(&self) {} }",
+        ),
+    ]);
+    let messages: Vec<_> = ImplPlacement
+        .check(&context)
+        .iter()
+        .map(|finding| {
+            format!(
+                "{}:{} {}",
+                finding.finding.location.path,
+                finding.finding.location.line.expect("finding line"),
+                finding.finding.message
+            )
+        })
+        .collect();
+    assert_eq!(
+        vec![
+            "src/command/wrong.rs:1 An impl outside its type's file: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs of the level; a conversion or framework boundary is the documented exception (arch-package.rs.md)"
+                .to_owned()
+        ],
+        messages
+    );
+}
+
+#[test]
+fn given_trait_impl_outside_its_types_file_when_checked_then_message_names_the_types_file_and_the_documented_exception()
+ {
+    let context = read_placement_context(&[
+        (
+            "src/lib.rs",
+            "mod model { pub(crate) use value::Value; mod value; } mod command { mod wrong; }",
+        ),
+        ("src/model/value.rs", "pub(crate) struct Value;"),
+        (
+            "src/command/wrong.rs",
+            "impl std::fmt::Display for crate::model::Value {\nfn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { Ok(()) }\n}",
+        ),
+    ]);
+    let messages: Vec<_> = ImplPlacement
+        .check(&context)
+        .iter()
+        .map(|finding| {
+            format!(
+                "{}:{} {}",
+                finding.finding.location.path,
+                finding.finding.location.line.expect("finding line"),
+                finding.finding.message
+            )
+        })
+        .collect();
+    assert_eq!(
+        vec![
+            "src/command/wrong.rs:1 A trait impl outside its type's file: it stays in the type's file with its derives and impl blocks; a conversion or framework boundary is the documented exception (arch-package.rs.md)"
+                .to_owned()
+        ],
+        messages
+    );
+}
+
+#[test]
 fn given_model_representation_conversion_when_checked_then_accepts_the_representation_file() {
     let context = read_placement_context(&[
         (

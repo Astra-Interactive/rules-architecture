@@ -1,5 +1,7 @@
 use crate::runtime::rule::FallibleStepCount;
+use crate::source::util::find_node_span;
 use quote::ToTokens;
+use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 #[derive(Clone)]
@@ -272,7 +274,8 @@ impl<'ast> Visit<'ast> for FallibleStepVisitor {
     fn visit_expr_try(&mut self, expression: &'ast syn::ExprTry) {
         self.visit_expr(&expression.expr);
         if self.continues {
-            let site = std::ptr::from_ref(expression) as usize;
+            let position = find_node_span(expression.question_token.span()).start;
+            let site = ((position.line as usize) << 20) | position.column as usize;
             self.count.add(site);
             self.maximum = self.maximum.max(self.count.compute_maximum());
         }

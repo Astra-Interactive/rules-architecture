@@ -200,7 +200,7 @@ impl OneTypeFamilyPerFile {
             .items
             .iter()
             .filter_map(|item| match item {
-                syn::Item::Fn(function) => Some(build_node_finding("OneTypeFamilyPerFile", &file.path, find_node_span(function.span()), format!("{subject}::{}", function.sig.ident), "Place free functions in a function file, separate from a type family (arch-package.rs.md)".to_owned())),
+                syn::Item::Fn(function) => Some(build_node_finding("OneTypeFamilyPerFile", &file.path, find_node_span(function.span()), format!("{subject}::{}", function.sig.ident), "A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)".to_owned())),
                 _ => None,
             })
             .collect()

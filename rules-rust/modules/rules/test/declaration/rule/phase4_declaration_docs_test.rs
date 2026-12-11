@@ -361,6 +361,18 @@ fn given_tdd_trivial_closure_path_string_split_when_linted_then_reports_adapter_
 }
 
 #[test]
+fn given_match_arm_binding_named_like_the_adapter_function_when_checked_then_the_binding_does_not_leak_out_of_the_arm()
+ {
+    assert_lines(
+        &TrivialClosurePath,
+        &read_code_context(
+            "fn parse_word(word: &str) -> usize { word.len() }\nfn words(text: &str, pick: Option<usize>) -> Vec<usize> {\nmatch pick { Some(parse_word) => { let _ = parse_word; } None => {} }\ntext.split(',').map(|word| parse_word(word.trim())).collect()\n}",
+        ),
+        &[4],
+    );
+}
+
+#[test]
 fn given_two_step_adaptation_over_string_locals_when_checked_then_reports_only_the_string_ones() {
     assert_lines(
         &TrivialClosurePath,

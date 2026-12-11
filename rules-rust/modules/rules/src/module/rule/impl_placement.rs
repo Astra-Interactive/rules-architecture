@@ -379,15 +379,41 @@ impl ImplPlacement {
             ordinal,
             implementation,
         ));
-        findings.extend(index.resolve_type_items(implementation.module, &implementation.syntax.self_ty).into_iter().filter(|identity| owns_implementation(index, *identity, implementation)).filter_map(|identity| {
-            let item = &index.items[identity];
-            (!Self::allowed(context, ordinal, item, implementation)).then(|| build_node_finding("ImplPlacement", &implementation.file, implementation.span, item.name.clone(), "An impl stays in its type's file, its documented util extension or a conversion/framework boundary (arch-package.rs.md)".to_owned()))
-        }));
+        findings.extend(
+            index
+                .resolve_type_items(implementation.module, &implementation.syntax.self_ty)
+                .into_iter()
+                .filter(|identity| owns_implementation(index, *identity, implementation))
+                .filter_map(|identity| {
+                    let item = &index.items[identity];
+                    (!Self::allowed(context, ordinal, item, implementation)).then(|| {
+                        build_node_finding(
+                            "ImplPlacement",
+                            &implementation.file,
+                            implementation.span,
+                            item.name.clone(),
+                            Self::build_outside_message(implementation).to_owned(),
+                        )
+                    })
+                }),
+        );
         findings
+    }
+
+    fn build_outside_message(implementation: &IndexedImpl) -> &'static str {
+        if implementation.syntax.trait_.is_some() {
+            Self::TRAIT_OUTSIDE_MESSAGE
+        } else {
+            Self::INHERENT_OUTSIDE_MESSAGE
+        }
     }
 }
 
 impl ImplPlacement {
+    const TRAIT_OUTSIDE_MESSAGE: &'static str = "A trait impl outside its type's file: it stays in the type's file with its derives and impl blocks; a conversion or framework boundary is the documented exception (arch-package.rs.md)";
+
+    const INHERENT_OUTSIDE_MESSAGE: &'static str = "An impl outside its type's file: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs of the level; a conversion or framework boundary is the documented exception (arch-package.rs.md)";
+
     const PRELUDE_STANDARD_TYPES: [&'static str; 22] = [
         "String", "Vec", "Option", "Result", "Box", "bool", "char", "str", "u8", "u16", "u32",
         "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize", "f32", "f64",

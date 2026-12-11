@@ -1,12 +1,16 @@
-use crate::source::model::{NodeSpan, ReferenceSite, SelectPart, WorkspaceUseKind};
+use crate::source::model::{
+    CallHead, CrateIndex, MethodCallSite, NodeSpan, ReferenceSite, SelectPart, WorkspaceUseKind,
+};
 use crate::source::util::find_node_span;
 use crate::source::util::parse_macro_arguments;
 use crate::source::util::parse_select_parts;
+use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 
 pub(crate) struct ReferenceSiteVisitor {
     pub(crate) sites: Vec<ReferenceSite>,
+    pub(crate) method_calls: Vec<MethodCallSite>,
     kind: WorkspaceUseKind,
     function: Option<String>,
     block: Option<NodeSpan>,
@@ -16,9 +20,69 @@ impl ReferenceSiteVisitor {
     pub(crate) fn new() -> Self {
         Self {
             sites: Vec::new(),
+            method_calls: Vec::new(),
             kind: WorkspaceUseKind::Value,
             function: None,
             block: None,
+        }
+    }
+
+    fn is_self_type(typed: &syn::Type) -> bool {
+        matches!(typed, syn::Type::Path(path) if path.qself.is_none() && path.path.is_ident("Self"))
+    }
+
+    fn is_projection(expression: &syn::ExprPath) -> bool {
+        expression.qself.as_ref().is_some_and(|qself| {
+            qself.position > 0 && expression.path.segments.len() > qself.position + 1
+        })
+    }
+
+    fn find_call_head(expression: &syn::ExprPath) -> CallHead {
+        if let Some(qself) = &expression.qself {
+            if Self::is_projection(expression) {
+                let mut path = expression.path.clone();
+                path.segments.pop();
+                return CallHead::Type(Box::new(syn::Type::Path(syn::TypePath {
+                    attrs: Vec::new(),
+                    qself: Some(qself.clone()),
+                    path,
+                })));
+            }
+            return CallHead::Type(Box::new((*qself.ty).clone()));
+        }
+        let mut segments = CrateIndex::list_segments(&expression.path);
+        segments.pop();
+        CallHead::Path(segments)
+    }
+
+    fn find_contract(expression: &syn::ExprPath) -> Option<Vec<String>> {
+        let qself = expression.qself.as_ref()?;
+        if qself.position == 0 || Self::is_projection(expression) {
+            return None;
+        }
+        let mut segments: Vec<String> = expression
+            .path
+            .segments
+            .iter()
+            .take(qself.position)
+            .map(|segment| segment.ident.unraw().to_string())
+            .collect();
+        if expression.path.leading_colon.is_some() {
+            segments.insert(0, String::new());
+        }
+        Some(segments)
+    }
+
+    fn find_self_member(expression: &syn::ExprPath) -> Option<&syn::PathSegment> {
+        let segments: Vec<&syn::PathSegment> = expression.path.segments.iter().collect();
+        match (&expression.qself, segments.as_slice()) {
+            (None, [owner, member]) if owner.ident == "Self" => Some(*member),
+            (Some(qself), [.., member])
+                if qself.position + 1 == segments.len() && Self::is_self_type(&qself.ty) =>
+            {
+                Some(*member)
+            }
+            _ => None,
         }
     }
 }
@@ -87,9 +151,59 @@ impl<'ast> Visit<'ast> for ReferenceSiteVisitor {
         }
     }
 
-    fn visit_signature(&mut self, signature: &'ast syn::Signature) {
-        self.function = Some(signature.ident.to_string());
-        visit::visit_signature(self, signature);
+    fn visit_item_fn(&mut self, function: &'ast syn::ItemFn) {
+        let previous = self.function.replace(function.sig.ident.to_string());
+        visit::visit_item_fn(self, function);
+        self.function = previous;
+    }
+
+    fn visit_impl_item_fn(&mut self, function: &'ast syn::ImplItemFn) {
+        let previous = self.function.replace(function.sig.ident.to_string());
+        visit::visit_impl_item_fn(self, function);
+        self.function = previous;
+    }
+
+    fn visit_trait_item_fn(&mut self, function: &'ast syn::TraitItemFn) {
+        let previous = self.function.replace(function.sig.ident.to_string());
+        visit::visit_trait_item_fn(self, function);
+        self.function = previous;
+    }
+
+    fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+        self.method_calls.push(MethodCallSite {
+            name: call.method.unraw().to_string(),
+            span: find_node_span(call.method.span()),
+            via_self: false,
+            path_span: None,
+            head: None,
+            contract: None,
+        });
+        visit::visit_expr_method_call(self, call);
+    }
+
+    fn visit_expr_path(&mut self, expression: &'ast syn::ExprPath) {
+        if let Some(member) = Self::find_self_member(expression) {
+            self.method_calls.push(MethodCallSite {
+                name: member.ident.unraw().to_string(),
+                span: find_node_span(member.ident.span()),
+                via_self: true,
+                path_span: None,
+                head: None,
+                contract: Self::find_contract(expression),
+            });
+        } else if let Some(last) = expression.path.segments.last()
+            && (expression.qself.is_some() || expression.path.segments.len() >= 2)
+        {
+            self.method_calls.push(MethodCallSite {
+                name: last.ident.unraw().to_string(),
+                span: find_node_span(last.ident.span()),
+                via_self: false,
+                path_span: Some(find_node_span(expression.path.span())),
+                head: Some(Self::find_call_head(expression)),
+                contract: Self::find_contract(expression),
+            });
+        }
+        visit::visit_expr_path(self, expression);
     }
 
     fn visit_item_impl(&mut self, implementation: &'ast syn::ItemImpl) {

@@ -111,6 +111,26 @@ fn given_dependency_constructed_inside_macro_argument_when_checked_then_construc
 }
 
 #[test]
+fn given_free_function_new_with_a_nested_function_when_it_constructs_a_dependency_after_it_then_it_is_a_constructor()
+ {
+    crate::test::module::util::assert_di_lines(
+        &crate::module::rule::ConstructorDependency,
+        "trait Repo {}\nstruct Concrete;\nimpl Repo for Concrete {}\nimpl Concrete { fn new() -> Self { Self } }\nfn new() { fn helper() {} let repo = Concrete::new(); }",
+        &[5],
+    );
+}
+
+#[test]
+fn given_free_function_with_a_nested_function_named_new_when_it_constructs_a_dependency_after_it_then_it_is_not_a_constructor()
+ {
+    crate::test::module::util::assert_di_lines(
+        &crate::module::rule::ConstructorDependency,
+        "trait Repo {}\nstruct Concrete;\nimpl Repo for Concrete {}\nimpl Concrete { fn new() -> Self { Self } }\nfn run() { fn new() {} let repo = Concrete::new(); }",
+        &[],
+    );
+}
+
+#[test]
 fn given_persistent_di_policy_pairs_when_checked_then_exact_nodes_and_subjects_match() {
     for half in ["bad", "good"] {
         crate::test::module::util::assert_di_fixture(

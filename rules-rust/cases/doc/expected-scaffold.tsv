@@ -18,7 +18,7 @@ RootFileShape	modules/acme-sdk/src/lib.rs:53	acme_sdk	the root file holds only t
 ReExportShape	modules/bad/async-rs/src/example_10.rs:3	CheckoutStage	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 ReExportShape	modules/bad/async-rs/src/example_10.rs:8	CheckoutState	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 BareIdentifier	modules/bad/async-rs/src/example_10.rs:10	bad_async_rs::example_10::CheckoutState	Use a single-field tuple identifier instead of bare strings, UUIDs or numbers (domain-shape.rs.md, Typed identifiers)
-OneTypeFamilyPerFile	modules/bad/async-rs/src/example_10.rs:15	bad_async_rs::example_10::publish	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/bad/async-rs/src/example_10.rs:15	bad_async_rs::example_10::publish	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 ReExportShape	modules/bad/async-rs/src/example_10.rs:15	publish	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 NamespaceType	modules/bad/async-rs/src/example_12.rs:5	bad_async_rs::example_12::PurchaseOrderUseCase	Use module functions instead of a fieldless namespace type (package-layout.rs.md, What goes in one file)
 ReExportShape	modules/bad/async-rs/src/example_12.rs:5	PurchaseOrderUseCase	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
@@ -31,7 +31,7 @@ DiModuleLifecycle	modules/bad/async-rs/src/example_12.rs:23	bad_async_rs::Checko
 ReExportShape	modules/bad/async-rs/src/example_12.rs:23	CheckoutComponent	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 NamespaceType	modules/bad/async-rs/src/example_13.rs:3	bad_async_rs::example_13::InvoiceReminder	Use module functions instead of a fieldless namespace type (package-layout.rs.md, What goes in one file)
 ReExportShape	modules/bad/async-rs/src/example_13.rs:3	InvoiceReminder	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
-OneTypeFamilyPerFile	modules/bad/async-rs/src/example_13.rs:11	bad_async_rs::example_13::start_reminder	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/bad/async-rs/src/example_13.rs:11	bad_async_rs::example_13::start_reminder	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 ReExportShape	modules/bad/async-rs/src/example_13.rs:11	start_reminder	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 ReExportShape	modules/bad/async-rs/src/example_15.rs:6	Invoice	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 BareIdentifier	modules/bad/async-rs/src/example_15.rs:7	bad_async_rs::example_15::Invoice	Use a single-field tuple identifier instead of bare strings, UUIDs or numbers (domain-shape.rs.md, Typed identifiers)
@@ -63,11 +63,11 @@ ReExportShape	modules/bad/clean-code-rs/src/example_18.rs:3	CheckoutStage	A non-
 ReExportShape	modules/bad/clean-code-rs/src/example_18.rs:8	Cart	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 ReExportShape	modules/bad/clean-code-rs/src/example_18.rs:13	CheckoutContent	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 ReExportShape	modules/bad/clean-code-rs/src/example_18.rs:20	CheckoutState	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
-OneTypeFamilyPerFile	modules/bad/clean-code-rs/src/example_18.rs:25	bad_clean_code_rs::example_18::start_checkout	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/bad/clean-code-rs/src/example_18.rs:25	bad_clean_code_rs::example_18::start_checkout	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 ReExportShape	modules/bad/clean-code-rs/src/example_18.rs:25	start_checkout	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 ErrorPlacement	modules/bad/clean-code-rs/src/example_70.rs:11	bad_clean_code_rs::InvoiceError	Error families and result enums live in model, including replacements for old error modules (error-handling.rs.md)
-OneTypeFamilyPerFile	modules/bad/clean-code-rs/src/example_70.rs:21	bad_clean_code_rs::example_70::to_json	Place free functions in a function file, separate from a type family (arch-package.rs.md)
-OneTypeFamilyPerFile	modules/bad/clean-code-rs/src/example_70.rs:25	bad_clean_code_rs::example_70::serialize_reminder	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/bad/clean-code-rs/src/example_70.rs:21	bad_clean_code_rs::example_70::to_json	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/bad/clean-code-rs/src/example_70.rs:25	bad_clean_code_rs::example_70::serialize_reminder	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 KindShape	modules/bad/clean-code-rs/src/lib.rs:1	bad_clean_code_rs::example_16	a concept holds kind blocks; files live in a named kind
 OneTypeFamilyPerFile	modules/bad/clean-code-rs/src/lib.rs:1	bad_clean_code_rs::example_16	Name the file after its primary type family (arch-package.rs.md)
 RootFileShape	modules/bad/clean-code-rs/src/lib.rs:1	bad_clean_code_rs	the root file holds only the module tree and the items the platform calls
@@ -83,7 +83,7 @@ KindShape	modules/bad/clean-code-rs/src/lib.rs:5	bad_clean_code_rs::example_71	a
 OneTypeFamilyPerFile	modules/bad/clean-code-rs/src/lib.rs:5	bad_clean_code_rs::example_71	Name the file after its primary type family (arch-package.rs.md)
 RootFileShape	modules/bad/clean-code-rs/src/lib.rs:5	bad_clean_code_rs	the root file holds only the module tree and the items the platform calls
 ReExportShape	modules/bad/closure-naming-rs/src/example_19.rs:3	Invoice	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
-OneTypeFamilyPerFile	modules/bad/closure-naming-rs/src/example_19.rs:8	bad_closure_naming_rs::example_19::build_overdue_report	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/bad/closure-naming-rs/src/example_19.rs:8	bad_closure_naming_rs::example_19::build_overdue_report	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 ReExportShape	modules/bad/closure-naming-rs/src/example_19.rs:8	build_overdue_report	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 KindShape	modules/bad/closure-naming-rs/src/lib.rs:1	bad_closure_naming_rs::example_19	a concept holds kind blocks; files live in a named kind
 OneTypeFamilyPerFile	modules/bad/closure-naming-rs/src/lib.rs:1	bad_closure_naming_rs::example_19	Name the file after its primary type family (arch-package.rs.md)
@@ -119,11 +119,11 @@ ReExportShape	modules/bad/function-reference-rs/src/example_36.rs:22	Order	A non
 ErrorFamilyShape	modules/bad/function-reference-rs/src/example_36.rs:24	bad_function_reference_rs::PlaceOrderError	an error enum derives Debug + thiserror::Error, labels each variant, and boxes source errors as dyn Error + Send + Sync
 ErrorPlacement	modules/bad/function-reference-rs/src/example_36.rs:24	bad_function_reference_rs::PlaceOrderError	Error families and result enums live in model, including replacements for old error modules (error-handling.rs.md)
 ReExportShape	modules/bad/function-reference-rs/src/example_36.rs:24	PlaceOrderError	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
-OneTypeFamilyPerFile	modules/bad/function-reference-rs/src/example_36.rs:29	bad_function_reference_rs::example_36::parse_order	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/bad/function-reference-rs/src/example_36.rs:29	bad_function_reference_rs::example_36::parse_order	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 ReExportShape	modules/bad/function-reference-rs/src/example_36.rs:29	parse_order	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 DeclarationOrder	modules/bad/function-reference-rs/src/example_36.rs:36	bad_function_reference_rs::example_36	Declare constants, complete type families and functions in dependency order (code-ordering.rs.md)
 ReExportShape	modules/bad/function-reference-rs/src/example_36.rs:36	Summary	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
-OneTypeFamilyPerFile	modules/bad/function-reference-rs/src/example_36.rs:44	bad_function_reference_rs::example_36::build_summary	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/bad/function-reference-rs/src/example_36.rs:44	bad_function_reference_rs::example_36::build_summary	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 ReExportShape	modules/bad/function-reference-rs/src/example_36.rs:44	build_summary	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 KindShape	modules/bad/function-reference-rs/src/lib.rs:1	bad_function_reference_rs::example_36	a concept holds kind blocks; files live in a named kind
 OneTypeFamilyPerFile	modules/bad/function-reference-rs/src/lib.rs:1	bad_function_reference_rs::example_36	Name the file after its primary type family (arch-package.rs.md)
@@ -150,9 +150,9 @@ RootFileShape	modules/bad/no-callbacks-rs/src/lib.rs:3	bad_no_callbacks_rs	the r
 ErrorPlacement	modules/bad/no-print-rs/src/example_44.rs:3	bad_no_print_rs::OrderError	Error families and result enums live in model, including replacements for old error modules (error-handling.rs.md)
 ReExportShape	modules/bad/no-print-rs/src/example_44.rs:3	OrderError	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 ReExportShape	modules/bad/no-print-rs/src/example_44.rs:12	Order	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
-OneTypeFamilyPerFile	modules/bad/no-print-rs/src/example_44.rs:14	bad_no_print_rs::example_44::load_order	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/bad/no-print-rs/src/example_44.rs:14	bad_no_print_rs::example_44::load_order	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 ReExportShape	modules/bad/no-print-rs/src/example_44.rs:14	load_order	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
-OneTypeFamilyPerFile	modules/bad/no-print-rs/src/example_44.rs:21	bad_no_print_rs::example_44::run_order_report	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/bad/no-print-rs/src/example_44.rs:21	bad_no_print_rs::example_44::run_order_report	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 ReExportShape	modules/bad/no-print-rs/src/example_44.rs:21	run_order_report	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 KindShape	modules/bad/no-print-rs/src/lib.rs:1	bad_no_print_rs::example_44	a concept holds kind blocks; files live in a named kind
 OneTypeFamilyPerFile	modules/bad/no-print-rs/src/lib.rs:1	bad_no_print_rs::example_44	Name the file after its primary type family (arch-package.rs.md)
@@ -160,7 +160,7 @@ RootFileShape	modules/bad/no-print-rs/src/lib.rs:1	bad_no_print_rs	the root file
 ReExportShape	modules/bad/no-tuples-rs/src/example_46.rs:1	ProductId	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 ContractPlacement	modules/bad/no-tuples-rs/src/example_46.rs:3	bad_no_tuples_rs::Shape	a trait of this crate is a contract and lives in api; an extension trait of another crate's type is a <Type>Ext in util/<type>_ext.rs (arch-package.rs.md, What goes in one file)
 ReExportShape	modules/bad/no-tuples-rs/src/example_46.rs:3	Shape	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
-OneTypeFamilyPerFile	modules/bad/no-tuples-rs/src/example_46.rs:8	bad_no_tuples_rs::example_46::measure_label	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/bad/no-tuples-rs/src/example_46.rs:8	bad_no_tuples_rs::example_46::measure_label	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 ReExportShape	modules/bad/no-tuples-rs/src/example_46.rs:8	measure_label	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 KindShape	modules/bad/no-tuples-rs/src/lib.rs:1	bad_no_tuples_rs::example_46	a concept holds kind blocks; files live in a named kind
 OneTypeFamilyPerFile	modules/bad/no-tuples-rs/src/lib.rs:1	bad_no_tuples_rs::example_46	Name the file after its primary type family (arch-package.rs.md)
@@ -177,8 +177,8 @@ ReExportShape	modules/bad/rustdoc-rs/src/example_48.rs:5	UserError	A non-private
 NamespaceType	modules/bad/rustdoc-rs/src/example_48.rs:9	bad_rustdoc_rs::example_48::UserDirectory	Use module functions instead of a fieldless namespace type (package-layout.rs.md, What goes in one file)
 ReExportShape	modules/bad/rustdoc-rs/src/example_48.rs:9	UserDirectory	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 ImportThroughFileModule	modules/bad/rustdoc-rs/src/example_50.rs:1	crate::money::Money	Import and name an item through its kind block, without walking through its private file module
-ImplPlacement	modules/bad/rustdoc-rs/src/example_50.rs:3	Money	An impl stays in its type's file, its documented util extension or a conversion/framework boundary (arch-package.rs.md)
-UtilShape	modules/bad/rustdoc-rs/src/example_50.rs:3	example_50	an out-of-file inherent impl belongs in util or a configured extension kind
+ImplPlacement	modules/bad/rustdoc-rs/src/example_50.rs:3	Money	An impl outside its type's file: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs of the level; a conversion or framework boundary is the documented exception (arch-package.rs.md)
+UtilShape	modules/bad/rustdoc-rs/src/example_50.rs:3	example_50	an out-of-file inherent impl: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs of the level (arch-package.rs.md)
 KindShape	modules/bad/rustdoc-rs/src/lib.rs:1	bad_rustdoc_rs::example_48	a concept holds kind blocks; files live in a named kind
 ModuleVisibility	modules/bad/rustdoc-rs/src/lib.rs:1	bad_rustdoc_rs::example_48	module visibility must be Private (package-layout.rs.md, Modules and directories)
 OneTypeFamilyPerFile	modules/bad/rustdoc-rs/src/lib.rs:1	bad_rustdoc_rs::example_48	Name the file after its primary type family (arch-package.rs.md)
@@ -192,11 +192,11 @@ RootFileShape	modules/bad/rustdoc-rs/src/lib.rs:3	bad_rustdoc_rs	the root file h
 ReExportShape	modules/bad/rustdoc-rs/src/money.rs:1	Money	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 KindShape	modules/bad/struct-default-values-rs/src/lib.rs:1	bad_struct_default_values_rs::prediction_input	a concept holds kind blocks; files live in a named kind
 RootFileShape	modules/bad/struct-default-values-rs/src/lib.rs:1	bad_struct_default_values_rs	the root file holds only the module tree and the items the platform calls
-OneTypeFamilyPerFile	modules/bad/struct-default-values-rs/src/prediction_input.rs:8	bad_struct_default_values_rs::prediction_input::build_window	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/bad/struct-default-values-rs/src/prediction_input.rs:8	bad_struct_default_values_rs::prediction_input::build_window	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 ReExportShape	modules/bad/struct-default-values-rs/src/prediction_input.rs:8	build_window	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 KindShape	modules/bad/testing-no-useless-rs/src/lib.rs:1	bad_testing_no_useless_rs::my_struct	a concept holds kind blocks; files live in a named kind
 RootFileShape	modules/bad/testing-no-useless-rs/src/lib.rs:1	bad_testing_no_useless_rs	the root file holds only the module tree and the items the platform calls
-OneTypeFamilyPerFile	modules/bad/testing-no-useless-rs/src/my_struct.rs:6	bad_testing_no_useless_rs::my_struct::given_struct_when_built_then_value_is_stored	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/bad/testing-no-useless-rs/src/my_struct.rs:6	bad_testing_no_useless_rs::my_struct::given_struct_when_built_then_value_is_stored	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 TestMirror	modules/bad/testing-no-useless-rs/src/my_struct.rs:6	bad_testing_no_useless_rs::my_struct	tests live in the root test block; path attributes belong only to the root test and fixture blocks
 ReExportShape	modules/bad/testing-rs/src/example_59.rs:1	compute_order_total	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 KindShape	modules/bad/testing-rs/src/lib.rs:1	bad_testing_rs::example_59	a concept holds kind blocks; files live in a named kind

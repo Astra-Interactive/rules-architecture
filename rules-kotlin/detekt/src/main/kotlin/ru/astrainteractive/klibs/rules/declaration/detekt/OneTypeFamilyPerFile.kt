@@ -35,7 +35,8 @@ internal class OneTypeFamilyPerFile(config: Config) : Rule(config, DESCRIPTION) 
                     "class; move '$typeName' to its own file."
             } else {
                 "'${function.name}' sits beside the type '$typeName': a file that declares a class holds no " +
-                    "top-level function; make it a private member or an extension in util/<Subject>Ext.kt."
+                    "top-level function; a step of the class → its private member; a general operation → " +
+                    "util/<Subject>Ext.kt of the level."
             }
             report(Finding(Entity.atName(function), message))
         }

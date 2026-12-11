@@ -71,8 +71,8 @@ impl CheckWorkspaceUseCase {
     /// invalid workspace configuration or unresolved lockfile dependency selection, and [`CheckError::Io`]
     /// when a manifest or a configuration file cannot be read.
     pub fn invoke(&self, dir: &Path) -> Result<Report, CheckError> {
-        self.invoke_with_ownership(dir)
-            .map(|checked| checked.report)
+        let context = self.read_context(dir)?;
+        Ok(self.check_context(&context))
     }
 
     /// Ownership advice uses the same parsed workspace as the violations and performs no writes.
@@ -85,10 +85,19 @@ impl CheckWorkspaceUseCase {
         dir: &Path,
     ) -> Result<crate::check::model::CheckedWorkspace, CheckError> {
         let context = self.read_context(dir)?;
+        let report = self.check_context(&context);
+        let api_ownership = crate::check::util::build_api_ownership(&context);
+        Ok(crate::check::model::CheckedWorkspace {
+            report,
+            api_ownership,
+        })
+    }
+
+    fn check_context(&self, context: &RuleContext) -> Report {
         let mut findings: Vec<RuleFinding> = self
             .rules
             .iter()
-            .flat_map(|rule| rule.check(&context))
+            .flat_map(|rule| rule.check(context))
             .collect();
         findings.extend(build_unanalysable_findings(&context.crates));
         for index in &context.indexes {
@@ -122,15 +131,10 @@ impl CheckWorkspaceUseCase {
         };
         let validated = validate_expectations(&expectations);
         let outcome = apply_suppressions(findings, validated, &context.project_config, &activity);
-        let api_ownership = crate::check::util::build_api_ownership(&context);
-        let report = build_report(
+        build_report(
             outcome.violations,
             outcome.accepted,
             context.workspace.target_directory.clone(),
-        );
-        Ok(crate::check::model::CheckedWorkspace {
-            report,
-            api_ownership,
-        })
+        )
     }
 }

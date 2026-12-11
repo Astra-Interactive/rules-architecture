@@ -67,7 +67,7 @@ impl CrateIndex {
         self.modules.get(id)
     }
 
-    pub(crate) fn resolve_path(&self, module: usize, path: &syn::Path) -> Resolution {
+    pub(crate) fn list_segments(path: &syn::Path) -> Vec<String> {
         let mut segments: Vec<String> = path
             .segments
             .iter()
@@ -76,7 +76,11 @@ impl CrateIndex {
         if path.leading_colon.is_some() {
             segments.insert(0, String::new());
         }
-        self.resolve_segments(module, &segments, 0)
+        segments
+    }
+
+    pub(crate) fn resolve_path(&self, module: usize, path: &syn::Path) -> Resolution {
+        self.resolve_segments(module, &Self::list_segments(path), 0)
     }
 
     pub(crate) fn resolve_segments(
