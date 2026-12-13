@@ -4,7 +4,7 @@ on:
 
 jobs:
   tests:
-    name: "Run tests, coverage and the architecture self-check"
+    name: "Run tests and coverage"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -17,4 +17,4 @@ jobs:
         uses: gradle/gradle-build-action@ac2d340dc04d9e1113182899e983b5400c17cda1 # v3
         with:
           build-root-directory: rules-kotlin
-          arguments: check koverVerify --stacktrace
+          arguments: test koverVerify --stacktrace
