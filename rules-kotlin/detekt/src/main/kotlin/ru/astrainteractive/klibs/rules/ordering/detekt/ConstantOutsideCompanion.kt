@@ -4,6 +4,7 @@ import dev.detekt.api.Config
 import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.Rule
+import dev.detekt.psi.hasAnnotation
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClass
@@ -14,6 +15,7 @@ import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtPrefixExpression
 import org.jetbrains.kotlin.psi.KtProperty
@@ -22,7 +24,8 @@ import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 /**
  * Reports class-level constants outside the companion object: a `const val`, or a `val` initialised with a
  * literal or a literal with one property or call after it (`1.minutes`, `"x".toRegex()`), declared in a class
- * body; and a top-level `private object` that only holds properties beside another type of the file.
+ * body; and a top-level `private object` that only holds properties beside another type of the file. A composable
+ * file keeps its constants in such an object (`arch-package.md`, Files), so its file is not checked for one.
  */
 internal class ConstantOutsideCompanion(config: Config) : Rule(config, DESCRIPTION) {
 
@@ -55,7 +58,9 @@ internal class ConstantOutsideCompanion(config: Config) : Rule(config, DESCRIPTI
 
     private fun checkConstantObjects(file: KtFile) {
         val types = file.declarations.filterIsInstance<KtClassOrObject>()
-        if (types.size < 2) return
+        val isComposableFile = file.declarations.filterIsInstance<KtNamedFunction>()
+            .any { function -> function.hasAnnotation("Composable") }
+        if (types.size < 2 || isComposableFile) return
         types.filterIsInstance<KtObjectDeclaration>()
             .filter { declaration -> declaration.hasModifier(KtTokens.PRIVATE_KEYWORD) }
             .filter { declaration -> declaration.declarations.isNotEmpty() }

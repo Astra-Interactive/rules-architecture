@@ -147,7 +147,7 @@ klibs.rules.unitDependencyChecks=false
 | `architectureLint`               | everything below and every detekt task, type resolution included                               |
 | `architectureCheck`              | Konsist and structure checks of the unit; part of `check`                                      |
 | `architectureGraphCheck`         | root: cycles in the unit graph, dependencies on an entry point; part of root `check`           |
-| `architectureApiOwnershipReport` | root: API used by only one implementation unit, to `build/reports/architecture/api-ownership.txt` |
+| `architectureApiOwnershipReport` | root: API used by only one implementation unit, and `util` members with one production user, to `build/reports/architecture/api-ownership.txt` |
 | `architectureBaseline`           | writes findings that cannot carry `@Suppress` to `architecture-baseline.txt`                   |
 | `detektFormat`                   | detekt with auto-correct                                                                       |
 
@@ -176,14 +176,19 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 | `ImplicitItParameter`       | the implicit lambda parameter `it`                                               |
 | `ExplicitItName`            | a parameter, property, destructured entry or label named `it`                    |
 | `FunctionVerb`              | a function starting with `get`, `map`, `make`, `do`, `handle` or `process`       |
+| `VerbReturnType`            | `create…`/`parse…` not returning `Result`, `find…` not nullable (a collection is fine), `is…`/`has…`/`can…`/`should…` not `Boolean`, `format…` not text (*types*) |
 | `ImplementationName`        | `Impl` and `Interface` suffixes, the `I` prefix on an interface                  |
-| `RolelessClassName`         | `…Validator`, `…Factory`; `…WarmUp`, `…Migration`, `…ViewModel` outside their package |
-| `KindNameInPackage`         | `Helper`, `Util`, `Manager`; `Model`/`Entity` without a technology word; a platform service outside `service` (*types*) |
-| `BareIdentifier`            | an id typed `String`, `Int`, `Long` or `UUID`; a `…Id` that is not a value class |
+| `RolelessClassName`         | `…Validator`, `…Factory`, a top-level `fun interface …Factory` (nested in the type it builds); `…WarmUp`, `…Migration`, `…ViewModel` outside their package |
+| `KindNameInPackage`         | `Helper`, `Util`, `Utils`, `Manager`, `Controller`; `Model`/`Entity` without a technology word; the word `Service` in a type name outside `service`, a platform-service subclass aside; a platform service outside `service` (*types*); an interface in `api` named `…Api`, `…Dao`, `…Storage` or `…Krate` outside a technology unit; a `typealias` name is checked like a declared type for the suffixes and the word `Service` |
+| `BareIdentifier`            | an id typed `String`, `Int`, `Long` or `UUID`, a `@Serializable` type in a domain `model` included; a `…Id` that is not a value class |
 | `TestFunctionName`          | a `@Test` not named `GIVEN_<state>_WHEN_<action>_THEN_<outcome>`                 |
 | `CallbackDeclaration`       | an `on…` function-type parameter outside Compose, `…Listener` and `…Callback` interfaces |
 | `CompanionFactoryFunction`  | a `create…` function in a companion object                                       |
 | `PropertyAsFunction`        | a function without parameters that only returns a property                       |
+| `ThrowableName`             | a `catch`, lambda or function parameter holding a `Throwable` not named `t` (*types*) |
+| `TestSeam`                  | a function-typed constructor parameter, `@VisibleForTesting`                     |
+| `ReassignedLocalVar`        | a local `var` assigned only inside loops or `if`/`when` branches                 |
+| `SingleUsePrivateFunction`  | a private function called from one place, to be written inline                   |
 
 </details>
 
@@ -194,10 +199,11 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 |-----------------------------|----------------------------------------------------------------------------------|
 | `DeclarationOrder`          | members not in the order properties, constructors, functions, `init`, companion  |
 | `CalleeBeforeCaller`        | a function that calls one declared below it                                      |
-| `OneTypeFamilyPerFile`      | a top-level function beside a type, two classes with behaviour in one file       |
+| `OneTypeFamilyPerFile`      | a top-level function beside a type (the message offers a `private` member for a step of the class and `util/<Subject>Ext.kt` for a general operation), two classes with behaviour in one file; a `private object` of values only in a composable file is no type |
 | `ConstantOutsideCompanion`  | a constant in a class body outside its companion                                 |
 | `NamespaceObject`           | an `object` that only groups functions                                           |
 | `LocalOrInnerClass`         | a class inside a function, an `inner class`                                      |
+| `ModelInitShape`            | a statement in the `init` block of a `model` type other than `require`, `requireNotNull`, `check` or `checkNotNull` |
 | `DataClassDefaultValue`     | a default value in a data class that is not `@Serializable`                      |
 | `SerialNameNotProvided`     | a property of a `@Serializable` class without `@SerialName`                      |
 | `AnonymousTuple`            | `Pair` and `Triple` outside `mapOf(a to b)` and a library's `Pair` parameter     |
@@ -214,14 +220,19 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 |----------------------------------------|-----------------------------------------------------------------------|
 | `ExpressionBodyOnOneLine`              | an expression body that spans several lines                           |
 | `PropertyInitializerOnDeclarationLine` | an initializer that starts on the line after its `=`                  |
+| `PropertyDeclarationOnOneLine`         | a property wrapped inside its initializer that fits one line          |
 | `ArgumentPerLine`                      | a call with three or more arguments not one per line                  |
+| `CallFitsOnOneLine`                    | a wrapped call with one or two arguments that fits one line           |
 | `BooleanOperatorWrapping`              | a line break around `&&` or `\|\|`                                    |
 | `MultilineCallChainWrapping`           | an inline continuation call, safe cast or Elvis in a wrapped chain    |
 | `GuardIfBraces`                        | `if (…) { return }` that fits one line without braces                 |
 | `LambdaSingleIfGuard`                  | a lambda whose whole body is one `if` without `else`                  |
+| `FunctionSingleIfGuard`                | a function whose block body is one `if` without `else` around several statements |
 | `OperatorBeforeTrailingCall`           | `(a * b).sp`, a chain of `plus`/`times` calls                         |
 | `ExplicitInvoke`                       | `callback(…)` instead of `callback.invoke(…)`                         |
 | `TrivialLambdaReference`               | a lambda that only forwards to a call instead of a reference (*types*) |
+| `TryCastOverSafeCast`                  | `value as? T` when mikro-core is in the version catalog               |
+| `ParameterTypeCast`                    | `is`, `as`, `as?` or `tryCast` on a function parameter, which should take the exact type (*types*) |
 
 </details>
 
@@ -231,7 +242,7 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 | Rule                            | Reports                                                                   |
 |---------------------------------|---------------------------------------------------------------------------|
 | `ComposableName`                | a UI composable not named `…Composable`                                   |
-| `ComposableFileType`            | a class beside a top-level `@Composable`                                  |
+| `ComposableFileType`            | a class beside a top-level `@Composable`, a `private object` of values only (no function, getter or supertype) and a design-system `<Component>Defaults` aside |
 | `ComposableWhenBranch`          | a multi-line `when` branch in a composable that is not a block            |
 | `NonComposableFileInComposable` | a file in `composable` without a `@Composable`                            |
 | `PreviewBlockLast`              | code after the first `@Preview`, a preview not named `…Preview`           |
@@ -298,38 +309,42 @@ The last column names the document section each check enforces.
 
 | Check | Reports | Enforces |
 |---|---|---|
-| `KindShape` | a file loose in the unit root or a concept package; a package below a kind package; a `composable` that holds both files and sub-packages, or a `model`, `util` or `theme` sub-package of it; in an app's `api` unit, a kind package other than `api`, `model`, `util`, `usecase`, `stub`, `di`, `component`, `viewmodel`, `feature` (`memory` included), or anything but an interface of a state-holder or component kind in `viewmodel`, `feature` or `component`; in a role kind, a top-level class whose name does not end with the kind's word (`…Limiter` in `limiter`), and a top-level function, interface or `object` | `arch-package.md`, Concepts and kinds 1; `arch-package.md`, Concepts and kinds 3 (role kind); `arch-package.md`, Units 5 |
+| `KindShape` | a file loose in the unit root or a concept package; a third concept level (`<root>/<concept>/<sub-concept>/<kind>` is the deepest path); a package below a kind package; a `composable` that holds both files and sub-packages, or a `model`, `util` or `theme` sub-package of it; in an app's `api` unit, a kind package other than `api`, `model`, `util`, `usecase`, `stub`, `di`, `component`, `viewmodel`, `feature` (`memory` included), or anything but an interface of a state-holder or component kind in `viewmodel`, `feature` or `component`; in a role kind, a top-level class whose name does not end with the kind's word (`…Limiter` in `limiter`), and a top-level function, interface or `object` | `arch-package.md`, Concepts and kinds (path shape); `arch-package.md`, Concepts and kinds 1; `arch-package.md`, Concepts and kinds 3 (role kind); `arch-package.md`, Units 5 |
 | `RootPackagePath` | a root package that does not end with the unit name | `arch-package.md`, Units 3; `arch-package.kt.md`, Packages and directories |
-| `KindImportDirection` | an import or qualified reference against the direction table: `model` imports only `model`; `util` imports `model`, `util`, `theme`, the data, enum and sealed types and the data objects nested in a contract and no other part of it, and `table`, `entity`, `database` in a technology unit; a role kind imports `model`, `util` and role kinds, and only use cases, implementations, entry-point kinds and `di` import it; a `fake` imports `api`, `model`, `util` and other fakes, and, whichever kind holds them, an interface of the unit that a class of its file implements (a DI-module interface in `di`) and the types its `override` members name; a screen imported by anything but what hosts or opens it; a domain model, contract or use case that imports a framework registration interface; `di` imported by anything but `di`, the entry point's root classes and a fake of a DI-module interface, which names that interface | `arch-context.md`, Direction and enforcement |
-| `PackageDependencyCycle` | an import cycle between the packages of one compilation | `arch-context.md`, Direction and enforcement |
-| `PlatformImport` | a platform or ORM import in `model`, `api`, `usecase` or an `Api` unit | `arch-domain.md`, What the model may import; `arch-package.md`, Contracts and implementations; `arch-context.md`, The dependency graph |
-| `ContractPlacement` | an interface outside `api`, an implementation inside `api`, a `network`/`local`/`remote` package | `arch-package.md`, Contracts and implementations |
-| `UseCaseShape` | a use case outside `usecase`, with several entries, taking another or passing through | `arch-domain.md`, Use case |
+| `KindImportDirection` | an import or qualified reference against the direction table: `model` imports only `model`; an `api` contract imports `model` and no other contract, except a type used solely as a parameter of its nested `fun interface Factory` whose function returns the enclosing contract; an implementation imports another implementation only from its own technology package, or, in a unit that is wholly one technology or platform, from any implementation of the unit; `util` imports `model`, `util`, `theme`, the data, enum and sealed types and the data objects nested in a contract and no other part of it, and `table`, `entity`, `database` in a technology unit; a role kind imports `model`, `util` and role kinds, and only use cases, implementations, entry-point kinds and `di` import it; a `fake` imports `api`, `model`, `util` and other fakes, and, whichever kind holds them, an interface of the unit that a class of its file implements (a DI-module interface in `di`) and the types its `override` members name; a screen imported by anything but what hosts or opens it; a domain model, contract or use case that imports a framework registration interface; `di` imported by anything but `di`, the entry point's root classes and a fake of a DI-module interface, which names that interface | `unit-dependencies.md`, Inside a unit |
+| `PackageDependencyCycle` | an import cycle between the packages of one compilation | `unit-dependencies.md`, Inside a unit |
+| `PlatformImport` | a platform or ORM import (Decompose's `com.arkivanov` included, allowed in the UI kinds of an `Api` unit), or an import from outside the unit with a package segment that is a configured technology word, in `model`, `api`, `usecase` or an `Api` unit, a framework's exception subclass in `model` allowed only in the entry-point and platform units; in `viewmodel` and `feature` of any unit, a Compose UI import (`androidx.compose` or `org.jetbrains.compose` `ui`, `foundation`, `material`, `material3`, `graphics`, `text`, `animation`), `androidx.compose.runtime` aside | `domain-shape.md`, Platform imports; `domain-shape.kt.md`, Platform imports; `arch-package.md`, Contracts and implementations; `unit-dependencies.md`, The dependency graph |
+| `ContractPlacement` | an interface outside `api`, an implementation inside `api`, a `network`/`local`/`remote` package | `arch-package.md`, Contracts and implementations; `package-layout.md`, Contracts and implementations (`network`/`local`/`remote`) |
+| `EntityContract` | an interface in `api` named like a class in the `model` of the same concept | `domain-shape.md`, Entity interface |
+| `UseCaseShape` | a use case outside `usecase`, with several entries, taking another or passing through | `domain-shape.md`, Use case shape |
 | `UseCaseAbstraction` | an interface or abstract class named `…UseCase` | `arch-package.md`, Contracts and implementations |
-| `UtilShape` | a class, interface or `object` in `util`; a `util` function whose receiver, a parameter, a context parameter or a type-parameter bound is a contract of the project, an interface in an `api` package of the unit or of a dependency (`Repo?`, `List<Repo>`, a type alias of one and a qualified name included; an explicit import of a namesake hides a wildcard one), the data, enum and sealed types and data objects nested in a contract aside; an extension outside `util` | `arch-package.md`, Concepts and kinds 3 (`util`); `arch-package.md`, Files |
-| `UtilFileName` | in `util`, a file of one receiver's extensions not named `<Receiver>Ext.kt`; anywhere, a file named `Utils.kt`, `Helpers.kt`, `Extensions.kt`, `Misc.kt` or the like | `arch-package.md`, Files; `arch-package.kt.md`, What goes in one file |
-| `UtilFunctionAsExtension` | a `util` function whose form does not follow its signature, over the models of the unit and its dependencies, a typed identifier (`…Id`) not counted: a function that returns the type of a model parameter (`T`, `T?`, `Result<T>`), an extension of another model included (`JailInmate.cover(deposit: Money): Money`), or a top-level one whose model parameters are all of one type (`exceeds(amount: Money, limit: Money)`), is an extension of that type; an extension of a model that returns another type and takes a model of another type (`JailInmate.isBailCovered(deposit: Money)`) is a top-level function named after the decision. An extension whose model parameters are all of its receiver's type (`Money.exceeds(limit: Money)`), a top-level function over two or more model types that returns none of them, and `create<Type>` and `parse<Type>` are not reported | `arch-domain.md`, Rules live in `util` |
-| `ForbiddenPackageName` | a forbidden package word; `table`, `entity`, `database` outside technology | `arch-package.md`, Concepts and kinds 10 |
-| `PluralPackageName` | a plural package name, `news`, `settings` and `pluralConcepts` aside | `arch-package.md`, Concepts and kinds 9 |
+| `UtilShape` | a class, interface or `object` in `util`; a `util` function whose receiver, a parameter, a context parameter or a type-parameter bound is a contract of the project, an interface in an `api` package of the unit or of a dependency (`Repo?`, `List<Repo>`, a type alias of one and a qualified name included; an explicit import of a namesake hides a wildcard one), the data, enum and sealed types and data objects nested in a contract aside; a `util` function that calls a contract: its body names one, or uses a top-level property of the file declared with one; an extension outside `util`, whose message offers both homes: a `private` member of its class for a step, `util/<Subject>Ext.kt` of the level for a general operation, the subject being the one `UtilFileName` derives: the receiver type, the element type of a collection or flow (innermost, recursively), the receiver of a function type else its first parameter type (`Function` when there is none or a type parameter comes first), or the first upper bound of a bare type parameter (`Any` when unbounded; inline and `where` bounds read the same way, a bound of a function type or a container is named as a receiver of it is); a subject that is no valid name (a keyword such as `in`, a name with a space) falls back to the receiver's own simple name, and with none the message names `util` of the level with no file name; in a Compose composable file a `private` extension passes only when its receiver is a Compose or UI type, one that resolves to `androidx.compose` or `org.jetbrains.compose` by an explicit import, a fully qualified name or a wildcard import of such a package (`Modifier`, `DrawScope`); the extension of any other type, a project, library, standard (`String`, `Duration`, `List<…>`) or unresolved one, is a general operation and goes to `util`; a `private` extension of a project type in a composable file gets its own message: it goes to `util/<Subject>Ext.kt` of the level by the domain rule, never into a composable file | `arch-package.md`, Concepts and kinds 3 (`util`); `arch-package.md`, Files; `compose.kt.md`, Packages of a UI unit |
+| `UtilPurity` | in `util`, a `suspend` function (no I/O), a top-level `var`, and a top-level `val` that holds mutable state: its declared type names `MutableStateFlow`, `MutableSharedFlow`, `MutableList`, `MutableMap`, `MutableSet`, `MutableCollection`, `MutableState` (and `MutableIntState` and the like), `SnapshotStateList`, `SnapshotStateMap`, `Mutex`, an atomic or accumulator class by name (`AtomicBoolean`, `AtomicInteger`, `AtomicLong`, `AtomicReference`, `AtomicDouble`, `AtomicInt`, `AtomicRef`, their `…Array` and `…MarkableReference`/`…StampedReference` forms, `LongAdder`, `DoubleAdder`, `LongAccumulator`, `DoubleAccumulator`; `AtomicMode` or `AtomicityRule` is no state), any type of `java.util.concurrent.atomic`, `kotlinx.atomicfu` or `kotlin.concurrent.Atomic…` named by a qualified name or an explicit import (an alias included), and `kotlinx.atomicfu.atomic(…)` (imported or qualified), or the outermost call of its initializer builds one (`mutableListOf`, `mutableMapOf`, `mutableSetOf`, `mutableStateOf`, `mutableStateListOf`, `mutableIntStateOf` and the other `mutable…State…Of` builders, a constructor of those classes; `apply` and `also` are looked through); a function type, a lambda, a delegate, a getter, an enum entry, an extension property, a `const val` and a `val` of immutable values are not reported | `arch-package.md`, Concepts and kinds 3 (`util` row) |
+| `UtilFileName` | in `util`, a file of one receiver's extensions not named `<Receiver>Ext.kt`, or `<Receiver><Qualifier>Ext.kt` with a capitalized qualifier for a file split by subject (`StringFormatExt.kt`, `StringParseExt.kt`; every extension in it still has that receiver). The name is the receiver's own (`ListExt.kt`) or the subject `UtilShape` suggests, one shared derivation: the innermost concrete element of a container of one type (`List`, `Set`, `Collection`, `Iterable`, `Sequence`, `Array`, `Flow`, `StateFlow`, `SharedFlow` and their mutable forms `MutableList`, `MutableSet`, `MutableCollection`, `MutableIterable`, `MutableStateFlow`, `MutableSharedFlow`; `JailInmateExt.kt` for `List<JailInmate>`, `PriceExt.kt` for `Flow<List<Price>>`) or the first parameter type of a function type, annotations and `suspend` ignored (`ColoringExt.kt` for `((Coloring) -> Unit)` and `(Coloring.() -> Unit)`, `FunctionExt.kt` for `(() -> Unit)` and for a function type taking a type parameter first); a type parameter of the function or a star projection inside a container is no subject, the container stays (`ListExt.kt` for `<T> List<T>` and `List<*>`); a bare type parameter receiver is its first upper bound (`ComparableExt.kt` for `<T : Comparable<T>> T`) or `AnyExt.kt` when unbounded, and its own name (`TExt.kt`) is never accepted; a `Map<K, V>` has no element subject and is `MapExt.kt` (`MutableMap` is `MutableMapExt.kt`); a nested receiver is named after its outermost type, its full name or its own (`TagDTO.Real` in `TagDTOExt.kt`, `TagDTORealExt.kt` or `RealExt.kt`); the receiver is read without strings, characters and comments, with Unicode, `$` and backticked names, a nullable receiver of a function type (`Coloring?.() -> Unit`), annotations with arguments and use-site targets, `@[A B]`, `in`/`out` and `context(...)` skipped; a subject that is no valid name (a keyword, a space) falls back to the receiver's own name, and a receiver with neither is judged by no name; a file that mixes `List<JailInmate>` and `JailInmate` extensions is one `JailInmate` family; anywhere, a file named `Utils.kt`, `Helpers.kt`, `Extensions.kt`, `Misc.kt` or the like | `arch-package.md`, Files; `package-layout.kt.md`, What goes in one file |
+| `UtilFunctionAsExtension` | a `util` function whose form does not follow its signature, over the models of the unit and its dependencies, a typed identifier (`…Id`) not counted: a function that returns the type of a model parameter (`T`, `T?`, `Result<T>`), an extension of another model included (`JailInmate.cover(deposit: Money): Money`), or a top-level one whose model parameters are all of one type (`exceeds(amount: Money, limit: Money)`), is an extension of that type; an extension of a model that returns another type and takes a model of another type (`JailInmate.isBailCovered(deposit: Money)`) is a top-level function named after the decision. An extension whose model parameters are all of its receiver's type (`Money.exceeds(limit: Money)`), a top-level function over two or more model types that returns none of them, and `create<Type>` and `parse<Type>` are not reported | `arch-domain.md`, Rules live in `util`; `domain-shape.md`, Util function form |
+| `ForbiddenPackageName` | a forbidden package word; `table`, `entity`, `database` outside technology | `package-layout.md`, Concepts and kinds 10 |
+| `PluralPackageName` | a plural package name, `news`, `settings` and `pluralConcepts` aside | `package-layout.md`, Concepts and kinds 9 |
 | `PlatformPackage` | a package named after a platform in a multiplatform unit | `arch-package.kt.md`, Packages and directories |
 | `ComposeKindWithoutCompose` | a `composable` or `theme` package in a unit without Compose | `arch-package.md`, Concepts and kinds 4 |
 | `ThemeVisibility` | a `theme` object with the wrong visibility for its unit | `compose.kt.md` |
 | `DiPlacement` | a `*Module` of the main sources outside `di`, the `fake` packages of a `<feature>/fake` unit aside: a `*Module` there, or in the test or `testFixtures` sources, is a fake of a DI-module interface | `arch-package.md`, Concepts and kinds 3 (`di`); `di-manual.kt.md` |
-| `DiModuleVisibility` | a public DI module only its own unit constructs | `arch-package.kt.md`, Visibility; `di-manual.kt.md` |
+| `DiModuleVisibility` | a public DI module only its own unit constructs | `package-layout.kt.md`, Visibility; `di-manual.kt.md` |
 | `RootModulePlacement` | a `RootModule` outside the entry point's `di` | `arch-package.md`, Units 1; `di-manual.kt.md` |
-| `EntryPointShape` | an entry-point file outside its root and `di` | `arch-package.md`, Units 1 |
-| `EntryPointVisibility` | a public class the platform invokes (`command`, `event`, `route`, …) | `arch-package.kt.md`, Visibility |
-| `ImplementationVisibility` | a public class in a technology package, unless a DI framework constructs it: a Metro, `javax.inject`/`jakarta.inject`, Dagger/Hilt, Anvil, kotlin-inject or Koin annotation on the class or a constructor | `arch-package.kt.md`, Visibility |
+| `EntryPointShape` | an entry-point file outside its root, `di` and the root `model` and `error` kinds of its framework failure type | `arch-package.md`, Units 1 |
+| `EntryPointVisibility` | a public class the platform invokes (`command`, `event`, `route`, …) | `package-layout.kt.md`, Visibility |
+| `ImplementationVisibility` | a public class in a technology package, unless a DI framework constructs it: a Metro, `javax.inject`/`jakarta.inject`, Dagger/Hilt, Anvil, kotlin-inject or Koin annotation on the class or a constructor | `package-layout.kt.md`, Visibility |
 | `CoreShape` | a use case or a repository interface in a `core` unit | `arch-package.md`, Units 1 |
-| `ContractUnitShape` | a type that is not `@Serializable` or logic in a `Contract` unit | `arch-package.kt.md`, Units and Gradle; `arch-context.md`, What crosses |
+| `ContractUnitShape` | a type that is not `@Serializable` or logic in a `Contract` unit | `package-layout.kt.md`, Units and Gradle; `arch-context.md`, What crosses |
 | `ErrorPlacement` | an error type outside `model` | `arch-package.md`, Files |
 | `SealedFamilyFile` | a subtype of a sealed type declared in another file | `arch-package.md`, Files |
 | `NestedDataClass` | a top-level data class only one class uses | `arch-package.md`, Files |
+| `StatePlacement` | a top-level `…State` data class, the state of a screen or a menu, outside a `model` kind | `arch-package.kt.md`, What goes in one file |
+| `StubShape` | a class or `object` in a `stub` kind that implements no interface of an `api` kind or of an `api` unit | `arch-package.md`, Concepts and kinds 3 (`stub`) |
 | `NestedEnum` | a top-level enum only one class uses | `arch-package.kt.md`, What goes in one file |
-| `AnonymousProjectObject` | an anonymous `object :` implementing a project type | `arch-package.kt.md`, What goes in one file |
-| `TestMirror` | a test in another package or source set than its subject | `arch-package.kt.md`, Tests |
-| `FakePlacement` | a `Fake*` outside a `fake` package, `testFixtures` or a `Fake` unit; in a `Fake` unit, a class that is neither a `Fake*` nor an `InMemory*` in a `memory` package | `arch-package.kt.md`, Tests |
-| `InMemoryPlacement` | an `InMemory*` outside a `memory` package of its source set: main, `test` or `testFixtures` | `arch-package.kt.md`, Tests |
+| `AnonymousProjectObject` | an anonymous `object :` implementing a project type | `package-layout.kt.md`, What goes in one file |
+| `TestMirror` | a test in another package or source set than its subject | `package-layout.kt.md`, Tests |
+| `FakePlacement` | a `Fake*` outside a `fake` package, `testFixtures` or a `Fake` unit; in a `Fake` unit, a class that is neither a `Fake*` nor an `InMemory*` in a `memory` package | `package-layout.kt.md`, Tests |
+| `InMemoryPlacement` | an `InMemory*` outside a `memory` package of its source set: main, `test` or `testFixtures` | `package-layout.kt.md`, Tests; `arch-package.kt.md`, Tests |
 | `AndroidNamespace` | an Android `namespace` that differs from the root package | `arch-package.kt.md`, Packages and directories |
 
 </details>
@@ -341,27 +356,28 @@ The last column names the document section each check enforces.
 
 | Check | Reports | Enforces |
 |---|---|---|
-| `UnitDependency` | a project dependency the unit's role may not have | `arch-context.md`, Direction and enforcement |
-| `TechnologyDependency` | a dependency on a technology unit the unit's role may not have | `arch-context.md`, The dependency graph; `arch-context.md`, Direction and enforcement |
-| `ApiUnitDependency` | an `Api` unit depending on anything but `Api`, `Core` or storage contracts | `arch-context.md`, Direction and enforcement |
-| `EntryPointDependency` | a dependency on an entry-point unit | `arch-package.md`, Units 1; `arch-context.md`, The dependency graph |
-| `EntryPointGraphDependency` | root: a dependency on an entry-point unit anywhere in the unit graph | `arch-package.md`, Units 1; `arch-context.md`, The dependency graph |
-| `UnitDependencyCycle` | root: a cycle in the unit graph | `arch-context.md`, The dependency graph |
+| `UnitDependency` | a project dependency the unit's role may not have; in a test source set, one its role's row plus shared fakes (`<feature>/fake`, `testFixtures`) may not have | `unit-dependencies.md`, Between units |
+| `TechnologyDependency` | a dependency on a technology unit the unit's role may not have | `unit-dependencies.md`, The dependency graph; `unit-dependencies.md`, Between units |
+| `ApiUnitDependency` | an `Api` unit depending on anything but `Api`, `Core` or storage contracts | `unit-dependencies.md`, Between units |
+| `EntryPointDependency` | a dependency on an entry-point unit | `arch-package.md`, Units 1; `unit-dependencies.md`, The dependency graph |
+| `EntryPointGraphDependency` | root: a dependency on an entry-point unit anywhere in the unit graph | `arch-package.md`, Units 1; `unit-dependencies.md`, The dependency graph |
+| `UnitDependencyCycle` | root: a cycle in the unit graph | `unit-dependencies.md`, The dependency graph |
 | `PluginImplUnit` | root: an `impl`, `impl-ui` or mixed `core` unit in a platform plugin | `arch-package.md`, Units 4; `arch-package.md`, Units 5 |
+| `PublishedLibrarySplit` | root: a published unit with an `api` or `impl` unit under the same parent | `arch-package.md`, Units 1 |
 | `UnitReadme` | a unit without a one-sentence `README.md` | `arch-package.md`, Units 8 |
 | `NestedUnit` | a unit inside another unit's directory | `arch-package.md`, Units 7 |
 | `ContainerSources` | sources in a container directory above units (`modules/gui/src`) | `arch-package.md`, Units 7 |
 | `UnitPath` | a unit at the build root instead of under a container such as `modules` | `arch-package.md`, Units 3 |
-| `ProjectDirMatchesPath` | a unit directory that differs from its Gradle path | `arch-package.kt.md`, Units and Gradle |
+| `ProjectDirMatchesPath` | a unit directory that differs from its Gradle path | `package-layout.kt.md`, Units and Gradle |
 | `PlatformSourceSetUnit` | a unit named after a Multiplatform target instead of a source set | `arch-package.md`, Units 5; `arch-package.kt.md`, Packages and directories |
-| `RootSources` | sources in the root project | `arch-package.kt.md`, Units and Gradle |
-| `RootBuildSubprojects` | `subprojects { }` or `allprojects { }` in the root build file | `arch-package.kt.md`, Units and Gradle |
-| `ApiConfiguration` | an `api(…)` dependency not exported through a Multiplatform framework | `arch-package.kt.md`, Units and Gradle |
-| `PublishedLibraryExplicitApi` | a published unit without strict explicit API | `arch-package.md`, Units 1; `arch-package.kt.md`, Visibility |
-| `UnpublishedExplicitApi` | explicit API in a unit that is not published | `arch-package.kt.md`, Visibility |
-| `ApiUnitPlatformDependency` | a platform dependency in an API unit outside a platform source set | `arch-package.kt.md`, Units and Gradle; `arch-context.md`, The dependency graph |
+| `RootSources` | sources in the root project | `package-layout.kt.md`, Units and Gradle |
+| `RootBuildSubprojects` | `subprojects { }` or `allprojects { }` in the root build file | `package-layout.kt.md`, Units and Gradle |
+| `ApiConfiguration` | an `api(…)` dependency not exported through a Multiplatform framework | `package-layout.kt.md`, Units and Gradle |
+| `PublishedLibraryExplicitApi` | a published unit without strict explicit API | `arch-package.md`, Units 1; `package-layout.kt.md`, Visibility |
+| `UnpublishedExplicitApi` | explicit API in a unit that is not published | `package-layout.kt.md`, Visibility |
+| `ApiUnitPlatformDependency` | a platform dependency in an API unit outside a platform source set | `package-layout.kt.md`, Units and Gradle; `unit-dependencies.md`, The dependency graph |
 | `PlatformDependencyMetadata` | a platform dependency whose source set cannot be established | no document rule: the build metadata `ApiUnitPlatformDependency` needs |
-| `CatalogAliasPrefix` | root: a version catalog alias that is a proper prefix of another alias of the same `[libraries]`, `[plugins]` or `[bundles]` table, `-`, `_` and `.` counting as one separator (`a-b` and `a-b-c`, not `a-b` and `a-bc`) | `arch-package.kt.md`, Units and Gradle |
+| `CatalogAliasPrefix` | root: a version catalog alias that is a proper prefix of another alias of the same `[libraries]`, `[plugins]` or `[bundles]` table, `-`, `_` and `.` counting as one separator (`a-b` and `a-b-c`, not `a-b` and `a-bc`) | `package-layout.kt.md`, Units and Gradle |
 
 </details>
 
@@ -421,6 +437,8 @@ The last column names the document section each check enforces.
   adds to them.
 - `RunCatchingCancellation` accepts the inline `CancellationException` check only when mikro-core is not in the
   version catalog.
+- `TryCastOverSafeCast` speaks only when mikro-core is in the version catalog (`mikroCore: true`); detekt's own
+  `SafeCast` is then switched off, since it asks for `as?`.
 
 </details>
 
@@ -430,7 +448,7 @@ The last column names the document section each check enforces.
 - The checks cover what a rule states as a fixed name, number or shape: the package names, the concept/kind shape,
   the naming of implementations, the dependencies between units, and the platform and framework imports of
   `model`, `api` and `usecase` (the built-in framework list and `technologyWords`). Everything else in the rules is
-  left to review; the Kotlin section of `TODO.md` lists what the rules state and no check reads.
+  left to review.
 - A kind is known by its package word: `model`, `api`, `usecase`, `util`, `di`, `theme`, `fake`; `stub`, `table`,
   `entity` and the technology names (`cache4k`, `datastore`, `exposed`, `file`, `krate`, `ktor`, `memory`,
   `okhttp`, `retrofit`, `room`, `sqldelight`) as implementation packages; the entry-point and UI words `command`,
@@ -482,6 +500,26 @@ The last column names the document section each check enforces.
 The report reads sources lexically: overloads and shadowing can keep a declaration, and generated code, Java,
 included builds and reflection are not seen. An empty list does not prove the layout is right.
 
+- When a `util` package holds a non-private function or extension property, `api-ownership.txt` ends with a
+  `UTIL OWNERSHIP` section, one `UTIL <STATUS> <name>` entry for each. Its users are the production declarations
+  that name it, a use through another `util` declaration counted as that declaration's users, and tests and
+  `testFixtures` and `di` wiring never count: a function that only `di` uses is `UNKNOWN`. A package is a `util`
+  package by the placement the checks use (the last kind word of the package below the unit's root package), and
+  an `expect` declaration with its `actual` ones is one member, not overloads. These statuses are the `util`
+  section's own: here `UNKNOWN` means no production user at all, where in the table above it means no consumer
+  outside DI.
+
+| Status      | Means                                                                                                  |
+|-------------|--------------------------------------------------------------------------------------------------------|
+| `CANDIDATE` | one production file uses it; the line names its class, or the file: `only <Class\|file> uses it — check: a step of that class → its private member; a general operation → stays in util` (`arch-package.md`, Files) |
+| `RETAIN`    | two or more files use it                                                                               |
+| `UNCERTAIN` | overloads, an ambiguous name, or an `operator` or `infix` function                                     |
+| `UNKNOWN`   | no production user                                                                                     |
+| `EXTERNAL`  | a public declaration of a published library unit                                                       |
+
+  A `CANDIDATE` is a question for the owner of the class, not an instruction: a general operation stays in `util`
+  with one user, and the report never fails the build or moves code.
+
 </details>
 
 <details>
@@ -504,9 +542,14 @@ architecture:
   packages; `painterResource` and `stringResource` outside `util`.
 - `DataClassContainsFunctions` and `DataClassShouldBeImmutable`: a data class holds fields only.
 - `ForbiddenComment` for region markers and separators, `WildcardImport` with no exceptions, ktlint
-  `ImportOrdering`, `RedundantVisibilityModifier`, `GlobalCoroutineUsage`, lowercase `PackageNaming`,
+  `ImportOrdering`, `RedundantVisibilityModifier`, `GlobalCoroutineUsage`, lowercase `PackageNaming` (`[a-z]+(\.[a-z][a-z0-9]*)*`, in the bundled `detekt.yml` too),
   `SuspendFunSwallowedCancellation`, `SuspendFunInFinallySection`.
 - `MagicNumber` accepts a number in a property declaration.
+- `TooManyFunctions` of the bundled `detekt.yml` reports more than 11 functions in a file, class, interface, object
+  or enum, private ones counted and functions annotated `@Preview`, `@PreviewLightDark`, `@PreviewScreenSizes`,
+  `@PreviewFontScale` or `@PreviewDynamicColors` not (`ignoreAnnotatedFunctions`, exact names, no globs: a project
+  lists its own multipreview annotations in `config/detekt/detekt.yml`); a preview helper without such an annotation
+  counts.
 
 </details>
 

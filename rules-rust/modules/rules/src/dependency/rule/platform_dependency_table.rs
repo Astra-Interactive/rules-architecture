@@ -134,7 +134,7 @@ impl Rule for PlatformDependencyTable {
                                 member,
                                 dependency,
                                 &dependency.name,
-                                "a dependency used only under a target cfg sits in [target.'cfg(…)'.dependencies] (arch-package.rs.md)",
+                                "a dependency used only under a target cfg sits in [target.'cfg(…)'.dependencies] (package-layout.rs.md, Modules and directories)",
                             )
                         })
                 })

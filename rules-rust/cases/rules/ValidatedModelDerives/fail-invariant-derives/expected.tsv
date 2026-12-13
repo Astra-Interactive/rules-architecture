@@ -1,3 +1,5 @@
 StructDefaultValue	modules/sample/src/model/level.rs:1	case_sample::model::level	Pass struct and enum values explicitly instead of providing Default (struct-default-values.rs.md)
-ValidatedModelDerives	modules/sample/src/model/level.rs:2	case_sample::model::Level	A type checked by TryFrom does not derive Default: Default builds the value without its check (arch-domain.rs.md)
-ValidatedModelDerives	modules/sample/src/model/money.rs:2	case_sample::model::Money	A type checked by TryFrom that derives Deserialize carries #[serde(try_from = "Raw")]: a derived deserializer builds the value without its check (arch-domain.rs.md)
+ValueObjectShape	modules/sample/src/model/level.rs:1	case_sample::model::Level	a type checked by TryFrom exposes each private field through an accessor named after what it holds (domain-shape.rs.md, Invariants)
+ValidatedModelDerives	modules/sample/src/model/level.rs:2	case_sample::model::Level	A type checked by TryFrom does not derive Default: Default builds the value without its check (domain-shape.rs.md, Invariants)
+ValueObjectShape	modules/sample/src/model/money.rs:1	case_sample::model::Money	a type checked by TryFrom exposes each private field through an accessor named after what it holds (domain-shape.rs.md, Invariants)
+ValidatedModelDerives	modules/sample/src/model/money.rs:2	case_sample::model::Money	A type checked by TryFrom that derives Deserialize carries #[serde(try_from = "Raw")]: a derived deserializer builds the value without its check (domain-shape.rs.md, Invariants)

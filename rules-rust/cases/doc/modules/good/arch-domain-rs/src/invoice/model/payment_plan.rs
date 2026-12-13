@@ -9,6 +9,16 @@ pub(crate) struct PaymentPlan {
     installments: Vec<Money>,
 }
 
+impl PaymentPlan {
+    fn total(&self) -> &Money {
+        &self.total
+    }
+
+    fn installments(&self) -> &[Money] {
+        &self.installments
+    }
+}
+
 impl TryFrom<PaymentPlanParts> for PaymentPlan {
     type Error = PaymentPlanError;
 

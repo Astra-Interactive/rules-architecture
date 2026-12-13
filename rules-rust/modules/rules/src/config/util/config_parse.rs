@@ -59,6 +59,7 @@ const WORD_LIST_KEYS: [&str; 5] = [
 const WORKSPACE_TABLE: [&str; 3] = ["workspace", "metadata", "klibs-rules"];
 const PACKAGE_TABLE: [&str; 3] = ["package", "metadata", "klibs-rules"];
 const ROOT_BLOCK_WORDS: [&str; 2] = ["test", "fixture"];
+const ROLELESS_WORDS: [&str; 4] = ["manager", "helper", "controller", "utils"];
 const GENERIC_WORDS: [&str; 16] = [
     "alloc", "async", "common", "core", "derive", "lib", "macros", "rt", "runtime", "rust", "std",
     "sync", "sys", "util", "utils", "",
@@ -286,6 +287,11 @@ fn describe_role_kind_problem(
     }
     if FIXED_ENTRY_WORDS.contains(&word) || entry_words.iter().any(|entry| entry == word) {
         return Some("an entry-point word");
+    }
+    if ROLELESS_WORDS.contains(&word) {
+        return Some(
+            "a roleless word that renames the class (package-layout.rs.md, Units and Cargo)",
+        );
     }
     technology_words
         .iter()

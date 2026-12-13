@@ -57,7 +57,7 @@ impl Rule for InMemoryPlacement {
                         Self::wrong_implementation(context, ordinal, item, implementation)
                     });
                 if invalid {
-                    findings.push(build_shape_item_finding(index, item, "InMemoryPlacement", "An in-memory implementation lives in memory and is named InMemory<Trait> (arch-package.rs.md)"));
+                    findings.push(build_shape_item_finding(index, item, "InMemoryPlacement", "An in-memory implementation lives in memory and is named InMemory<Trait> (package-layout.rs.md, Tests)"));
                 }
             }
         }

@@ -38,8 +38,8 @@ impl ValidatedModelDerives {
         bypasses
     }
 
-    const DESERIALIZE_MESSAGE: &'static str = "A type checked by TryFrom that derives Deserialize carries #[serde(try_from = \"Raw\")]: a derived deserializer builds the value without its check (arch-domain.rs.md)";
-    const DEFAULT_MESSAGE: &'static str = "A type checked by TryFrom does not derive Default: Default builds the value without its check (arch-domain.rs.md)";
+    const DESERIALIZE_MESSAGE: &'static str = "A type checked by TryFrom that derives Deserialize carries #[serde(try_from = \"Raw\")]: a derived deserializer builds the value without its check (domain-shape.rs.md, Invariants)";
+    const DEFAULT_MESSAGE: &'static str = "A type checked by TryFrom does not derive Default: Default builds the value without its check (domain-shape.rs.md, Invariants)";
 }
 
 impl Rule for ValidatedModelDerives {

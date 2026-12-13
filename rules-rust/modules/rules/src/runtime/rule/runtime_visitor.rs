@@ -203,7 +203,7 @@ impl RuntimeVisitor<'_> {
         findings
     }
 
-    pub(crate) const BLOCK_ON_IN_TEST_MESSAGE: &'static str = "Run async tests with tokio::test instead of building or blocking a runtime (testing.rs.md)";
+    pub(crate) const BLOCK_ON_IN_TEST_MESSAGE: &'static str = "Run async tests with tokio::test instead of building or blocking a runtime (testing-rust skill)";
 
     pub(crate) const BLOCK_ON_OUTSIDE_BOUNDARY_MESSAGE: &'static str = "Build and block a runtime only in entry-point root main; technology boundaries may block_on (di-manual.rs.md)";
 }

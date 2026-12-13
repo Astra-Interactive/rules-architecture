@@ -1,6 +1,6 @@
 use crate::check::model::{Anchor, Finding, Location, RuleContext, RuleFinding, RuleId};
 use crate::check::util::build_node_finding;
-use crate::source::model::{CrateIndex, IndexedImpl, IndexedItem, Resolution};
+use crate::source::model::{CrateIndex, IndexedImpl, IndexedItem, Resolution, SourceTree};
 use crate::workspace::model::TomlValue;
 use syn::{Item, Type, Visibility};
 
@@ -47,6 +47,17 @@ pub(crate) fn find_kind_name(context: &RuleContext, ordinal: usize, module: usiz
         .and_then(|kind| context.indexes[ordinal].modules[kind].module.path.last())
         .map(String::as_str)
         .unwrap_or("")
+}
+
+pub(crate) fn is_src_util_source(
+    context: &RuleContext,
+    ordinal: usize,
+    module: usize,
+    file: &str,
+) -> bool {
+    context.indexes[ordinal].modules[module].tree == SourceTree::Src
+        && !context.is_shape_generated_file(file)
+        && find_kind_name(context, ordinal, module) == "util"
 }
 
 pub(crate) fn list_shape_words(context: &RuleContext, crate_name: &str, key: &str) -> Vec<String> {

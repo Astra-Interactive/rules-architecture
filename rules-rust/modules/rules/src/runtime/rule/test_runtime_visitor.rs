@@ -545,7 +545,7 @@ impl TestRuntimeVisitor<'_> {
         }
         self.findings.push(build_node_finding(self.rule, &self.file.path, find_node_span(span),
             format_module_path(&index.crate_name, &index.modules[self.module].module.path),
-            "Test model rules synchronously; async time tests use the paused current-thread runtime and dev test-util (testing.rs.md)".to_owned()));
+            "Test model rules synchronously; async time tests use the paused current-thread runtime and dev test-util (testing-rust skill)".to_owned()));
     }
 
     fn tokio_test(&self, attribute: &syn::Attribute) -> bool {

@@ -27,7 +27,7 @@ internal class UnitPolicyIntegrationTest {
                 """
                     package com.example.coordinates
 
-                    internal fun createCoordinates(): Pair<Int, Int> = Pair(1, 2)
+                    internal fun buildCoordinates(): Pair<Int, Int> = Pair(1, 2)
 
                 """.trimIndent()
             )

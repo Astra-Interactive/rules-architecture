@@ -33,7 +33,7 @@ impl UnsafeVisitor<'_> {
             &self.file.path,
             find_node_span(span),
             self.file.path.clone(),
-            "Keep unsafe code behind a safe technology implementation (arch-package.rs.md)"
+            "Keep unsafe code behind a safe technology implementation (arch-package.rs.md, Visibility)"
                 .to_owned(),
         ));
     }

@@ -102,10 +102,48 @@ internal class EntryPointShapeTest {
         assertEquals(
             listOf(
                 "Move RatingFeature out of the entry point: the entry point holds the classes the platform " +
-                    "constructs and RootModule, nothing else; the code goes to the unit of its sub-context or " +
-                    "to core."
+                    "constructs, RootModule and the model and error kinds of its framework failure type, nothing " +
+                    "else; the code goes to the unit of its sub-context or to core (arch-package.md, Units 1)."
             ),
             EntryPointShape().check(sources).map(Violation::message)
+        )
+    }
+
+    @Test
+    fun GIVEN_root_model_and_error_kinds_of_the_framework_failure_type_WHEN_checked_THEN_accepts_them(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .main("x.server/Application.kt", "class Application")
+            .main("x.server.di/RootModule.kt", "class RootModule")
+            .main("x.server.model/ServerFailure.kt", "sealed class ServerFailure")
+            .main("x.server.error/ServerFailureHandler.kt", "class ServerFailureHandler")
+            .load(UnitKind.ENTRY_POINT, rootPackage = "x.server")
+
+        assertEquals(emptyList(), EntryPointShape().check(sources))
+    }
+
+    @Test
+    fun GIVEN_model_and_error_kinds_inside_a_concept_or_below_the_kind_WHEN_checked_THEN_reports_them(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .main("x.server.rating.model/RatingModel.kt", "class RatingModel")
+            .main("x.server.rating.error/RatingErrorHandler.kt", "class RatingErrorHandler")
+            .main("x.server.model.nested/Nested.kt", "class Nested")
+            .main("x.server.util/ServerExt.kt", "fun format() = Unit")
+            .load(UnitKind.ENTRY_POINT, rootPackage = "x.server")
+
+        assertEquals(
+            listOf(
+                "Nested",
+                "RatingErrorHandler",
+                "RatingModel",
+                "ServerExt"
+            ),
+            EntryPointShape().check(sources).map(Violation::subject).sorted()
         )
     }
 }

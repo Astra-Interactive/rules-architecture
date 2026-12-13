@@ -23,11 +23,14 @@ impl ForbiddenPackageName {
         }
         if declaration.is_inline && Self::FORBIDDEN.contains(&name) {
             return Some(format!(
-                "`{name}` is never a package name (arch-package.md, Concepts and kinds 10)"
+                "`{name}` is never a package name (package-layout.md, Concepts and kinds 10)"
             ));
         }
         if name == "prelude" {
-            return Some("`prelude` is never a module name (arch-package.rs.md)".to_owned());
+            return Some(
+                "`prelude` is never a module name (package-layout.rs.md, Modules and directories)"
+                    .to_owned(),
+            );
         }
         if Self::STANDARD_CRATES.contains(&name) {
             return Some(format!(
@@ -53,11 +56,17 @@ impl ForbiddenPackageName {
         let role = context
             .find_role_config(&module.id.crate_name)
             .and_then(|config| config.role);
+        let below_technology = module.id.path.split_last().is_some_and(|(_, parents)| {
+            parents
+                .iter()
+                .any(|name| context.is_technology_kind(&module.id.crate_name, name))
+        });
         let technology_only = module
             .id
             .path
             .last()
             .is_some_and(|name| ["table", "entity", "database"].contains(&name.as_str()))
+            && !below_technology
             && !matches!(
                 role,
                 Some(
@@ -66,7 +75,7 @@ impl ForbiddenPackageName {
                         | crate::config::model::Role::CorePlatform
                 )
             );
-        let reason = Self::find_reason(module, declaration).or_else(|| technology_only.then(|| "table, entity and database belong only to a technology, platform or core-platform crate (arch-package.md)".to_owned()))?;
+        let reason = Self::find_reason(module, declaration).or_else(|| technology_only.then(|| "table, entity and database belong only to a technology, platform or core-platform crate, or below a technology package (package-layout.md, Concepts and kinds 10)".to_owned()))?;
         Some(RuleFinding {
             finding: Finding {
                 rule_id: RuleId(Self::RULE.to_owned()),

@@ -58,6 +58,22 @@ fn given_plural_roleless_words_when_checked_then_reports_each_but_not_similar_wo
 }
 
 #[test]
+fn given_controller_suffix_when_checked_then_reports_it_like_manager_and_helper() {
+    assert_code_findings(
+        &KindNameInPackage,
+        "KindNameInPackage",
+        "mod usecase { struct PaymentController; }\nmod api { trait PaymentManager {} }\nmod util { struct PaymentHelper; }",
+        &[1, 2, 3],
+    );
+    assert_code_findings(
+        &KindNameInPackage,
+        "KindNameInPackage",
+        "mod usecase { struct ControllerClient; struct PaymentControllers; struct Recontroller; }",
+        &[],
+    );
+}
+
+#[test]
 fn given_type_aliases_with_forbidden_names_when_checked_then_reports_them_like_declared_types() {
     let mut context = read_code_context(
         "mod model {\npub struct Jail { pub name: String }\npub type JailModel = Jail;\npub type JailEntity = Jail;\npub type InvoiceIndex = std::collections::HashMap<u32, Jail>;\n}\nmod file {\npub type RowHelper = u32;\npub type RowUtil = u32;\npub type RowUtils = u32;\npub type RowManager = u32;\npub type JailEntity = u32;\n}\npub type UserService = u32;\nmod service { pub type BillingService = u32; }\ntrait Source { type Item; }\nstruct Reader; impl Source for Reader { type RowHelper = u8; }\nmod sqlx {\n    pub mod model {\n        pub type JailEntity = u32;\n    }\n}",

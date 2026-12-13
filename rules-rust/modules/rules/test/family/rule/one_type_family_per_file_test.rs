@@ -361,6 +361,36 @@ fn given_secondary_behaviour_unrelated_traits_and_functions_when_checked_then_re
 }
 
 #[test]
+fn given_free_function_beside_a_type_when_checked_then_message_names_the_step_and_general_operation_homes()
+ {
+    let mut context = read_case_context("OneTypeFamilyPerFile", "pass-syntax");
+    let file = context.crates[0]
+        .files
+        .iter_mut()
+        .find(|file| !file.module.path.is_empty())
+        .expect("source file");
+    file.syntax = syn::parse_file("struct Subject { id: u32 }\nfn run() {}").expect("valid source");
+    let messages: Vec<_> = OneTypeFamilyPerFile
+        .check(&context)
+        .iter()
+        .map(|finding| {
+            format!(
+                "{} {}",
+                finding.finding.location.line.expect("finding line"),
+                finding.finding.message
+            )
+        })
+        .collect();
+    assert_eq!(
+        vec![
+            "2 A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)"
+                .to_owned()
+        ],
+        messages
+    );
+}
+
+#[test]
 fn given_wrong_primary_filename_when_checked_then_reports_module_anchor() {
     let mut context = read_case_context("OneTypeFamilyPerFile", "pass-syntax");
     let file = context.crates[0]

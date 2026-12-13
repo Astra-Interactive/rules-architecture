@@ -1,7 +1,7 @@
 # The examples the gate compiles and checks: one [[example]] per half; a carrier is expected at `line` of `path`.
 
 [[example]]
-claim = "arch-package.rs:Modules:5"
+claim = "package-layout.rs:Modules:5"
 half = "good"
 expected = []
 review = []
@@ -10,7 +10,7 @@ path = "modules/good/arch-package-rs-tree/src/lib.rs"
 fixture-lines = "1-42"
 
 [[example]]
-claim = "arch-package.rs:Modules:27"
+claim = "package-layout.rs:Modules:27"
 half = "good"
 expected = []
 review = []
@@ -19,7 +19,7 @@ path = "modules/good/arch-package-rs-clipboard/src/lib.rs"
 fixture-lines = "2-11"
 
 [[example]]
-claim = "arch-package.rs:Visibility:20"
+claim = "package-layout.rs:Visibility:20"
 half = "good"
 expected = []
 review = []
@@ -31,7 +31,7 @@ path = "modules/good/arch-package-rs-tree/src/invoice/file/file_invoice_reposito
 fixture-lines = "6-8"
 
 [[example]]
-claim = "arch-package.rs:Tests:19"
+claim = "package-layout.rs:Tests:19"
 half = "good"
 expected = []
 review = []
@@ -40,7 +40,7 @@ path = "modules/good/arch-package-rs-fixture/api/src/lib.rs"
 fixture-lines = "19-28"
 
 [[example]]
-claim = "arch-package.rs:block:4"
+claim = "package-layout.rs:block:4"
 half = "good"
 expected = []
 review = []
@@ -88,7 +88,7 @@ path = "modules/good/arch-domain-rs/src/invoice/model/payment_plan.rs"
 fixture-lines = "1-1"
 [[example.fragment]]
 path = "modules/good/arch-domain-rs/src/invoice/model/payment_plan.rs"
-fixture-lines = "5-25"
+fixture-lines = "5-35"
 [[example.fragment]]
 path = "modules/good/arch-domain-rs/src/invoice/model/payment_plan_parts.rs"
 fixture-lines = "4-8"
@@ -658,7 +658,7 @@ fixture-lines = "11-62"
 [[example]]
 claim = "no-print.rs:Rule:8"
 half = "bad"
-expected = [{ path = "modules/bad/no-print-rs/src/example_44.rs", line = 23, carrier = "clippy::print_stderr" }, { path = "modules/bad/no-print-rs/src/example_44.rs", line = 24, carrier = "clippy::dbg_macro" }]
+expected = [{ path = "modules/bad/no-print-rs/src/example_44.rs", line = 22, carrier = "FunctionSingleIfGuard" }, { path = "modules/bad/no-print-rs/src/example_44.rs", line = 23, carrier = "clippy::print_stderr" }, { path = "modules/bad/no-print-rs/src/example_44.rs", line = 24, carrier = "clippy::dbg_macro" }]
 review = []
 [[example.fragment]]
 path = "modules/bad/no-print-rs/src/example_44.rs"
@@ -710,7 +710,7 @@ path = "modules/good/no-tuples-rs/src/shape/util/label_split.rs"
 fixture-lines = "2-2"
 
 [[example]]
-claim = "notes.rs:block:47"
+claim = "exceptions.rs:block:47"
 half = "good"
 expected = []
 review = [{ why = "A suppression fixture: UnitReadme is accepted; allowed-dependencies produces an UnfulfilledExpectation because this declared dependency is already permitted (cases/suppression/notes-manifest)." }]
@@ -719,16 +719,16 @@ path = "../suppression/notes-manifest/modules/billing/sqlx/Cargo.toml"
 fixture-lines = "5-10"
 
 [[example]]
-claim = "rustdoc.rs:App:8"
+claim = "comments:App:8"
 half = "bad"
 expected = [{ path = "modules/bad/rustdoc-app-rs/src/auth_module.rs", line = 1, carrier = "ReExportShape" }]
-review = [{ why = "Distinguishing a purpose explanation from an external reason needs semantic review (rustdoc.rs.md:12)." }]
+review = [{ why = "Distinguishing a purpose explanation from an external reason needs semantic review (comments.md:7)." }]
 [[example.fragment]]
 path = "modules/bad/rustdoc-app-rs/src/auth_module.rs"
 fixture-lines = "1-5"
 
 [[example]]
-claim = "rustdoc.rs:App:8"
+claim = "comments:App:8"
 half = "good"
 expected = []
 review = []
@@ -737,7 +737,7 @@ path = "modules/good/rustdoc-rs/src/dictionary/api/dictionary_repository.rs"
 fixture-lines = "5-8"
 
 [[example]]
-claim = "rustdoc.rs:Forbid:8"
+claim = "docs-rust:Forbid:8"
 half = "bad"
 expected = [{ path = "modules/bad/rustdoc-rs/src/example_48.rs", line = 12, carrier = "RustdocFiller" }]
 review = [{ why = "Line 4 paraphrases user_id as identifier of the user; semantic restatement beyond lexical matching remains review (phase4-declaration-docs.md)." }]
@@ -746,7 +746,7 @@ path = "modules/bad/rustdoc-rs/src/example_48.rs"
 fixture-lines = "12-18"
 
 [[example]]
-claim = "rustdoc.rs:block:50"
+claim = "docs-rust:block:50"
 half = "good"
 expected = []
 review = []
@@ -755,7 +755,7 @@ path = "modules/good/rustdoc-rs/src/user/memory/in_memory_user_directory.rs"
 fixture-lines = "13-16"
 
 [[example]]
-claim = "rustdoc.rs:Forbid:9"
+claim = "docs-rust:Forbid:9"
 half = "bad"
 expected = []
 review = [{ why = "Semantic restatement of the function's calculation has no fixed filler phrase or lexical parameter description; prose meaning remains review." }]
@@ -764,7 +764,7 @@ path = "modules/bad/rustdoc-rs/src/example_50.rs"
 fixture-lines = "4-5"
 
 [[example]]
-claim = "rustdoc.rs:Forbid:9"
+claim = "docs-rust:Forbid:9"
 half = "good"
 expected = []
 review = []
@@ -773,7 +773,7 @@ path = "modules/good/rustdoc-rs/src/pricing/util/money_ext.rs"
 fixture-lines = "5-13"
 
 [[example]]
-claim = "rustdoc.rs:Forbid:10"
+claim = "docs-rust:Forbid:10"
 half = "good"
 expected = []
 review = []
@@ -782,7 +782,7 @@ path = "modules/good/rustdoc-rs/src/order/memory/order_book.rs"
 fixture-lines = "20-23"
 
 [[example]]
-claim = "rustdoc.rs:Forbid:11"
+claim = "docs-rust:Forbid:11"
 half = "good"
 expected = []
 review = []
@@ -827,7 +827,7 @@ path = "modules/good/struct-default-values-rs/src/prediction/model/prediction_co
 fixture-lines = "5-21"
 
 [[example]]
-claim = "testing.rs:Rule:18"
+claim = "testing-rust:Rule:18"
 half = "good"
 expected = []
 review = []
@@ -836,7 +836,7 @@ path = "modules/good/testing-rs-1/test/order/usecase/create_order_use_case_test.
 fixture-lines = "1-23"
 
 [[example]]
-claim = "testing.rs:Rule:19"
+claim = "testing-rust:Rule:19"
 half = "good"
 expected = []
 review = []
@@ -845,16 +845,16 @@ path = "modules/good/testing-rs-1/test/order/usecase/create_order_use_case_test.
 fixture-lines = "25-26"
 
 [[example]]
-claim = "testing.rs:Rule:19"
+claim = "testing-rust:Rule:19"
 half = "bad"
 expected = []
-review = [{ why = "review (testing.rs Rule:5)" }]
+review = [{ why = "review (testing-rust Rule:5)" }]
 [[example.fragment]]
 path = "modules/bad/testing-rs/test/example_59_test.rs"
 fixture-lines = "1-2"
 
 [[example]]
-claim = "testing.rs:Rule:20"
+claim = "testing-rust:Rule:20"
 half = "good"
 expected = []
 review = []
@@ -866,7 +866,7 @@ path = "modules/good/testing-rs-1/test/user/fake/fake_user_repository.rs"
 fixture-lines = "8-37"
 
 [[example]]
-claim = "testing.rs:Where:6"
+claim = "testing-rust:Where:6"
 half = "good"
 expected = []
 review = []
@@ -875,7 +875,7 @@ path = "modules/good/testing-rs-2/src/lib.rs"
 fixture-lines = "12-24"
 
 [[example]]
-claim = "testing-no-useless.rs:Rule:2"
+claim = "testing-rust:Rule:2"
 half = "bad"
 expected = []
 review = [{ why = "review" }]

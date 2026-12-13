@@ -10,7 +10,13 @@ import java.io.File
 private val NON_CODE = Regex(
     """\"\"\"[\s\S]*?\"\"\"|//[^\n]*|/\*[\s\S]*?\*/|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'"""
 )
-private val QUALIFIED_REFERENCE = Regex("""\b(?:[a-z_]\w*\.)+[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*""")
+private const val FACTORY_NAME = "Factory"
+private val QUALIFIED_REFERENCE =Regex("""\b(?:[a-z_]\w*\.)+[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*""")
+
+/**
+ * The code of this text: comments, string and character literals removed.
+ */
+internal fun String.withoutNonCode(): String = replace(NON_CODE, "")
 
 internal val KoFileDeclaration.qualifiedReferences: Set<String>
     get() {
@@ -45,6 +51,32 @@ internal fun KoFileDeclaration.sourceReferences(): Set<String> {
         wildcardPackages.any(reference::startsWith)
     }
     return imports.map(KoImportDeclaration::importedName).plus(qualified).toSet()
+}
+
+/**
+ * Whether every use of [reference] in this file is a parameter type of a function of a `fun interface Factory`
+ * nested in a contract of the file, which returns that enclosing contract: the runtime construction exception of
+ * `unit-dependencies.md`, Inside a unit. A wildcard import names no type, so it never qualifies.
+ */
+internal fun KoFileDeclaration.isFactoryParameterOnly(reference: String): Boolean {
+    if (reference.endsWith(".*")) return false
+    val imported = imports.firstOrNull { declaration -> declaration.name == reference }
+    val visibleName = imported?.alias?.name ?: reference.substringAfterLast('.')
+    val usage = Regex("""\b${Regex.escape(visibleName)}\b""")
+    val parameterTypes = interfaces(includeNested = false).flatMap { contract ->
+        contract.interfaces(includeNested = false)
+            .filter { nested -> nested.name == FACTORY_NAME && nested.hasFunModifier }
+            .flatMap { factory -> factory.functions(includeNested = false) }
+            .filter { function -> function.returnType?.text?.trim()?.removeSuffix("?") == contract.name }
+            .flatMap { function -> function.parameters.map { parameter -> parameter.type.text } }
+    }
+    val factoryUses = parameterTypes.sumOf { type -> usage.findAll(type).count() }
+    val declarationsText = declarations(includeNested = false, includeLocal = false)
+        .filterNot { declaration -> declaration is KoImportDeclaration }
+        .filterIsInstance<KoTextProvider>()
+        .joinToString(separator = "\n", transform = KoTextProvider::text)
+    val totalUses = usage.findAll(declarationsText.replace(NON_CODE, "")).count()
+    return factoryUses > 0 && factoryUses == totalUses
 }
 
 internal fun KoFileDeclaration.topLevelClasses(): List<KoClassDeclaration> {

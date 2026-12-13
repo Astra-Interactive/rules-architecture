@@ -137,9 +137,9 @@ fn given_serde_structs_with_identifier_shapes_when_checked_then_only_the_single_
     );
 }
 
-const IDENTIFIER_MESSAGE: &str = "Use a single-field tuple identifier instead of bare strings, UUIDs or numbers (arch-domain.rs.md)";
+const IDENTIFIER_MESSAGE: &str = "Use a single-field tuple identifier instead of bare strings, UUIDs or numbers (domain-shape.rs.md, Typed identifiers)";
 
-const SINGLE_PROPERTY_MESSAGE: &str = "A model struct with one named field is a single-property value object: write it as a tuple struct (arch-domain.rs.md)";
+const SINGLE_PROPERTY_MESSAGE: &str = "A model struct with one named field is a single-property value object: write it as a tuple struct (domain-shape.rs.md, Typed identifiers)";
 
 fn list_messages(source: &str) -> Vec<String> {
     let context = crate::test::declaration::util::read_code_context(source);

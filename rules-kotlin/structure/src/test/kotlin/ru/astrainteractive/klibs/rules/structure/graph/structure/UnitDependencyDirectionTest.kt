@@ -659,4 +659,161 @@ internal class UnitDependencyDirectionTest {
             )
         )
     }
+
+    private fun forbiddenInTests(
+        path: String,
+        tests: Set<String>,
+        production: Set<String> = emptySet(),
+        isEntryPoint: Boolean = false,
+        isLibrary: Boolean = false
+    ): List<String> {
+        val unit = BuildUnit(
+            path = path,
+            directory = File("/project"),
+            isEntryPoint = isEntryPoint,
+            isRoot = false,
+            projectDependencies = production,
+            isLibrary = isLibrary,
+            testProjectDependencies = tests
+        )
+        return UnitDependencyDirection.findForbiddenInTests(unit)
+    }
+
+    @Test
+    fun GIVEN_impl_test_depending_on_another_features_impl_WHEN_checked_THEN_rejects_it() {
+        assertEquals(
+            listOf(":features:towns:impl"),
+            forbiddenInTests(
+                ":features:rating:impl",
+                setOf(":features:towns:impl", ":features:towns:api")
+            )
+        )
+    }
+
+    @Test
+    fun GIVEN_impl_test_depending_on_api_core_and_shared_fake_WHEN_checked_THEN_accepts_them() {
+        assertEquals(
+            emptyList(),
+            forbiddenInTests(
+                ":features:rating:impl",
+                setOf(
+                    ":features:rating:api",
+                    ":features:towns:api",
+                    ":core:api",
+                    ":features:rating:fake",
+                    ":features:towns:fake"
+                )
+            )
+        )
+    }
+
+    @Test
+    fun GIVEN_production_dependency_on_a_fake_WHEN_checked_THEN_still_rejects_it_while_the_test_edge_is_accepted() {
+        val impl = BuildUnit(
+            path = ":features:rating:impl",
+            directory = File("/project"),
+            isEntryPoint = false,
+            isRoot = false,
+            projectDependencies = setOf(":features:rating:fake"),
+            testProjectDependencies = setOf(":features:towns:fake")
+        )
+
+        assertEquals(listOf(":features:rating:fake"), UnitDependencyDirection.findForbidden(impl))
+        assertEquals(emptyList(), UnitDependencyDirection.findForbiddenInTests(impl))
+    }
+
+    @Test
+    fun GIVEN_edge_declared_in_production_and_tests_WHEN_checked_THEN_the_test_check_leaves_it_to_production() {
+        assertEquals(
+            emptyList(),
+            forbiddenInTests(
+                ":features:rating:api",
+                tests = setOf(":features:towns:impl"),
+                production = setOf(":features:towns:impl")
+            )
+        )
+    }
+
+    @Test
+    fun GIVEN_api_test_depending_on_impl_or_platform_unit_WHEN_checked_THEN_rejects_both_but_accepts_a_fake() {
+        assertEquals(
+            listOf(":features:towns:gui:bukkit", ":features:towns:impl"),
+            forbiddenInTests(
+                ":features:rating:api",
+                setOf(
+                    ":features:towns:impl",
+                    ":features:towns:gui:bukkit",
+                    ":features:towns:fake",
+                    ":features:towns:api"
+                )
+            )
+        )
+    }
+
+    @Test
+    fun GIVEN_fake_unit_test_WHEN_checked_THEN_accepts_its_own_api_and_fakes_but_not_other_units() {
+        assertEquals(
+            listOf(":features:towns:api", ":features:towns:impl"),
+            forbiddenInTests(
+                ":features:rating:fake",
+                setOf(
+                    ":features:rating:api",
+                    ":features:towns:fake",
+                    ":features:towns:api",
+                    ":features:towns:impl"
+                )
+            )
+        )
+    }
+
+    @Test
+    fun GIVEN_entry_point_and_library_tests_WHEN_checked_THEN_accept_fakes_but_not_entry_points() {
+        assertEquals(
+            listOf(":instances:other"),
+            forbiddenInTests(
+                ":instances:jvm",
+                setOf(":features:rating:fake", ":features:rating:impl", ":instances:other"),
+                isEntryPoint = true
+            )
+        )
+        assertEquals(
+            emptyList(),
+            forbiddenInTests(
+                ":published",
+                setOf(":features:rating:fake", ":features:rating:impl"),
+                isLibrary = true
+            )
+        )
+    }
+
+    @Test
+    fun GIVEN_unit_without_test_edges_WHEN_checked_THEN_reports_nothing() {
+        assertEquals(emptyList(), forbiddenInTests(":features:rating:impl", emptySet()))
+    }
+
+    @Test
+    fun GIVEN_explicit_kinds_WHEN_test_edges_checked_THEN_uses_the_declared_dependency_kinds() {
+        val context = UnitContext(
+            UnitKind.IMPL,
+            ProductKind.APP,
+            false,
+            emptySet(),
+            emptyList()
+        )
+        val unit = BuildUnit(
+            path = ":features:rating:impl",
+            directory = File("/project"),
+            isEntryPoint = false,
+            isRoot = false,
+            projectDependencies = emptySet(),
+            context = context,
+            dependencyContexts = mapOf(
+                ":shared:harness" to context.copy(kind = UnitKind.FAKE),
+                ":shared:storage" to context.copy(kind = UnitKind.TECHNOLOGY)
+            ),
+            testProjectDependencies = setOf(":shared:harness", ":shared:storage")
+        )
+
+        assertEquals(listOf(":shared:storage"), UnitDependencyDirection.findForbiddenInTests(unit))
+    }
 }

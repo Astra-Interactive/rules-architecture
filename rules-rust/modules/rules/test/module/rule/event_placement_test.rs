@@ -7,6 +7,8 @@ use crate::test::declaration::util::assert_code_fixture;
 use crate::test::declaration::util::read_code_context;
 use crate::test::module::util::add_workspace_provider;
 use crate::test::module::util::assert_placement_findings;
+use crate::test::module::util::read_import_context;
+use crate::workspace::model::DependencyKind;
 
 #[test]
 fn given_external_event_impl_when_checked_then_exempts_only_platform_event_types() {
@@ -31,6 +33,72 @@ fn given_external_event_impl_when_checked_then_exempts_only_platform_event_types
         "EventPlacement",
         &context,
         &[("src/lib.rs", 1, "Node")],
+    );
+}
+
+const UNSPLIT_EVENT_SOURCE: &str = "mod event {\n    use host_api::HostEvent;\n    struct PlayerJoinEvent(u32);\n    impl HostEvent for PlayerJoinEvent {}\n    struct PlayerQuitEvent(u32);\n}";
+
+#[test]
+fn given_unsplit_unit_that_depends_on_a_platform_crate_when_checked_then_its_host_event_stays_in_event()
+ {
+    let context = read_import_context(
+        UNSPLIT_EVENT_SOURCE,
+        Role::Context,
+        &["host"],
+        &[],
+        "platform-plugin",
+    );
+    assert_placement_findings(
+        &EventPlacement,
+        "EventPlacement",
+        &context,
+        &[("src/lib.rs", 5, "Node")],
+    );
+}
+
+#[test]
+fn given_unit_that_holds_no_platform_when_checked_then_the_host_event_reports() {
+    let context = read_import_context(
+        UNSPLIT_EVENT_SOURCE,
+        Role::Context,
+        &[],
+        &[],
+        "platform-plugin",
+    );
+    assert_placement_findings(
+        &EventPlacement,
+        "EventPlacement",
+        &context,
+        &[("src/lib.rs", 3, "Node"), ("src/lib.rs", 5, "Node")],
+    );
+    let context = read_import_context(
+        UNSPLIT_EVENT_SOURCE,
+        Role::Api,
+        &["host"],
+        &[],
+        "platform-plugin",
+    );
+    assert_placement_findings(
+        &EventPlacement,
+        "EventPlacement",
+        &context,
+        &[("src/lib.rs", 3, "Node"), ("src/lib.rs", 5, "Node")],
+    );
+    let mut context = read_import_context(
+        UNSPLIT_EVENT_SOURCE,
+        Role::Context,
+        &["host"],
+        &[],
+        "platform-plugin",
+    );
+    for dependency in &mut context.workspace.members[0].dependencies {
+        dependency.kind = DependencyKind::Development;
+    }
+    assert_placement_findings(
+        &EventPlacement,
+        "EventPlacement",
+        &context,
+        &[("src/lib.rs", 3, "Node"), ("src/lib.rs", 5, "Node")],
     );
 }
 

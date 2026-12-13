@@ -76,7 +76,7 @@ impl Rule for RustdocFiller {
                     .join(" ");
                 if Self::is_filler(&cleaned) || count_sentences(&summary) > 4 {
                     let start = comments[first].start;
-                    findings.push(build_node_finding("RustdocFiller", &file.path, NodeSpan { start, end: start }, file.path.clone(), "Document information absent from the signature without filler, in at most four summary sentences (rustdoc.rs.md)".to_owned()));
+                    findings.push(build_node_finding("RustdocFiller", &file.path, NodeSpan { start, end: start }, file.path.clone(), "Document information absent from the signature without filler, in at most four summary sentences (docs-rust skill)".to_owned()));
                 }
                 first = end;
             }

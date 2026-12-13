@@ -28,7 +28,8 @@ internal class OneTypeFamilyPerFileTest {
         assertEquals(
             listOf(
                 "'format' sits beside the type 'Pricing': a file that declares a class holds no top-level " +
-                    "function; make it a private member or an extension in util/<Subject>Ext.kt.",
+                    "function; a step of the class → its private member; a general operation → " +
+                    "util/<Subject>Ext.kt of the level.",
                 "'PricingCard' is a composable beside the type 'Pricing': a composable file declares no class; " +
                     "move 'Pricing' to its own file.",
             ),
@@ -122,6 +123,60 @@ internal class OneTypeFamilyPerFileTest {
                     "declares no class; move 'GlassButtonState' to its own file.",
             ),
             messages
+        )
+    }
+
+    @Test
+    fun GIVEN_private_object_of_constants_beside_composables_WHEN_linted_THEN_reports_nothing() {
+        val code = """
+            private object OrderSummaryDefaults {
+                const val MAX_VISIBLE_ITEMS = 3
+            }
+
+            @Composable
+            fun OrderSummaryComposable() = Unit
+        """.trimIndent()
+
+        val file = compileContentForTest(code, filename = "OrderSummaryComposable.kt")
+
+        assertEquals(0, rule.lint(file).size)
+    }
+
+    @Test
+    fun GIVEN_private_object_of_constants_beside_a_class_without_composables_WHEN_linted_THEN_reports_it() {
+        val code = """
+            class Reloader
+
+            private object ReloaderDefaults {
+                const val INTERVAL = 3
+            }
+        """.trimIndent()
+
+        assertEquals(
+            listOf("Move 'ReloaderDefaults' to its own file: a file holds one type family."),
+            rule.lint(code).map(Finding::message)
+        )
+    }
+
+    @Test
+    fun GIVEN_private_object_with_a_function_beside_a_composable_WHEN_linted_THEN_reports_it() {
+        val code = """
+            private object OrderSummaryDefaults {
+                fun computeAlpha(progress: Float): Float = progress
+            }
+
+            @Composable
+            fun OrderSummaryComposable() = Unit
+        """.trimIndent()
+
+        val file = compileContentForTest(code, filename = "OrderSummaryComposable.kt")
+
+        assertEquals(
+            listOf(
+                "'OrderSummaryComposable' is a composable beside the type 'OrderSummaryDefaults': a composable " +
+                    "file declares no class; move 'OrderSummaryDefaults' to its own file."
+            ),
+            rule.lint(file).map(Finding::message)
         )
     }
 

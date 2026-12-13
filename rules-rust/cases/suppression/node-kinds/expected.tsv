@@ -11,7 +11,7 @@ UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:12	AnonymousTuple	no `
 ImportOrdering	modules/sample/src/sample/kinds.rs:14	case_sample::sample::kinds	Keep use declarations first and file imports in one contiguous block (imports.rs.md; code-ordering.rs.md)
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:14	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:16	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
-UnsafePlacement	modules/sample/src/sample/kinds.rs:16	modules/sample/src/sample/kinds.rs	Keep unsafe code behind a safe technology implementation (arch-package.rs.md)
+UnsafePlacement	modules/sample/src/sample/kinds.rs:16	modules/sample/src/sample/kinds.rs	Keep unsafe code behind a safe technology implementation (arch-package.rs.md, Visibility)
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:18	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:20	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:22	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
@@ -30,7 +30,7 @@ UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:45	AnonymousTuple	no `
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:46	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:49	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:53	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
-OneTypeFamilyPerFile	modules/sample/src/sample/kinds.rs:60	case_sample::sample::kinds::statements	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/sample/src/sample/kinds.rs:60	case_sample::sample::kinds::statements	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 ReExportShape	modules/sample/src/sample/kinds.rs:60	statements	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:61	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:63	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
@@ -43,11 +43,11 @@ UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:77	AnonymousTuple	no `
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:81	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:83	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:85	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
-UnsafePlacement	modules/sample/src/sample/kinds.rs:85	modules/sample/src/sample/kinds.rs	Keep unsafe code behind a safe technology implementation (arch-package.rs.md)
+UnsafePlacement	modules/sample/src/sample/kinds.rs:85	modules/sample/src/sample/kinds.rs	Keep unsafe code behind a safe technology implementation (arch-package.rs.md, Visibility)
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:87	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:89	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:91	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:93	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception
-OneTypeFamilyPerFile	modules/sample/src/sample/kinds.rs:96	case_sample::sample::kinds::tail	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/sample/src/sample/kinds.rs:96	case_sample::sample::kinds::tail	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 ReExportShape	modules/sample/src/sample/kinds.rs:96	tail	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 UnfulfilledExpectation	modules/sample/src/sample/kinds.rs:97	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception

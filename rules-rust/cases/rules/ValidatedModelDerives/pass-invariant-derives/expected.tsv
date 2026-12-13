@@ -1,2 +1,3 @@
 StructDefaultValue	modules/sample/src/model/level.rs:1	case_sample::model::level	Pass struct and enum values explicitly instead of providing Default (struct-default-values.rs.md)
 VisibilityTier	modules/sample/src/model/level.rs:2	Level	A crate-visible field used only in the file of its type is private
+ValueObjectShape	modules/sample/src/model/money.rs:1	case_sample::model::Money	a type checked by TryFrom exposes each private field through an accessor named after what it holds (domain-shape.rs.md, Invariants)

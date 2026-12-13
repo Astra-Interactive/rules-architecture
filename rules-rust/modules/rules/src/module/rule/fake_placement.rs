@@ -72,7 +72,7 @@ impl FakePlacement {
                 )
                 && item.cfg.and(&other.cfg).is_satisfiable()
         });
-        (!in_fake || !correct_visibility || wrong_concept || duplicate).then(|| build_shape_item_finding(index, item, "FakePlacement", "A fake lives once in its trait's concept/fake tree, pub(crate) in test or pub in fixture (arch-package.rs.md)"))
+        (!in_fake || !correct_visibility || wrong_concept || duplicate).then(|| build_shape_item_finding(index, item, "FakePlacement", "A fake lives once in its trait's concept/fake tree, pub(crate) in test or pub in fixture (package-layout.rs.md, Tests)"))
     }
 
     fn check_fake_file(
@@ -101,7 +101,7 @@ impl FakePlacement {
             ordinal,
             module.id,
             "FakePlacement",
-            "A file of the fake kind declares a Fake type: a double under another name is renamed, or, when it only stores values, is an InMemory type in memory (arch-package.rs.md, Tests)",
+            "A file of the fake kind declares a Fake type: a double under another name is renamed, or, when it only stores values, is an InMemory type in memory (package-layout.rs.md, Tests)",
         )
     }
 
@@ -126,7 +126,7 @@ impl FakePlacement {
             feature.is_some_and(|value| value.as_array().is_some_and(<[TomlValue]>::is_empty));
         let mismatch = (fixture && !valid_feature) || (!fixture && feature.is_some());
         mismatch.then(|| RuleFinding {
-            finding: Finding { rule_id: RuleId("FakePlacement".to_owned()), location: Location { path: member.manifest.path.clone(), line: feature.map(|feature| feature.line) }, subject: format!("{crate_name} features.fake"), message: "The fixture block and an empty fake = [] feature must be declared together (arch-package.rs.md)".to_owned() },
+            finding: Finding { rule_id: RuleId("FakePlacement".to_owned()), location: Location { path: member.manifest.path.clone(), line: feature.map(|feature| feature.line) }, subject: format!("{crate_name} features.fake"), message: "The fixture block and an empty fake = [] feature must be declared together (package-layout.rs.md, Tests)".to_owned() },
             anchor: Anchor::Crate(member.name.clone()),
         })
     }
@@ -162,7 +162,7 @@ impl FakePlacement {
                             &usage.file,
                             usage.anchor,
                             format!("{}::{}", format_module_path(&target.crate_name, block), item.name),
-                            "A path into the fixture tree of another crate is reached from tests only: a test, a fixture tree or tests/it names it, production code never does (arch-package.rs.md, Tests)".to_owned(),
+                            "A path into the fixture tree of another crate is reached from tests only: a test, a fixture tree or tests/it names it, production code never does (package-layout.rs.md, Tests)".to_owned(),
                         )
                     },
                 )
@@ -211,7 +211,7 @@ impl FakePlacement {
                     line: Some(default.line),
                 },
                 subject: format!("{crate_name} features.default"),
-                message: "A default feature must not enable fake: a release build compiles no fixture tree (arch-package.rs.md)".to_owned(),
+                message: "A default feature must not enable fake: a release build compiles no fixture tree (package-layout.rs.md, Tests)".to_owned(),
             },
             anchor: Anchor::Crate(member.name.clone()),
         })
@@ -228,7 +228,7 @@ impl Rule for FakePlacement {
                 rule_id: RuleId("FakePlacement".to_owned()),
                 location: Location { path: member.manifest.path.clone(), line: None },
                 subject: member.name.clone(),
-                message: "shared fakes belong to the owning crate's fixture tree behind its fake feature, never a separate crate (arch-package.rs.md, Tests)".to_owned(),
+                message: "shared fakes belong to the owning crate's fixture tree behind its fake feature, never a separate crate (package-layout.rs.md, Tests)".to_owned(),
             },
             anchor: Anchor::Crate(member.name.clone()),
         }).collect();
@@ -248,7 +248,7 @@ impl Rule for FakePlacement {
                     .iter()
                     .filter_map(|module| Self::check_fake_file(context, ordinal, module)),
             );
-            findings.extend(index.modules.iter().filter(|module| module.tree == SourceTree::Src && !module.is_file_module && module.module.path.last().is_some_and(|name| name == "fake")).filter_map(|module| build_shape_module_finding(context, ordinal, module.id, "FakePlacement", "The fake kind exists only in test or fixture trees (arch-package.rs.md)")));
+            findings.extend(index.modules.iter().filter(|module| module.tree == SourceTree::Src && !module.is_file_module && module.module.path.last().is_some_and(|name| name == "fake")).filter_map(|module| build_shape_module_finding(context, ordinal, module.id, "FakePlacement", "The fake kind exists only in test or fixture trees (package-layout.rs.md, Tests)")));
         }
         findings.extend(Self::check_production_paths(context));
         findings.extend(

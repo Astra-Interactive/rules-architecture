@@ -466,6 +466,41 @@ fn given_manifest_exception_naming_a_retired_rule_without_successor_when_checked
 }
 
 #[test]
+fn given_util_function_in_a_workspace_when_checked_with_ownership_then_the_report_text_carries_the_util_rows()
+ {
+    let directory = build_rust_files_workspace(&[
+        WorkspaceFile {
+            path: "Cargo.toml",
+            text: SAMPLE_WORKSPACE_MANIFEST,
+        },
+        WorkspaceFile {
+            path: "modules/sample/Cargo.toml",
+            text: "[package]\nname = \"sample\"\nedition = \"2024\"\n",
+        },
+        WorkspaceFile {
+            path: "modules/sample/src/lib.rs",
+            text: "mod util {\n    mod money_parse;\n}\n",
+        },
+        WorkspaceFile {
+            path: "modules/sample/src/util/money_parse.rs",
+            text: "pub(crate) fn parse_money(raw: &str) -> i64 { 0 }\n",
+        },
+    ]);
+    let checked = CheckModule::default()
+        .check_workspace_use_case
+        .invoke_with_ownership(directory.path())
+        .expect("the workspace is checked");
+    let text = checked.api_ownership.as_text();
+    assert!(text.contains("Util ownership advisory"), "{text}");
+    assert!(
+        text.contains(
+            "\nUTIL UNKNOWN\tsample::util::parse_money\tmodules/sample/src/util/money_parse.rs:1\tusers=\tuncertain=false\n"
+        ),
+        "{text}"
+    );
+}
+
+#[test]
 fn given_v4_module_worked_example_when_checked_then_matches_its_complete_report() {
     let directory = find_rules_rust_root().join("cases/worked/module-kinds");
     let mismatches = compare_case(&directory);

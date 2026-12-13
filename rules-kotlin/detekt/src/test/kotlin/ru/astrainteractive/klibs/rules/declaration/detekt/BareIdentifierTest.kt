@@ -60,9 +60,6 @@ internal class BareIdentifierTest {
                 }
             }
 
-            @Serializable
-            data class JailDto(val id: String)
-
             val topId: String = ""
 
             class Lookup(val id: () -> String)
@@ -74,6 +71,44 @@ internal class BareIdentifierTest {
         """.trimIndent()
 
         assertEquals(0, rule.lint(modelCode).size + rule.lint(tableCode).size)
+    }
+
+    @Test
+    fun GIVEN_serializable_entity_in_domain_model_WHEN_linted_THEN_reports_its_bare_identifier() {
+        val code = """
+            package com.example.jail.model
+
+            @Serializable
+            data class JailDto(val id: String, val ownerId: Long)
+        """.trimIndent()
+
+        assertEquals(
+            listOf(
+                "'id' is an identifier typed String: give it a typed identifier, a value class such as PlayerId, " +
+                    "instead of the bare primitive.",
+                "'ownerId' is an identifier typed Long: give it a typed identifier, a value class such as " +
+                    "PlayerId, instead of the bare primitive."
+            ),
+            rule.lint(code).map(Finding::message)
+        )
+    }
+
+    @Test
+    fun GIVEN_serializable_type_outside_domain_model_WHEN_linted_THEN_keeps_the_primitive() {
+        val event = """
+            package com.example.jail.event
+
+            @Serializable
+            data class JailPayload(val id: String)
+        """.trimIndent()
+        val technologyModel = """
+            package com.example.jail.data.exposed.model
+
+            @Serializable
+            data class JailRow(val id: String)
+        """.trimIndent()
+
+        assertEquals(0, rule.lint(event).size + rule.lint(technologyModel).size)
     }
 
     @Test

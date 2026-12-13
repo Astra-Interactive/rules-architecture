@@ -36,6 +36,16 @@ fn given_two_fallible_steps_inside_a_macro_argument_when_checked_then_the_let_is
 }
 
 #[test]
+fn given_two_fallible_steps_in_consecutive_macro_arguments_when_checked_then_the_let_is_reported() {
+    assert_code_findings(
+        &ResultConsumption,
+        "ResultConsumption",
+        "fn first() -> Result<u8, ()> { Ok(1) }\nfn second() -> Result<u8, ()> { Ok(2) }\nfn run() -> Result<(String, String), ()> {\n    let pair = (format!(\"{}\", first()?), format!(\"{}\", second()?));\n    Ok(pair)\n}",
+        &[4],
+    );
+}
+
+#[test]
 fn given_option_steps_in_one_let_when_checked_then_reports_the_let() {
     assert_code_findings(
         &ResultConsumption,

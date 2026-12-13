@@ -1,4 +1,5 @@
 use crate::check::model::RuleContext;
+use crate::source::model::CrateIndex;
 use crate::source::model::Resolution;
 use crate::source::model::WorkspaceResolvedPath;
 
@@ -19,7 +20,16 @@ impl RuleContext {
         module: usize,
         path: &syn::Path,
     ) -> Vec<WorkspaceResolvedPath> {
-        match self.indexes[index].resolve_path(module, path) {
+        self.resolve_workspace_segments(index, module, &CrateIndex::list_segments(path))
+    }
+
+    pub(crate) fn resolve_workspace_segments(
+        &self,
+        index: usize,
+        module: usize,
+        segments: &[String],
+    ) -> Vec<WorkspaceResolvedPath> {
+        match self.indexes[index].resolve_segments(module, segments, 0) {
             Resolution::Internal(paths) => paths
                 .into_iter()
                 .map(|path| WorkspaceResolvedPath { index, path })

@@ -55,7 +55,7 @@ impl RustdocHtmlTag {
                         end: comment.start,
                     },
                     file.path.clone(),
-                    "Use Markdown instead of HTML in rustdoc (rustdoc.rs.md)".to_owned(),
+                    "Use Markdown instead of HTML in rustdoc (docs-rust skill)".to_owned(),
                 ));
             }
             offset += line_count;

@@ -38,9 +38,13 @@ fn given_literal_inherited_or_missing_version_when_advised_then_only_publishable
         )
         .unwrap();
         let advice = build_api_ownership(&context);
+        let api_rows = advice
+            .as_text()
+            .split_once("Util ownership advisory")
+            .map_or(advice.as_text(), |(api, _)| api);
         assert_eq!(
             external,
-            advice.as_text().contains("EXTERNAL\t"),
+            api_rows.contains("EXTERNAL\t"),
             "{package}; {workspace}"
         );
         assert_eq!(

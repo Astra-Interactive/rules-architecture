@@ -43,7 +43,7 @@ impl InitializerVisitor {
         }
         let subject = format!("{} {declaration}", self.module_path);
         let message = format!(
-            "the initializer of `{declaration}` starts on a line after its `=`: shorten the declaration or name a part of it on its own (clean-code.rs.md)"
+            "the initializer of `{declaration}` starts on a line after its `=`: shorten the declaration or name a part of it on its own (expression-layout.rs.md)"
         );
         self.findings.push(build_node_finding(
             Self::RULE,

@@ -700,7 +700,7 @@ impl VisibilityTier {
                         &implementation.file,
                         find_node_span(method.span()),
                         item.name.clone(),
-                        "A method is not more visible than its type (arch-package.rs.md)"
+                        "A method is not more visible than its type (package-layout.rs.md, Visibility)"
                             .to_owned(),
                     )
                 })
@@ -723,7 +723,7 @@ impl VisibilityTier {
                 if !public
                     || matches!(item.syntax, syn::Item::Struct(_)) && !reachable.contains(&identity)
                 {
-                    findings.push(build_node_finding("VisibilityTier", &item.file, find_node_span(field.span()), item.name.clone(), "A public field requires a public struct reachable through public modules or re-exports (arch-package.rs.md)".to_owned()));
+                    findings.push(build_node_finding("VisibilityTier", &item.file, find_node_span(field.span()), item.name.clone(), "A public field requires a public struct reachable through public modules or re-exports (package-layout.rs.md, Visibility)".to_owned()));
                 }
             }
             if public {

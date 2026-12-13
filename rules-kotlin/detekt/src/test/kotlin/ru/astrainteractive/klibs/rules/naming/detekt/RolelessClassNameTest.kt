@@ -97,4 +97,45 @@ internal class RolelessClassNameTest {
             rule.lint(code).map { finding -> finding.message.substringAfter("'").substringBefore("'") }
         )
     }
+
+    @Test
+    fun GIVEN_top_level_fun_interface_factory_WHEN_linted_THEN_reports_it_and_keeps_the_nested_one() {
+        val topLevel = """
+            package com.example.checkout.component
+
+            fun interface CheckoutComponentFactory {
+                operator fun invoke(orderId: OrderId): CheckoutComponent
+            }
+
+            fun interface Factory {
+                operator fun invoke(): CheckoutComponent
+            }
+        """.trimIndent()
+        val nested = """
+            package com.example.checkout.component
+
+            interface CheckoutComponent {
+                fun interface Factory {
+                    operator fun invoke(orderId: OrderId): CheckoutComponent
+                }
+            }
+
+            class DefaultCheckoutComponent {
+                fun interface Factory {
+                    operator fun invoke(orderId: OrderId): DefaultCheckoutComponent
+                }
+            }
+        """.trimIndent()
+
+        assertEquals(
+            listOf(
+                "Nest the fun interface 'CheckoutComponentFactory' in the type it builds, its interface when it " +
+                    "has one (arch-domain.md, Factory).",
+                "Nest the fun interface 'Factory' in the type it builds, its interface when it has one " +
+                    "(arch-domain.md, Factory)."
+            ),
+            rule.lint(topLevel).map(Finding::message)
+        )
+        assertEquals(0, rule.lint(nested).size)
+    }
 }

@@ -52,6 +52,8 @@ private const val KOTLIN_GROUP = "org.jetbrains.kotlin"
 
 private const val STDLIB_PREFIX = "kotlin-stdlib"
 
+private const val TEST_FIXTURES_CAPABILITY_SUFFIX = "-test-fixtures"
+
 private const val ANDROID_EXTENSION = "android"
 
 private const val ANDROID_APPLICATION_PLUGIN_ID = "com.android.application"
@@ -218,6 +220,34 @@ internal fun Project.productionProjectDependencies(): Set<String> {
         .map(ProjectDependency::getPath)
         .filter { dependencyPath -> dependencyPath != path }
         .toSet()
+}
+
+private fun isTestDependencyConfiguration(name: String): Boolean {
+    return PRODUCTION_CONFIGURATION_SUFFIXES
+        .any { suffix -> name.endsWith(suffix, ignoreCase = true) }
+        .and(name.contains("test", ignoreCase = true))
+}
+
+/** A `testFixtures(project(...))` dependency is a shared fixture, which every test source set may consume. */
+private fun isTestFixturesDependency(dependency: ProjectDependency): Boolean {
+    return dependency.requestedCapabilities.any { capability ->
+        capability.name.endsWith(TEST_FIXTURES_CAPABILITY_SUFFIX)
+    }
+}
+
+/**
+ * Project units only test configurations declare. They are test-only edges: a unit that is also a production
+ * dependency stays a production edge, and none of them reaches the production graph.
+ */
+internal fun Project.testProjectDependencies(): Set<String> {
+    return configurations
+        .filter { configuration -> isTestDependencyConfiguration(configuration.name) }
+        .flatMap { configuration -> configuration.dependencies.withType(ProjectDependency::class.java) }
+        .filterNot(::isTestFixturesDependency)
+        .map(ProjectDependency::getPath)
+        .filter { dependencyPath -> dependencyPath != path }
+        .toSet()
+        .minus(productionProjectDependencies())
 }
 
 private fun Project.androidCompilations(variants: List<AndroidVariantSources>): List<UnitContext.Compilation> {

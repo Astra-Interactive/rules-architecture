@@ -1,6 +1,7 @@
 use crate::check::model::RuleContext;
 use crate::config::model::Role;
 use crate::source::model::ExternalPath;
+use crate::workspace::model::DependencyKind;
 
 impl RuleContext {
     pub(crate) fn resolve_external_identity(&self, ordinal: usize, path: &str) -> ExternalPath {
@@ -78,6 +79,37 @@ impl RuleContext {
                 .platform_words
                 .iter()
                 .any(|word| Self::matches_crate_word(&path.package, word))
+    }
+
+    pub(crate) fn holds_platform(&self, ordinal: usize) -> bool {
+        let crate_name = &self.indexes[ordinal].crate_name;
+        match self
+            .find_role_config(crate_name)
+            .and_then(|config| config.role)
+        {
+            Some(Role::Platform) => true,
+            Some(Role::Context) => self.has_platform_dependency(ordinal),
+            _ => false,
+        }
+    }
+
+    fn has_platform_dependency(&self, ordinal: usize) -> bool {
+        let crate_name = &self.indexes[ordinal].crate_name;
+        self.workspace
+            .members
+            .iter()
+            .find(|member| member.name == *crate_name)
+            .is_some_and(|member| {
+                member
+                    .dependencies
+                    .iter()
+                    .filter(|dependency| dependency.kind != DependencyKind::Development)
+                    .any(|dependency| {
+                        let identity =
+                            self.resolve_external_identity(ordinal, &dependency.code_name);
+                        self.is_platform_identity(&identity)
+                    })
+            })
     }
 
     pub(crate) fn matches_crate_word(package: &str, word: &str) -> bool {

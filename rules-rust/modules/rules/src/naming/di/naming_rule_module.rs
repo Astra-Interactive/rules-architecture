@@ -1,7 +1,7 @@
 use crate::check::api::Rule;
 use crate::naming::rule::{
     ClosureParameterName, ExplicitItName, FunctionVerb, ImplementationName, KindNameInPackage,
-    RolelessTypeName, TestFunctionName,
+    RolelessTypeName, TestFunctionName, VerbReturnType,
 };
 use std::sync::Arc;
 
@@ -20,6 +20,7 @@ impl NamingRuleModule {
             Arc::new(KindNameInPackage),
             Arc::new(TestFunctionName),
             Arc::new(RolelessTypeName),
+            Arc::new(VerbReturnType),
         ];
         let active_rule_ids = vec![
             "ClosureParameterName",
@@ -29,6 +30,7 @@ impl NamingRuleModule {
             "KindNameInPackage",
             "TestFunctionName",
             "RolelessTypeName",
+            "VerbReturnType",
         ];
         Self {
             rules: rules.into(),

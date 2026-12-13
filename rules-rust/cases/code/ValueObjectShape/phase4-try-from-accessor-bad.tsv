@@ -1,0 +1,2 @@
+ValueObjectShape	src/lib.rs:2	Node	case_sample::model::Money
+ValueObjectShape	src/lib.rs:4	Node	case_sample::model::Span

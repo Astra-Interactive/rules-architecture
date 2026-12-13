@@ -8,9 +8,11 @@ use crate::source::model::SourceReference;
 use crate::source::model::SourceTree;
 use crate::source::model::UnanalysableSite;
 use crate::source::model::UnanalysableSource;
+use crate::source::util::build_matches_expression;
 use crate::source::util::find_node_span;
 use crate::source::util::list_format_captures;
 use crate::source::util::parse_macro_arguments;
+use crate::source::util::parse_matches_arguments;
 use crate::source::util::parse_select_parts;
 use std::collections::BTreeSet;
 use syn::ext::IdentExt;
@@ -509,27 +511,10 @@ impl<'ast> Visit<'ast> for PathEdgeVisitor<'_> {
             self.visit_quotation(expression, spanned);
             return;
         }
-        if expression.path.is_ident("matches") {
-            let mut tokens = expression.tokens.clone().into_iter();
-            let mut input = proc_macro2::TokenStream::new();
-            for token in tokens.by_ref() {
-                if matches!(&token, proc_macro2::TokenTree::Punct(punctuation) if punctuation.as_char() == ',')
-                {
-                    break;
-                }
-                input.extend([token]);
-            }
-            let mut pattern: Vec<_> = tokens.collect();
-            if matches!(pattern.last(), Some(proc_macro2::TokenTree::Punct(punctuation)) if punctuation.as_char() == ',')
-            {
-                pattern.pop();
-            }
-            let pattern: proc_macro2::TokenStream = pattern.into_iter().collect();
-            if let Ok(expression) =
-                syn::parse2::<syn::ExprMatch>(quote::quote!(match #input { #pattern => () }))
-            {
-                self.visit_expr_match(&expression);
-            }
+        if let Some(arguments) = parse_matches_arguments(expression)
+            && let Some(selection) = build_matches_expression(&arguments)
+        {
+            self.visit_expr_match(&selection);
             return;
         }
         let select_parts = parse_select_parts(expression);

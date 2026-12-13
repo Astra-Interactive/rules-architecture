@@ -210,8 +210,113 @@ internal class UtilShapeContractTest {
         )
         assertEquals(
             "Move countVotes out of util: a util function takes no contract (Votes); a flow over a contract is a " +
-                "use case, a single call is made by the caller.",
+                "use case, a single call is made by the caller (arch-package.md, Concepts and kinds 3).",
             violations.first { violation -> violation.subject == "countVotes" }.message
         )
     }
+
+    @Test
+    fun GIVEN_util_functions_that_call_a_contract_in_the_body_WHEN_checked_THEN_reports_them(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .main("x.vote.vote.api/VoteRepository.kt", "interface VoteRepository")
+            .dependency("x.data.dao.rating.api/RatingRepository.kt", "interface RatingRepository")
+            .main(
+                "x.vote.vote.util/VoteExt.kt",
+                """
+                import x.data.dao.rating.api.RatingRepository
+                import x.vote.vote.api.VoteRepository
+
+                fun countVotes(source: Any): Int {
+                    val repository = source as VoteRepository
+                    return repository.count()
+                }
+
+                fun isRated(source: Any): Boolean = source is RatingRepository
+
+                fun isQualified(source: Any): Boolean = source is x.vote.vote.api.VoteRepository
+                """
+            )
+            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+
+        val violations = UtilShape().check(sources)
+
+        assertEquals(
+            listOf(
+                "countVotes",
+                "isQualified",
+                "isRated"
+            ),
+            violations.map(Violation::subject).sorted()
+        )
+        assertEquals(
+            "Move countVotes out of util: a util function calls a contract (VoteRepository); a flow over a " +
+                "contract is a use case, a single call is made by the caller (arch-package.md, Concepts and " +
+                "kinds 3).",
+            violations.first { violation -> violation.subject == "countVotes" }.message
+        )
+    }
+
+    @Test
+    fun GIVEN_util_function_that_uses_a_top_level_property_of_a_contract_WHEN_checked_THEN_reports_only_the_user(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .main("x.vote.vote.api/VoteRepository.kt", "interface VoteRepository")
+            .main(
+                "x.vote.vote.util/VoteExt.kt",
+                """
+                import x.vote.vote.api.VoteRepository
+
+                private val repository: VoteRepository = TODO()
+
+                fun countVotes(): Int = repository.count()
+
+                fun sumVotes(repository: Int): Int = repository + 1
+
+                fun formatVotes(): String = "VoteRepository"
+                """
+            )
+            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+
+        assertEquals(listOf("countVotes"), UtilShape().check(sources).map(Violation::subject))
+    }
+
+    @Test
+    fun GIVEN_util_functions_that_mention_no_contract_in_code_WHEN_checked_THEN_reports_nothing(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .main(
+                "x.vote.vote.api/VoteRepository.kt",
+                """
+                interface VoteRepository {
+                    data class Snapshot(val count: Int)
+                }
+                """
+            )
+            .main(
+                "x.vote.vote.util/VoteExt.kt",
+                """
+                import org.lib.Session as VoteRepository
+                import x.vote.vote.api.VoteRepository.Snapshot
+
+                // VoteRepository is only named here
+                fun countVotes(snapshot: Snapshot): Int {
+                    val label = "VoteRepository"
+                    return snapshot.count + label.length
+                }
+
+                fun isOpen(value: Any): Boolean = value is VoteRepository
+                """
+            )
+            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+
+        assertEquals(emptyList(), UtilShape().check(sources))
+    }
 }
+

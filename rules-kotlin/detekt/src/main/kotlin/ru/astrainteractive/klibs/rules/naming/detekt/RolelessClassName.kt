@@ -12,9 +12,10 @@ import org.jetbrains.kotlin.psi.KtClassOrObject
 /**
  * Reports a type name the domain rule forbids or its kind places: the `Validator` and `Factory` suffixes
  * anywhere, and `WarmUp`, `Migration` and `ViewModel` outside the `warmup`, `migration` and `viewmodel` packages.
- * A `fun interface` named `…Factory` is the factory of a Decompose component that the no-callbacks rule shows,
- * not a factory class, and is not reported. Neither is a type named like the supertype it implements
- * (`object Factory : PageContext.Factory<TownyPageContext>`): the library chose that name.
+ * A `fun interface` named `…Factory` is the factory of an object that needs arguments known only when it is
+ * created (a Decompose component, a state holder), not a factory class: it is nested in the type it builds, and a
+ * top-level one is reported (`arch-domain.md`, Factory). A type named like the supertype it implements
+ * (`object Factory : PageContext.Factory<TownyPageContext>`) is not reported: the library chose that name.
  */
 internal class RolelessClassName(config: Config) : Rule(config, DESCRIPTION) {
 
@@ -36,6 +37,10 @@ internal class RolelessClassName(config: Config) : Rule(config, DESCRIPTION) {
         if (name.endsWith(FACTORY) && !isFunInterface(declaration)) {
             return "Remove '$name': dependencies are constructed in di/, and a factory with a rule is a top-level " +
                 "create<Aggregate>() in util."
+        }
+        if (name.endsWith(FACTORY) && declaration.isTopLevel()) {
+            return "Nest the fun interface '$name' in the type it builds, its interface when it has one " +
+                "(arch-domain.md, Factory)."
         }
         val kind = KIND_BY_SUFFIX.entries.firstOrNull { entry -> name.endsWith(entry.key) } ?: return null
         if (kind.value in segments) return null

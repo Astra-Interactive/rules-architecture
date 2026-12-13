@@ -75,7 +75,7 @@ internal class CallbackDeclaration(config: Config) : Rule(config, DESCRIPTION) {
         report(Finding(Entity.atName(klass), message))
     }
 
-    private companion object {
+    internal companion object {
         const val COMPOSABLE = "Composable"
         const val MODIFIER = "Modifier"
         const val LISTENER_SUFFIX = "Listener"

@@ -238,7 +238,7 @@ fn given_the_library_root_of_a_crate_with_a_binary_when_checked_then_it_is_judge
     );
 }
 
-const TEST_BLOCK_MESSAGE: &str = "declare the test tree as an inline block: #[cfg(test)] #[path = \"../test\"] mod test { … } (arch-package.rs.md, Tests)";
+const TEST_BLOCK_MESSAGE: &str = "declare the test tree as an inline block: #[cfg(test)] #[path = \"../test\"] mod test { … } (package-layout.rs.md, Tests)";
 
 struct CascadeRule<'rule> {
     name: &'rule str,
@@ -379,7 +379,7 @@ fn given_non_private_use_at_the_crate_root_when_checked_then_only_the_re_export_
     );
     assert!(
         lines[0].ends_with(
-            "\tno re-export at the crate root (arch-package.rs.md, Modules and directories)"
+            "\tno re-export at the crate root (package-layout.rs.md, Modules and directories)"
         ),
         "{lines:#?}"
     );
@@ -416,7 +416,7 @@ fn given_non_private_use_in_main_of_a_crate_with_a_library_when_checked_then_onl
     );
     assert!(
         lines[0].ends_with(
-            "\tno re-export at the crate root (arch-package.rs.md, Modules and directories)"
+            "\tno re-export at the crate root (package-layout.rs.md, Modules and directories)"
         ),
         "{lines:#?}"
     );

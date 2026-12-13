@@ -355,6 +355,14 @@ impl<'ast> Visit<'ast> for AdapterChainVisitor<'_> {
         self.bindings = bindings;
     }
 
+    fn visit_arm(&mut self, arm: &'ast syn::Arm) {
+        let strings = self.strings.clone();
+        let bindings = self.bindings.clone();
+        syn::visit::visit_arm(self, arm);
+        self.strings = strings;
+        self.bindings = bindings;
+    }
+
     fn visit_local(&mut self, local: &'ast syn::Local) {
         let is_str = self.is_str_local(local);
         syn::visit::visit_local(self, local);

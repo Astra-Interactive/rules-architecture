@@ -3,7 +3,7 @@ package ru.astrainteractive.klibs.rules.konsist.layout.model
 import ru.astrainteractive.klibs.rules.core.technology.util.TECHNOLOGY_NAMES
 
 /**
- * A kind package, grouped by the row of the direction table of `arch-context.md` it falls under.
+ * A kind package, grouped by the row of the direction table of `unit-dependencies.md`, Inside a unit, it falls under.
  *
  * Entry-point and technology words are open vocabularies; the sets hold the words the rules and the projects
  * use. Role kinds have no default words. A segment in no set is not a known kind.
@@ -62,7 +62,7 @@ internal enum class Kind(val words: Set<String>) {
         const val COMPOSABLE_WORD = "composable"
 
         /**
-         * The words `arch-package.md` (Concepts and kinds 10) forbids as the name of a package inside a unit.
+         * The words `package-layout.md` (Concepts and kinds 10) forbids as the name of a package inside a unit.
          */
         val FORBIDDEN_WORDS: Set<String> = setOf(
             "adapter",

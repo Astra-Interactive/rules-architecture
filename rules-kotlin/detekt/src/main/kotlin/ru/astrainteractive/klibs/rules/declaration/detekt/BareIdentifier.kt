@@ -15,15 +15,17 @@ import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
+import ru.astrainteractive.klibs.rules.detekt.util.isDomainModelPackage
 import ru.astrainteractive.klibs.rules.detekt.util.isTechnologySegment
 import ru.astrainteractive.klibs.rules.detekt.util.projectTechnologyWords
 import dev.detekt.api.config as ruleConfig
 
 /**
  * Reports a bare identifier: a property or constructor property named `id` or `…Id` typed as a string, a number
- * or a UUID, and a class named `…Id` that is not a value class. A `@Serializable` class, a technology package
- * (`exposed`, `room`, `table`, `entity`, `contract`, …) and an `override` keep the primitive, because there the
- * format or the supertype dictates it.
+ * or a UUID, and a class named `…Id` that is not a value class. A `@Serializable` class outside a domain `model`
+ * package, a technology package (`exposed`, `room`, `table`, `entity`, `contract`, …) and an `override` keep the
+ * primitive, because there the format or the supertype dictates it. A serializable entity in a domain `model`
+ * package still carries a typed identifier (`domain-shape.kt.md`, Identifiers).
  */
 internal class BareIdentifier(config: Config) : Rule(config, DESCRIPTION) {
     private val technologyWords: List<String> by ruleConfig(emptyList())
@@ -39,16 +41,20 @@ internal class BareIdentifier(config: Config) : Rule(config, DESCRIPTION) {
         return userType?.referencedName?.takeIf { name -> name in PRIMITIVE_TYPES }
     }
 
+    private fun packageSegments(declaration: KtCallableDeclaration): List<String> {
+        return declaration.containingKtFile.packageFqName.pathSegments().map(Name::asString)
+    }
+
     private fun isTechnologyPackage(declaration: KtCallableDeclaration): Boolean {
-        val segments = declaration.containingKtFile.packageFqName.pathSegments().map(Name::asString)
-        return segments.any { segment ->
+        return packageSegments(declaration).any { segment ->
             isTechnologySegment(segment, allTechnologyWords) || segment == CONTRACT_SEGMENT
         }
     }
 
     private fun isExempt(declaration: KtCallableDeclaration, owner: KtClassOrObject): Boolean {
         if (declaration.hasModifier(KtTokens.OVERRIDE_KEYWORD)) return true
-        if (owner.hasAnnotation(SERIALIZABLE)) return true
+        val isDomainModel = isDomainModelPackage(packageSegments(declaration), allTechnologyWords)
+        if (owner.hasAnnotation(SERIALIZABLE) && !isDomainModel) return true
         return isTechnologyPackage(declaration)
     }
 

@@ -67,7 +67,7 @@ complexity:
     active: true
     allowedConditions: 4
   ComplexInterface:
-    active: false
+    active: true
     allowedDefinitions: 10
     includeStaticDeclarations: false
     includePrivateDeclarations: false
@@ -116,7 +116,7 @@ complexity:
     active: true
     allowedDepth: 4
   NestedScopeFunctions:
-    active: false
+    active: true
     allowedDepth: 1
     functions:
       - 'kotlin.apply'
@@ -144,6 +144,8 @@ complexity:
     ignoreDeprecated: false
     ignorePrivate: false
     ignoreOverridden: false
+    # The option takes exact simple names, no globs; a project lists its own preview annotations in its config.
+    ignoreAnnotatedFunctions: [ 'Preview', 'PreviewLightDark', 'PreviewScreenSizes', 'PreviewFontScale', 'PreviewDynamicColors' ]
 
 coroutines:
   active: true
@@ -331,7 +333,7 @@ naming:
     privatePropertyPattern: '(_)?[A-Za-z][_A-Za-z0-9]*'
   PackageNaming:
     active: true
-    packagePattern: '[a-z]+(\.[a-z][A-Za-z0-9]*)*'
+    packagePattern: '[a-z]+(\.[a-z][a-z0-9]*)*'
   TopLevelPropertyNaming:
     active: true
     constantPattern: '[A-Z][_A-Z0-9]*'
@@ -569,7 +571,7 @@ style:
   MandatoryBracesLoops:
     active: false
   MaxChainedCallsOnSameLine:
-    active: false
+    active: true
     maxChainedCalls: 5
   MaxLineLength:
     active: true

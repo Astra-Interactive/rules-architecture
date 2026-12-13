@@ -24,12 +24,13 @@ class ArchitectureGraphTaskTest {
         kind: UnitKind,
         dependencies: Set<String> = emptySet(),
         disabled: Map<String, String> = emptyMap(),
-        product: ProductKind = ProductKind.APP
+        product: ProductKind = ProductKind.APP,
+        published: Boolean = false
     ): BuildUnit {
         val context = UnitContext(
             kind,
             product,
-            false,
+            published,
             emptySet(),
             emptyList(),
             UnitPolicy(
@@ -159,6 +160,40 @@ class ArchitectureGraphTaskTest {
             .map { violation -> violation.subject }
 
         assertEquals(listOf(":active:impl"), subjects)
+    }
+
+    @Test
+    fun GIVEN_published_split_and_one_unit_disables_the_check_WHEN_graph_checked_THEN_other_unit_still_reports() {
+        val root = graphUnit(":", UnitKind.CONTEXT)
+        val api = graphUnit(
+            ":lib:feature:api",
+            UnitKind.API,
+            published = true
+        )
+        val quiet = graphUnit(
+            ":lib:feature:core",
+            UnitKind.CONTEXT,
+            disabled = mapOf("PublishedLibrarySplit" to "legacy split"),
+            published = true
+        )
+        val active = graphUnit(
+            ":lib:feature:bukkit",
+            UnitKind.CONTEXT,
+            published = true
+        )
+
+        val subjects = listOf(
+            root,
+            api,
+            quiet,
+            active
+        )
+            .findGraphViolations()
+            .filter { violation -> violation.rule == "PublishedLibrarySplit" }
+            .map { violation -> violation.subject }
+            .sorted()
+
+        assertEquals(listOf(":lib:feature:bukkit"), subjects)
     }
 
     @Test

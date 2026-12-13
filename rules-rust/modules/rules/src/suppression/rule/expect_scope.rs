@@ -22,7 +22,7 @@ impl Rule for ExpectScope {
     fn check(&self, context: &RuleContext) -> Vec<RuleFinding> {
         context.crates.iter().flat_map(|sources| &sources.files).flat_map(|file| {
             let allows_print = Self::allows_print(context, &file.module.crate_name);
-            LintExpectationVisitor::new(allows_print).collect_findings(&file.syntax).into_iter().map(|span| build_node_finding("ExpectScope", &file.path, find_node_span(span), format_module_path(&file.module.crate_name, &file.module.path), "Expect only a prescribed lint on the smallest item, never an inner attribute or module (notes.rs.md)".to_owned())).collect::<Vec<_>>()
+            LintExpectationVisitor::new(allows_print).collect_findings(&file.syntax).into_iter().map(|span| build_node_finding("ExpectScope", &file.path, find_node_span(span), format_module_path(&file.module.crate_name, &file.module.path), "Expect only a prescribed lint on the smallest item, never an inner attribute or module (exceptions.rs.md)".to_owned())).collect::<Vec<_>>()
         }).collect()
     }
 }

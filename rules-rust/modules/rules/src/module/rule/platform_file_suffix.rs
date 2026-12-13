@@ -184,7 +184,7 @@ impl Rule for PlatformFileSuffix {
         {
             let mut visitor = Self::new();
             visitor.visit_file(&file.syntax);
-            findings.extend(visitor.spans.into_iter().map(|span| build_node_finding("PlatformFileSuffix", &file.path, span, file.path.clone(), "Put platform code in single-target suffixed file modules with matching conditional re-exports (arch-package.rs.md)".to_owned())));
+            findings.extend(visitor.spans.into_iter().map(|span| build_node_finding("PlatformFileSuffix", &file.path, span, file.path.clone(), "Put platform code in single-target suffixed file modules with matching conditional re-exports (package-layout.rs.md, Modules and directories)".to_owned())));
         }
         findings
     }

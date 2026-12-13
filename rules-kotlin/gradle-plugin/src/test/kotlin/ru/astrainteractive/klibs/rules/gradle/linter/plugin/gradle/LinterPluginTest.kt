@@ -487,11 +487,11 @@ class LinterPluginTest {
             .withRootBuildScript("")
             .withModule(name = "modules:library", buildScript = moduleScript)
             .withSourceFile(
-                "modules/library/src/main/kotlin/com/example/library/api/PublicApi.kt",
+                "modules/library/src/main/kotlin/com/example/library/api/PublicGateway.kt",
                 """
                 package com.example.library.api
 
-                public interface PublicApi
+                public interface PublicGateway
 
                 """.trimIndent()
             )
@@ -520,11 +520,11 @@ class LinterPluginTest {
             .withRootBuildScript("")
             .withModule(name = "modules:library", buildScript = moduleScript)
             .withSourceFile(
-                "modules/library/src/commonMain/kotlin/com/example/library/api/PublicApi.kt",
+                "modules/library/src/commonMain/kotlin/com/example/library/api/PublicGateway.kt",
                 """
                 package com.example.library.api
 
-                public interface PublicApi
+                public interface PublicGateway
 
                 """.trimIndent()
             )
@@ -559,20 +559,20 @@ class LinterPluginTest {
             .withRootBuildScript("")
             .withModule(name = "modules:library", buildScript = moduleScript)
             .withSourceFile(
-                "modules/library/src/latestMain/kotlin/com/example/library/api/LatestApi.kt",
+                "modules/library/src/latestMain/kotlin/com/example/library/api/LatestGateway.kt",
                 """
                 package com.example.library.api
 
-                public interface LatestApi
+                public interface LatestGateway
 
                 """.trimIndent()
             )
             .withSourceFile(
-                "modules/library/src/latestTest/kotlin/com/example/library/api/LatestTestApi.kt",
+                "modules/library/src/latestTest/kotlin/com/example/library/api/LatestTestGateway.kt",
                 """
                 package com.example.library.api
 
-                public interface LatestTestApi
+                public interface LatestTestGateway
 
                 """.trimIndent()
             )
@@ -641,7 +641,7 @@ class LinterPluginTest {
     }
 
     @Test
-    fun GIVEN_context_depending_on_impl_only_in_tests_WHEN_architecture_checked_THEN_passes(
+    fun GIVEN_context_depending_on_impl_only_in_tests_WHEN_architecture_checked_THEN_reports_the_test_dependency(
         @TempDir
         rootDirectory: File
     ) {
@@ -657,6 +657,33 @@ class LinterPluginTest {
             .withRootBuildScript("")
             .withModule(name = "modules:jail", buildScript = moduleScript)
             .withModule(name = "modules:impl", buildScript = JAVA_MODULE_SCRIPT)
+            .withSourceFile("modules/jail/README.md", "Jails players for a sentence and frees them when it ends.")
+
+        val result = build.runAndFail(":modules:jail:architectureCheck")
+
+        assertTrue(
+            result.output.contains("The test dependency :modules:impl is not allowed for :modules:jail"),
+            "the test-only dependency on an impl unit was not reported:\n${result.output}"
+        )
+    }
+
+    @Test
+    fun GIVEN_context_depending_on_fake_unit_only_in_tests_WHEN_architecture_checked_THEN_passes(
+        @TempDir
+        rootDirectory: File
+    ) {
+        val moduleScript = """
+            $JAVA_MODULE_SCRIPT
+
+            dependencies {
+                testImplementation(project(":modules:fake"))
+            }
+        """.trimIndent()
+        val build = IsolatedProjectsBuild(rootDirectory)
+            .online()
+            .withRootBuildScript("")
+            .withModule(name = "modules:jail", buildScript = moduleScript)
+            .withModule(name = "modules:fake", buildScript = JAVA_MODULE_SCRIPT)
             .withSourceFile("modules/jail/README.md", "Jails players for a sentence and frees them when it ends.")
 
         build.run(":modules:jail:architectureCheck")

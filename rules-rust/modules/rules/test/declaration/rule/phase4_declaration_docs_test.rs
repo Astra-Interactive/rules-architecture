@@ -361,6 +361,18 @@ fn given_tdd_trivial_closure_path_string_split_when_linted_then_reports_adapter_
 }
 
 #[test]
+fn given_match_arm_binding_named_like_the_adapter_function_when_checked_then_the_binding_does_not_leak_out_of_the_arm()
+ {
+    assert_lines(
+        &TrivialClosurePath,
+        &read_code_context(
+            "fn parse_word(word: &str) -> usize { word.len() }\nfn words(text: &str, pick: Option<usize>) -> Vec<usize> {\nmatch pick { Some(parse_word) => { let _ = parse_word; } None => {} }\ntext.split(',').map(|word| parse_word(word.trim())).collect()\n}",
+        ),
+        &[4],
+    );
+}
+
+#[test]
 fn given_two_step_adaptation_over_string_locals_when_checked_then_reports_only_the_string_ones() {
     assert_lines(
         &TrivialClosurePath,
@@ -454,7 +466,7 @@ fn given_doc_code_spans_when_checked_then_only_resolved_unlinked_candidates_repo
 #[test]
 fn given_doc_self_members_and_private_scope_when_checked_then_real_member_identity_is_used() {
     // `Self::run` in the doc of `run` itself is not reported: a comment does not link the item it
-    // documents (rustdoc.rs.md, What to write).
+    // documents (the docs-rust skill, What to write).
     assert_lines(
         &IntraDocLink,
         &read_code_context(

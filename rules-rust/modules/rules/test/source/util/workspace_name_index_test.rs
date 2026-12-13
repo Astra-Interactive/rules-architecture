@@ -169,6 +169,94 @@ fn given_aliases_and_constructor_calls_when_indexed_then_exact_identity_and_memb
 }
 
 #[test]
+fn given_method_calls_in_production_and_test_code_when_indexed_then_each_call_site_is_recorded() {
+    let context = read_code_context(
+        "struct Gauge; impl Gauge { fn read(&self) -> u8 { self.scale() } fn scale(&self) -> u8 { 1 } } fn measure(gauge: &Gauge) -> u8 { gauge.scale() } fn report(gauge: &Gauge) -> u8 { println!(\"{}\", gauge.offset()); 1 } #[cfg(test)] mod tests { fn check(gauge: &super::Gauge) -> u8 { gauge.scale() } }",
+    );
+    let calls = &context.name_index().method_calls;
+    let mut summary = calls
+        .iter()
+        .map(|call| format!("{} test={}", call.name, call.is_test))
+        .collect::<Vec<_>>();
+    summary.sort();
+    assert_eq!(
+        summary,
+        [
+            "offset test=false",
+            "scale test=false",
+            "scale test=false",
+            "scale test=true"
+        ]
+    );
+    assert!(calls.iter().all(|call| call.file == "src/lib.rs"));
+}
+
+fn summarize_calls_and_blind_spots(function_body: &str) -> (Vec<String>, bool) {
+    let context = read_code_context(&format!(
+        "struct Gauge; impl Gauge {{ fn scale(&self) -> Option<u8> {{ None }} fn offset(&self) -> u8 {{ 1 }} }} fn measure(gauge: &Gauge) -> bool {{ {function_body} }}"
+    ));
+    let index = context.name_index();
+    let mut names = index
+        .method_calls
+        .iter()
+        .map(|call| call.name.clone())
+        .collect::<Vec<_>>();
+    names.sort();
+    (names, index.has_blind_spots)
+}
+
+#[test]
+fn given_matches_with_a_guard_or_binding_mode_pattern_when_indexed_then_its_calls_are_recorded_and_nothing_is_blind()
+ {
+    for body in [
+        "matches!(gauge.scale(), Some(count) if count > gauge.offset())",
+        "matches!(gauge.scale(), Some(count) if count > gauge.offset(),)",
+        "matches!(gauge.scale(), | None | Some(0))",
+    ] {
+        let (names, blind) = summarize_calls_and_blind_spots(body);
+        assert!(!blind, "{body}");
+        assert!(
+            names.iter().any(|name| name == "scale"),
+            "{body}: {names:?}"
+        );
+    }
+    let (names, _) = summarize_calls_and_blind_spots(
+        "matches!(gauge.scale(), Some(count) if count > gauge.offset())",
+    );
+    assert_eq!(names, ["offset", "scale"]);
+    let (names, blind) =
+        summarize_calls_and_blind_spots("matches!(gauge.scale(), Some(ref count))");
+    assert_eq!(names, ["scale"]);
+    assert!(!blind);
+}
+
+#[test]
+fn given_matches_that_does_not_parse_when_indexed_then_the_call_is_unseen_and_the_index_is_blind() {
+    let (names, blind) = summarize_calls_and_blind_spots("matches!(gauge.scale(), => =>)");
+    assert!(names.is_empty(), "{names:?}");
+    assert!(blind);
+}
+
+#[test]
+fn given_nested_function_and_impl_constant_when_indexed_then_enclosing_function_is_not_stale() {
+    let context = read_code_context(
+        "fn marker() -> u8 { 1 } fn outer() -> u8 { fn inner() {} marker() } struct Gauge; impl Gauge { fn first(&self) {} const LIMIT: u8 = 2 + marker(); }",
+    );
+    let marker = context.indexes[0]
+        .items
+        .iter()
+        .position(|item| item.name == "marker")
+        .unwrap();
+    let mut functions = context
+        .name_index()
+        .users_of(0, marker)
+        .map(|usage| usage.function.clone())
+        .collect::<Vec<_>>();
+    functions.sort();
+    assert_eq!(functions, [None, Some("outer".to_owned())]);
+}
+
+#[test]
 fn given_conditional_duplicate_names_when_indexed_then_disjoint_branches_are_not_ambiguous() {
     let context = read_code_context(
         "#[cfg(feature=\"native\")] struct Value; #[cfg(not(feature=\"native\"))] struct Value; fn consume(_: Value) {} #[cfg(test)] fn check(_: Value) {} ",

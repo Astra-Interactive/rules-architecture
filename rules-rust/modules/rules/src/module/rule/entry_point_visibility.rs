@@ -1,6 +1,5 @@
 use crate::check::api::Rule;
 use crate::check::model::{RuleContext, RuleFinding};
-use crate::config::model::Role;
 use crate::module::rule::{ContractPlacement, EventPlacement};
 use crate::module::util::{
     build_shape_item_finding, external_trait, find_kind_name, find_shape_visibility,
@@ -45,13 +44,8 @@ impl EntryPointVisibility {
         identity: usize,
         kind: &str,
     ) -> bool {
-        let index = &context.indexes[ordinal];
-        let is_platform = context
-            .find_role_config(&index.crate_name)
-            .and_then(|config| config.role)
-            == Some(Role::Platform);
-        let item = &index.items[identity];
-        is_platform
+        let item = &context.indexes[ordinal].items[identity];
+        context.holds_platform(ordinal)
             && kind == "event"
             && (EventPlacement::has_host_derive(context, ordinal, item)
                 || Self::has_host_trait(context, ordinal, identity))

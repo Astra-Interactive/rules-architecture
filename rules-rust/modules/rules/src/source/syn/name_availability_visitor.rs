@@ -62,6 +62,12 @@ impl NameAvailabilityVisitor {
             return;
         }
         let is_select = !parse_select_parts(invocation).is_empty();
+        let is_unparsed_matches =
+            name == "matches" && try_parse_macro_arguments(invocation).is_none();
+        if is_unparsed_matches {
+            self.has_hidden_names = true;
+            return;
+        }
         if is_select || Self::is_known_macro(&name) {
             self.visit_macro(invocation);
             return;

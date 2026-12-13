@@ -33,11 +33,7 @@ internal class ComposableFileTypeTest {
 
             enum class FadeSide { TOP, BOTTOM }
 
-            private object ScrollFadeValues
-
             object ButtonDefaults
-
-            private object InternalButtonDefaults
 
             interface Fade
 
@@ -47,11 +43,66 @@ internal class ComposableFileTypeTest {
 
         val messages = rule.lint(compileContentForTest(code, filename = "Button.kt")).map(Finding::message)
 
-        assertEquals(5, messages.size)
+        assertEquals(3, messages.size)
         assertEquals(
             "Move 'SoftEdge' out of this composable file: a composable file declares no class; a data class goes " +
-                "to model/, shared values to theme/.",
+                "to model/, shared values to theme/ (arch-package.md, Files).",
             messages.first()
+        )
+    }
+
+    @Test
+    fun GIVEN_private_object_of_constants_beside_composables_WHEN_linted_THEN_accepts_it() {
+        val code = """
+            private object OrderSummaryDefaults {
+                const val MAX_VISIBLE_ITEMS = 3
+                val HighlightColor = Color(0xFF3D7BFF)
+            }
+
+            private object Empty
+
+            @Composable
+            fun OrderSummaryComposable() = Unit
+        """.trimIndent()
+
+        assertEquals(0, rule.lint(compileContentForTest(code, filename = "OrderSummaryComposable.kt")).size)
+    }
+
+    @Test
+    fun GIVEN_private_object_with_behaviour_beside_composables_WHEN_linted_THEN_reports_it() {
+        val code = """
+            private object WithFunction {
+                const val MAX_VISIBLE_ITEMS = 3
+                fun computeAlpha(progress: Float): Float = progress
+            }
+
+            private object WithGetter {
+                val alpha: Float get() = 1f
+            }
+
+            private object WithSupertype : Runnable {
+                val limit = 3
+            }
+
+            internal object InternalConstants {
+                const val LIMIT = 3
+            }
+
+            @Composable
+            fun OrderSummaryComposable() = Unit
+        """.trimIndent()
+
+        val subjects = rule.lint(compileContentForTest(code, filename = "OrderSummaryComposable.kt"))
+            .map { finding -> finding.message.substringAfter("Move '").substringBefore("'") }
+
+        assertEquals(
+            listOf(
+                "WithFunction",
+                "WithGetter",
+                "WithSupertype",
+                "InternalConstants"
+            ),
+            subjects
         )
     }
 

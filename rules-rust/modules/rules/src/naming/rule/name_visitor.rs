@@ -6,10 +6,9 @@ use crate::source::model::SelectPart;
 use crate::source::model::SourceFile;
 use crate::source::util::find_node_span;
 use crate::source::util::parse_macro_arguments;
+use crate::source::util::parse_matches_arguments;
 use crate::source::util::parse_select_parts;
 use syn::ext::IdentExt;
-use syn::parse::ParseStream;
-use syn::parse::Parser;
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 
@@ -167,7 +166,7 @@ impl<'source> NameVisitor<'source> {
                     .iter()
                     .any(|segment| self.technology_words.iter().any(|word| word == segment))
             });
-        let is_roleless = ["Helper", "Util", "Utils", "Manager"]
+        let is_roleless = ["Helper", "Util", "Utils", "Manager", "Controller"]
             .iter()
             .any(|suffix| name.ends_with(suffix));
         let repeats_model_kind =
@@ -180,7 +179,7 @@ impl<'source> NameVisitor<'source> {
                 .iter()
                 .any(|suffix| name.ends_with(suffix));
         if is_roleless || repeats_model_kind || misplaced_service || vague_contract {
-            self.report_name(ident, "Name a type by its role without a utility suffix or a repeated domain model kind (clean-code.rs.md; arch-package.md)");
+            self.report_name(ident, "Name a type by its role without a utility suffix or a repeated domain model kind (domain-shape.md, Forbidden names; Repository contract names)");
         }
     }
 
@@ -222,7 +221,7 @@ impl<'source> NameVisitor<'source> {
         }
     }
 
-    fn is_field_accessor(item: &syn::ImplItemFn) -> bool {
+    pub(crate) fn is_field_accessor(item: &syn::ImplItemFn) -> bool {
         item.sig.receiver().is_some()
             && matches!(item.block.stmts.as_slice(),
                 [syn::Stmt::Expr(expression, None)] if Self::reads_own_field(expression, &item.sig.ident))
@@ -237,7 +236,7 @@ impl<'source> NameVisitor<'source> {
         if self.rule == "TestFunctionName" && is_test && !Self::is_test_name(&name) {
             self.report_name(
                 &signature.ident,
-                "Use given_<state>_when_<action>_then_<outcome> for a test (testing.rs.md)",
+                "Use given_<state>_when_<action>_then_<outcome> for a test (testing-rust skill)",
             );
         }
         let is_lookup =
@@ -249,7 +248,7 @@ impl<'source> NameVisitor<'source> {
             is_lookup && signature.receiver().is_some() && signature.inputs.len() > 1;
         let is_exempt = is_keyed_lookup || is_test || self.is_trait_impl;
         if checks_function_verb && forbidden && !is_exempt {
-            self.report_name(&signature.ident, "Use a specific verb instead of get, map, make, do, handle or process (clean-code.rs.md)");
+            self.report_name(&signature.ident, "Use a specific verb instead of get, map, make, do, handle or process (function-naming.rs.md)");
         }
     }
 
@@ -306,7 +305,7 @@ impl<'source> NameVisitor<'source> {
             .collect()
     }
 
-    pub(crate) const IMPLEMENTATION_NAME_MESSAGE: &'static str = "Name a type by its contract or implementation variant, without Impl, Interface or an I-prefix (arch-package.md)";
+    pub(crate) const IMPLEMENTATION_NAME_MESSAGE: &'static str = "Name a type by its contract or implementation variant, without Impl, Interface or an I-prefix (package-layout.md, Contracts and implementations)";
 }
 
 impl<'ast> Visit<'ast> for NameVisitor<'_> {
@@ -389,12 +388,7 @@ impl<'ast> Visit<'ast> for NameVisitor<'_> {
     }
 
     fn visit_macro(&mut self, item: &'ast syn::Macro) {
-        let is_matches = item
-            .path
-            .segments
-            .last()
-            .is_some_and(|segment| segment.ident == "matches");
-        if is_matches && let Ok(arguments) = parse_matches_arguments.parse2(item.tokens.clone()) {
+        if let Some(arguments) = parse_matches_arguments(item) {
             self.visit_expr(&arguments.scrutinee);
             self.visit_pat(&arguments.pattern);
             if let Some(guard) = &arguments.guard {
@@ -520,28 +514,4 @@ impl<'ast> Visit<'ast> for NameVisitor<'_> {
 struct ModuleScope {
     ordinal: usize,
     module: usize,
-}
-
-struct MatchesArguments {
-    scrutinee: syn::Expr,
-    pattern: syn::Pat,
-    guard: Option<syn::Expr>,
-}
-
-fn parse_matches_arguments(input: ParseStream) -> syn::Result<MatchesArguments> {
-    let scrutinee: syn::Expr = input.parse()?;
-    input.parse::<syn::Token![,]>()?;
-    let pattern = syn::Pat::parse_multi_with_leading_vert(input)?;
-    let mut guard = None;
-    if input.peek(syn::Token![if]) {
-        input.parse::<syn::Token![if]>()?;
-        let condition: syn::Expr = input.parse()?;
-        guard = Some(condition);
-    }
-    input.parse::<Option<syn::Token![,]>>()?;
-    Ok(MatchesArguments {
-        scrutinee,
-        pattern,
-        guard,
-    })
 }

@@ -1,4 +1,5 @@
 use crate::source::model::MacroBody;
+use crate::source::model::MatchesArguments;
 use crate::source::model::SelectPart;
 use crate::source::util::parse_select_arguments;
 use proc_macro2::Punct;
@@ -6,10 +7,13 @@ use proc_macro2::Spacing;
 use proc_macro2::Span;
 use proc_macro2::TokenStream;
 use proc_macro2::TokenTree;
+use quote::quote;
 use syn::Block;
 use syn::Expr;
+use syn::ExprMatch;
 use syn::Item;
 use syn::Macro;
+use syn::Pat;
 use syn::Stmt;
 use syn::Token;
 use syn::parse::ParseStream;
@@ -19,8 +23,54 @@ use syn::visit::Visit;
 
 pub(crate) fn try_parse_macro_arguments(item: &Macro) -> Option<Vec<Expr>> {
     let parser = Punctuated::<Expr, Token![,]>::parse_terminated;
-    let arguments = parser.parse2(item.tokens.clone()).ok()?;
-    Some(arguments.into_iter().collect())
+    if let Ok(arguments) = parser.parse2(item.tokens.clone()) {
+        return Some(arguments.into_iter().collect());
+    }
+    let arguments = parse_matches_arguments(item)?;
+    build_matches_expression(&arguments).map(|expression| vec![Expr::Match(expression)])
+}
+
+fn parse_matches_stream(input: ParseStream) -> syn::Result<MatchesArguments> {
+    let scrutinee: Expr = input.parse()?;
+    input.parse::<Token![,]>()?;
+    let pattern = Pat::parse_multi_with_leading_vert(input)?;
+    let guard = if input.peek(Token![if]) {
+        input.parse::<Token![if]>()?;
+        Some(input.parse::<Expr>()?)
+    } else {
+        None
+    };
+    input.parse::<Option<Token![,]>>()?;
+    if !input.is_empty() {
+        return Err(input.error("unexpected tokens after the matches! pattern"));
+    }
+    Ok(MatchesArguments {
+        scrutinee,
+        pattern,
+        guard,
+    })
+}
+
+pub(crate) fn parse_matches_arguments(item: &Macro) -> Option<MatchesArguments> {
+    let is_matches = item
+        .path
+        .segments
+        .last()
+        .is_some_and(|segment| segment.ident == "matches");
+    if !is_matches {
+        return None;
+    }
+    parse_matches_stream.parse2(item.tokens.clone()).ok()
+}
+
+pub(crate) fn build_matches_expression(arguments: &MatchesArguments) -> Option<ExprMatch> {
+    let scrutinee = &arguments.scrutinee;
+    let pattern = &arguments.pattern;
+    let guard = arguments
+        .guard
+        .as_ref()
+        .map(|condition| quote!(if #condition));
+    syn::parse2(quote!(match (#scrutinee) { #pattern #guard => () })).ok()
 }
 
 pub(crate) fn parse_macro_arguments(item: &Macro) -> Vec<Expr> {

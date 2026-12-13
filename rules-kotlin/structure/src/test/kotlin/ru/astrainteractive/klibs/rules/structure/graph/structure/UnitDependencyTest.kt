@@ -129,4 +129,83 @@ internal class UnitDependencyTest {
             UnitDependency().check(entryPoint).map(StructureViolation::message)
         )
     }
+
+    @Test
+    fun GIVEN_test_only_dependency_on_another_impl_WHEN_checked_THEN_reports_it_as_a_test_dependency() {
+        val impl = BuildUnit(
+            path = ":jail:impl",
+            directory = File("/project"),
+            isEntryPoint = false,
+            isRoot = false,
+            projectDependencies = setOf(":economy:api"),
+            testProjectDependencies = setOf(":economy:impl", ":economy:fake", ":economy:api")
+        )
+
+        val violations = UnitDependency().check(impl)
+
+        assertEquals(listOf(":economy:impl"), violations.map(StructureViolation::subject))
+        assertEquals(
+            "The test dependency :economy:impl is not allowed for :jail:impl: a test source set takes its " +
+                "unit's dependency row plus shared fakes from a fake unit or testFixtures, so depend on an api " +
+                "unit, platform-free core or a fake unit instead.",
+            violations.single().message
+        )
+    }
+
+    @Test
+    fun GIVEN_test_only_dependency_on_a_fake_and_an_api_WHEN_checked_THEN_reports_nothing() {
+        val impl = BuildUnit(
+            path = ":jail:impl",
+            directory = File("/project"),
+            isEntryPoint = false,
+            isRoot = false,
+            projectDependencies = setOf(":economy:api"),
+            testProjectDependencies = setOf(":economy:fake", ":jail:fake", ":core:api")
+        )
+
+        assertEquals(emptyList(), UnitDependency().check(impl))
+    }
+
+    @Test
+    fun GIVEN_production_and_test_violations_WHEN_checked_THEN_reports_each_once_with_its_own_message() {
+        val api = BuildUnit(
+            path = ":jail:api",
+            directory = File("/project"),
+            isEntryPoint = false,
+            isRoot = false,
+            projectDependencies = setOf(":economy:impl"),
+            testProjectDependencies = setOf(":economy:impl", ":other:impl")
+        )
+
+        val violations = UnitDependency().check(api)
+
+        assertEquals(listOf(":economy:impl", ":other:impl"), violations.map(StructureViolation::subject))
+        assertEquals(
+            "An api unit never depends on an impl unit: depend on the api unit next to :economy:impl.",
+            violations.first().message
+        )
+        assertEquals(
+            "The test dependency :other:impl is not allowed for :jail:api: a test source set takes its " +
+                "unit's dependency row plus shared fakes from a fake unit or testFixtures, so depend on an api " +
+                "unit, platform-free core or a fake unit instead.",
+            violations.last().message
+        )
+    }
+
+    @Test
+    fun GIVEN_test_dependency_on_an_entry_point_WHEN_checked_THEN_explains_the_entry_point_boundary() {
+        val impl = BuildUnit(
+            path = ":jail:impl",
+            directory = File("/project"),
+            isEntryPoint = false,
+            isRoot = false,
+            projectDependencies = emptySet(),
+            testProjectDependencies = setOf(":instances:jvm")
+        )
+
+        assertEquals(
+            listOf("Drop :instances:jvm: nothing depends on an entry-point unit."),
+            UnitDependency().check(impl).map(StructureViolation::message)
+        )
+    }
 }

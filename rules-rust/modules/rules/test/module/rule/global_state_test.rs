@@ -119,6 +119,125 @@ fn given_thread_local_state_when_checked_then_reports_the_static_and_not_constan
     );
 }
 
+fn list_util_global_state_lines(source: &str, files: &[(&str, &str)]) -> Vec<String> {
+    let context = crate::test::module::util::read_shape_context(source, files);
+    let mut lines: Vec<String> =
+        crate::check::api::Rule::check(&crate::module::rule::GlobalState, &context)
+            .iter()
+            .map(|finding| {
+                format!(
+                    "{}:{}",
+                    finding.finding.location.path,
+                    finding.finding.location.line.expect("finding line")
+                )
+            })
+            .collect();
+    lines.sort();
+    lines
+}
+
+#[test]
+fn given_static_mut_lock_and_atomic_statics_in_util_when_checked_then_global_state_reports_each() {
+    let lines = list_util_global_state_lines(
+        "mod util { mod state_mut; mod state_mutex; mod state_rwlock; mod state_atomic; }",
+        &[
+            (
+                "util/state_mut.rs",
+                "static mut LIMIT: i64 = 1;\npub(crate) fn read_limit() -> i64 { unsafe { LIMIT } }",
+            ),
+            (
+                "util/state_mutex.rs",
+                "use std::sync::Mutex;\nstatic GUARD: Mutex<i64> = Mutex::new(1);\npub(crate) fn poisoned() -> bool { GUARD.is_poisoned() }",
+            ),
+            (
+                "util/state_rwlock.rs",
+                "use std::sync::RwLock;\nstatic SHARED: RwLock<i64> = RwLock::new(1);\npub(crate) fn poisoned() -> bool { SHARED.is_poisoned() }",
+            ),
+            (
+                "util/state_atomic.rs",
+                "use std::sync::atomic::AtomicUsize;\nstatic COUNTER: AtomicUsize = AtomicUsize::new(0);\npub(crate) fn peek() -> usize { let _ = &COUNTER; 1 }",
+            ),
+        ],
+    );
+    assert_eq!(
+        lines,
+        [
+            "modules/sample/src/util/state_atomic.rs:2",
+            "modules/sample/src/util/state_mut.rs:1",
+            "modules/sample/src/util/state_mutex.rs:2",
+            "modules/sample/src/util/state_rwlock.rs:2",
+        ]
+    );
+}
+
+#[test]
+fn given_cell_and_once_or_lazy_wrapped_statics_in_util_when_checked_then_global_state_reports_each()
+{
+    let lines = list_util_global_state_lines(
+        "mod util { mod state_refcell; mod state_cell; mod state_once_mutex; mod state_lazy_mutex; }",
+        &[
+            (
+                "util/state_refcell.rs",
+                "use std::cell::RefCell;\nstatic SLOT: RefCell<i64> = RefCell::new(1);\npub(crate) fn peek() -> i64 { let _ = &SLOT; 1 }",
+            ),
+            (
+                "util/state_cell.rs",
+                "use std::cell::Cell;\nstatic FLAG: Cell<i64> = Cell::new(1);\npub(crate) fn peek() -> i64 { FLAG.get() }",
+            ),
+            (
+                "util/state_once_mutex.rs",
+                "use std::sync::{Mutex, OnceLock};\nstatic REGISTRY: OnceLock<Mutex<i64>> = OnceLock::new();\npub(crate) fn peek() -> bool { REGISTRY.get().is_some() }",
+            ),
+            (
+                "util/state_lazy_mutex.rs",
+                "use std::sync::{LazyLock, Mutex};\nstatic SHARED: LazyLock<Mutex<i64>> = LazyLock::new(|| Mutex::new(1));\npub(crate) fn peek() -> bool { SHARED.is_poisoned() }",
+            ),
+        ],
+    );
+    assert_eq!(
+        lines,
+        [
+            "modules/sample/src/util/state_cell.rs:2",
+            "modules/sample/src/util/state_lazy_mutex.rs:2",
+            "modules/sample/src/util/state_once_mutex.rs:2",
+            "modules/sample/src/util/state_refcell.rs:2",
+        ]
+    );
+}
+
+#[test]
+fn given_lazy_pattern_and_thread_local_in_util_when_checked_then_global_state_reports_them_and_not_plain_data()
+ {
+    let lines = list_util_global_state_lines(
+        "mod util { mod compiled_pattern; mod hit_count; mod plain_const; mod plain_static; }",
+        &[
+            (
+                "util/compiled_pattern.rs",
+                "use std::sync::LazyLock;\nstatic PATTERN: LazyLock<Regex> = LazyLock::new(|| Regex::new(\"x\"));\npub(crate) fn pattern_len() -> usize { PATTERN.len() }",
+            ),
+            (
+                "util/hit_count.rs",
+                "use std::cell::Cell;\nthread_local! {\n    static HITS: Cell<u32> = Cell::new(0);\n}\npub(crate) fn peek() -> u32 { 1 }",
+            ),
+            (
+                "util/plain_const.rs",
+                "const MAX: i64 = 100;\npub(crate) fn clamp() -> i64 { MAX }",
+            ),
+            (
+                "util/plain_static.rs",
+                "static LIMIT: u32 = 100;\npub(crate) fn read_limit() -> u32 { LIMIT }",
+            ),
+        ],
+    );
+    assert_eq!(
+        lines,
+        [
+            "modules/sample/src/util/compiled_pattern.rs:2",
+            "modules/sample/src/util/hit_count.rs:3",
+        ]
+    );
+}
+
 #[test]
 fn given_persistent_di_policy_pairs_when_checked_then_exact_nodes_and_subjects_match() {
     for half in ["bad", "good"] {

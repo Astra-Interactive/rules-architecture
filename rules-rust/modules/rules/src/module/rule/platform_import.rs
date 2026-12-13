@@ -80,7 +80,7 @@ impl PlatformImport {
             .and_then(|config| config.role);
         let unit_scope = matches!(
             role,
-            Some(Role::CoreApi | Role::StorageContract | Role::Contract)
+            Some(Role::Core | Role::CoreApi | Role::StorageContract | Role::Contract)
         ) || (context.is_plugin_product() && role == Some(Role::Api));
         let domain_scope = ["model", "api", "usecase"].contains(&kind);
         let listener = identity
@@ -99,7 +99,7 @@ impl PlatformImport {
         {
             return None;
         }
-        Some(build_node_finding("PlatformImport", &reference.file, reference.anchor, identity.format_path(), "Keep platform and technology representations behind a contract at their boundary (arch-domain.rs.md; arch-context.md)".to_owned()))
+        Some(build_node_finding("PlatformImport", &reference.file, reference.anchor, identity.format_path(), "Keep platform and technology representations behind a contract at their boundary (domain-shape.rs.md, Platform crates; arch-context.md, The anti-corruption layer)".to_owned()))
     }
 }
 

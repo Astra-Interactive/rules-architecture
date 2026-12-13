@@ -1,14 +1,26 @@
 package ru.astrainteractive.klibs.rules.konsist.ownership.konsist
 
 import com.lemonappdev.konsist.api.Konsist
+import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
+import com.lemonappdev.konsist.api.declaration.KoInterfaceDeclaration
+import com.lemonappdev.konsist.api.declaration.KoObjectDeclaration
+import com.lemonappdev.konsist.api.declaration.KoPropertyDeclaration
 import com.lemonappdev.konsist.api.provider.KoNameProvider
 import com.lemonappdev.konsist.api.provider.KoTextProvider
+import com.lemonappdev.konsist.api.provider.modifier.KoActualModifierProvider
+import com.lemonappdev.konsist.api.provider.modifier.KoVisibilityModifierProvider
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
+import ru.astrainteractive.klibs.rules.konsist.check.konsist.UnitSources
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.packageName
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.topLevelNames
+import ru.astrainteractive.klibs.rules.konsist.layout.model.Kind
+import ru.astrainteractive.klibs.rules.konsist.layout.model.UnitLayout
+import ru.astrainteractive.klibs.rules.konsist.layout.model.Vocabulary
 import ru.astrainteractive.klibs.rules.konsist.ownership.model.OwnershipDeclaration
+import ru.astrainteractive.klibs.rules.konsist.ownership.model.OwnershipSite
 import ru.astrainteractive.klibs.rules.konsist.ownership.model.OwnershipUnit
 import java.io.File
 
@@ -31,15 +43,51 @@ internal class KonsistOwnershipReport {
         return "${file.packageName}.$name".trimStart('.')
     }
 
-    private fun declarations(
+    private fun isListedUtilMember(declaration: Any): Boolean {
+        return when (declaration) {
+            is KoFunctionDeclaration -> !declaration.hasPrivateModifier
+            is KoPropertyDeclaration -> declaration.isExtension && !declaration.hasPrivateModifier
+            else -> false
+        }
+    }
+
+    private fun isUnusualForm(declaration: Any): Boolean {
+        return declaration is KoFunctionDeclaration && (declaration.hasOperatorModifier || declaration.hasInfixModifier)
+    }
+
+    private fun isHolder(declaration: Any): Boolean {
+        return declaration is KoClassDeclaration || declaration is KoInterfaceDeclaration ||
+            declaration is KoObjectDeclaration
+    }
+
+    private fun createLayout(unit: OwnershipUnit, sources: List<KoFileDeclaration>): UnitLayout {
+        return UnitSources.createUnitLayout(
+            sources.map(KoFileDeclaration::packageName).distinct(),
+            null,
+            unit.path,
+            unit.context.kind,
+            Vocabulary(
+                emptySet(),
+                unit.context.technologyWords,
+                emptySet(),
+                emptySet(),
+                emptySet(),
+                emptySet()
+            )
+        )
+    }
+
+    private fun scanSites(
         unit: OwnershipUnit,
         file: KoFileDeclaration,
+        layout: UnitLayout,
         references: KotlinOwnershipReferences
-    ): List<OwnershipDeclaration> {
+    ): List<OwnershipSite> {
         val named = file.classes(includeNested = false, includeLocal = false) +
             file.interfaces(includeNested = false) + file.objects(includeNested = false) +
             file.functions(includeNested = false, includeLocal = false) +
             file.properties(includeNested = false) + file.typeAliases
+        val inUtil = layout.placementOf(file.packageName)?.kind == Kind.UTIL
         return named.map { declaration ->
             val name = qualify(file, (declaration as KoNameProvider).name)
             val text = (declaration as KoTextProvider).text
@@ -49,13 +97,22 @@ internal class KonsistOwnershipReport {
             val relative = File(file.path).relativeToOrSelf(unit.directory).invariantSeparatorsPath
             val wiring = "di" in file.packageName.split('.')
             val resolved = references.resolve(file, text)
-            OwnershipDeclaration(
-                name,
-                unit,
-                "$relative:$line",
-                resolved.names - name,
-                wiring,
-                resolved.ambiguous
+            OwnershipSite(
+                declaration = OwnershipDeclaration(
+                    name,
+                    unit,
+                    "$relative:$line",
+                    resolved.names - name,
+                    wiring,
+                    resolved.ambiguous
+                ),
+                file = "${unit.path} $relative",
+                holder = name.takeIf { isHolder(declaration) },
+                inUtil = inUtil,
+                listed = inUtil && isListedUtilMember(declaration),
+                unusualForm = isUnusualForm(declaration),
+                publicApi = (declaration as? KoVisibilityModifierProvider)?.hasPublicOrDefaultModifier == true,
+                actual = (declaration as? KoActualModifierProvider)?.hasActualModifier == true
             )
         }
     }
@@ -66,11 +123,13 @@ internal class KonsistOwnershipReport {
             .flatMap { file -> file.topLevelNames().map { name -> qualify(file, name) } }
             .toSet()
         val references = KotlinOwnershipReferences(names)
-        val declarations = files.flatMap { (unit, sources) ->
+        val sites = files.flatMap { (unit, sources) ->
+            val layout = createLayout(unit, sources)
             sources.flatMap { file ->
-                declarations(
+                scanSites(
                     unit,
                     file,
+                    layout,
                     references
                 )
             }
@@ -103,6 +162,7 @@ internal class KonsistOwnershipReport {
                 }
             }
         }
-        return ApiOwnershipReport().render(declarations, limitations)
+        return ApiOwnershipReport().render(sites.map(OwnershipSite::declaration), limitations) +
+            UtilOwnershipReport().render(sites)
     }
 }

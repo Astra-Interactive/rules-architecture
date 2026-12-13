@@ -13,7 +13,7 @@ KindShape	modules/sample/src/vote/limiter/limit_items.rs:7	case_sample::vote::li
 ReExportShape	modules/sample/src/vote/limiter/limit_items.rs:7	LIMIT	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 VisibilityTier	modules/sample/src/vote/limiter/limit_items.rs:7	LIMIT	visibility follows the actual workspace users of the item
 KindShape	modules/sample/src/vote/limiter/limit_items.rs:9	case_sample::vote::limiter::compute_window	a role kind holds types and their impls only
-OneTypeFamilyPerFile	modules/sample/src/vote/limiter/limit_items.rs:9	case_sample::vote::limiter::limit_items::compute_window	Place free functions in a function file, separate from a type family (arch-package.rs.md)
+OneTypeFamilyPerFile	modules/sample/src/vote/limiter/limit_items.rs:9	case_sample::vote::limiter::limit_items::compute_window	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
 ReExportShape	modules/sample/src/vote/limiter/limit_items.rs:9	compute_window	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 VisibilityTier	modules/sample/src/vote/limiter/limit_items.rs:9	compute_window	visibility follows the actual workspace users of the item
 KindShape	modules/sample/src/vote/limiter/vote_cooldown.rs:1	case_sample::vote::limiter::VoteCooldown	a type in the `limiter` kind ends with `Limiter`, the kind's word

@@ -179,7 +179,7 @@ impl RootFileShape {
             Self::report(
                 file,
                 item,
-                "declare the test tree as an inline block: #[cfg(test)] #[path = \"../test\"] mod test { … } (arch-package.rs.md, Tests)",
+                "declare the test tree as an inline block: #[cfg(test)] #[path = \"../test\"] mod test { … } (package-layout.rs.md, Tests)",
                 findings,
             );
         }

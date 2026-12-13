@@ -11,12 +11,14 @@ import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtUserType
 import ru.astrainteractive.klibs.rules.detekt.util.isComponentDefaults
+import ru.astrainteractive.klibs.rules.detekt.util.isPrivateConstantsObject
 
 /**
  * Reports a file that holds more than one type family: a top-level function beside a top-level class, interface
  * or object (a composable beside a class included, since a composable file declares no class), and any type beside
  * another family. One sealed type and its variants form one family; unrelated data and value types do not. The
- * public `<Component>Defaults` object of a design-system component sits in its composable's file and is no family.
+ * public `<Component>Defaults` object of a design-system component sits in its composable's file and is no family,
+ * and neither is the `private object` of constants a composable file holds (`arch-package.md`, Files).
  */
 internal class OneTypeFamilyPerFile(config: Config) : Rule(config, DESCRIPTION) {
 
@@ -33,7 +35,8 @@ internal class OneTypeFamilyPerFile(config: Config) : Rule(config, DESCRIPTION) 
                     "class; move '$typeName' to its own file."
             } else {
                 "'${function.name}' sits beside the type '$typeName': a file that declares a class holds no " +
-                    "top-level function; make it a private member or an extension in util/<Subject>Ext.kt."
+                    "top-level function; a step of the class → its private member; a general operation → " +
+                    "util/<Subject>Ext.kt of the level."
             }
             report(Finding(Entity.atName(function), message))
         }
@@ -41,10 +44,12 @@ internal class OneTypeFamilyPerFile(config: Config) : Rule(config, DESCRIPTION) 
 
     override fun visitKtFile(file: KtFile) {
         super.visitKtFile(file)
+        val functions = file.declarations.filterIsInstance<KtNamedFunction>()
+        val isComposableFile = functions.any { function -> function.hasAnnotation(COMPOSABLE) }
         val types = file.declarations
             .filterIsInstance<KtClassOrObject>()
             .filterNot(KtClassOrObject::isComponentDefaults)
-        val functions = file.declarations.filterIsInstance<KtNamedFunction>()
+            .filterNot { declaration -> isComposableFile && declaration.isPrivateConstantsObject() }
         if (types.isNotEmpty()) reportFunctions(functions, types.first().name)
         val sealedRoot = types.filterIsInstance<KtClass>().firstOrNull(KtClass::isSealed)
         types.forEachIndexed { index, declaration ->

@@ -70,7 +70,7 @@ impl Rule for NamespaceType {
                     continue;
                 }
                 if Self::is_namespace(index, identity, item) {
-                    findings.push(build_node_finding("NamespaceType", &item.file, item.span, format!("{}::{}", format_module_path(&index.crate_name, &index.modules[item.module].module.path), item.name), "Use module functions instead of a fieldless namespace type (arch-package.rs.md)".to_owned()));
+                    findings.push(build_node_finding("NamespaceType", &item.file, item.span, format!("{}::{}", format_module_path(&index.crate_name, &index.modules[item.module].module.path), item.name), "Use module functions instead of a fieldless namespace type (package-layout.rs.md, What goes in one file)".to_owned()));
                 }
             }
         }

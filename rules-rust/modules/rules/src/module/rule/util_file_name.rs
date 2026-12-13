@@ -289,7 +289,7 @@ impl Rule for UtilFileName {
                     rule_id: RuleId("UtilFileName".to_owned()),
                     location: Location { path: declaration.file.clone(), line: Some(declaration.span.start.line) },
                     subject: format_module_path(&module.id.crate_name, &module.id.path),
-                    message: format!("`{name}.rs` does not name what its functions do (arch-package.rs.md, What goes in one file)"),
+                    message: format!("`{name}.rs` does not name what its functions do (package-layout.rs.md, What goes in one file)"),
                 },
                 anchor: Anchor::Module { module: module.id.clone(), file: declaration.file.clone(), body_file: declaration.body_file.clone(), declaration: declaration.span },
             })
