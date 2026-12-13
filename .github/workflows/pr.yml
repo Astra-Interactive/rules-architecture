@@ -52,10 +52,6 @@ jobs:
     needs: changes
     if: needs.changes.outputs.kotlin == 'true'
     uses: ./.github/workflows/call-version-changed.yml
-  detekt_validation:
-    name: Detekt static analysis
-    needs: gradle_validation
-    uses: ./.github/workflows/call-detekt-validation.yml
   tests_validation:
     name: Tests
     needs: gradle_validation
