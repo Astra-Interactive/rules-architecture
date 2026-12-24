@@ -79,8 +79,6 @@ internal class DetektPlugin : Plugin<Project> {
             )
             task.exclude(NestedBuildSpec)
 
-            task.parallel.set(true)
-
             task.buildUponDefaultConfig.set(true)
 
             task.allRules.set(true)
