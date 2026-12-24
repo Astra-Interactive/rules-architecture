@@ -42,7 +42,6 @@ import ru.astrainteractive.klibs.rules.gradle.linter.util.dependencyInputs
 import ru.astrainteractive.klibs.rules.gradle.linter.util.explicitApiMode
 import ru.astrainteractive.klibs.rules.gradle.linter.util.findAliasPrefixFindings
 import ru.astrainteractive.klibs.rules.gradle.linter.util.findBuildFindings
-import ru.astrainteractive.klibs.rules.gradle.linter.util.findUnitTechnologyWords
 import ru.astrainteractive.klibs.rules.gradle.linter.util.hasMikroCoreInCatalog
 import ru.astrainteractive.klibs.rules.gradle.linter.util.productionProjectDependencies
 import ru.astrainteractive.klibs.rules.gradle.linter.util.readUnitBuild
@@ -182,7 +181,7 @@ internal class LinterPlugin : Plugin<Project> {
         rootPackage.set(extension.rootPackage)
         androidNamespace.set(project.provider { project.androidNamespace() })
         entryPointWords.set(extension.entryPointWords)
-        technologyWords.set(project.findUnitTechnologyWords(extension))
+        technologyWords.set(extension.technologyWords)
         pluralConcepts.set(extension.pluralConcepts)
         platformClasses.set(extension.platformClasses)
         extensionKinds.set(extension.extensionKinds)

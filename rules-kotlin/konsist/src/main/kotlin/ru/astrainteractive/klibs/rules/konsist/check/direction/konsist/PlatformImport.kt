@@ -16,7 +16,9 @@ import ru.astrainteractive.klibs.rules.konsist.layout.model.Kind
  * Reports a platform, framework or ORM import in `model`, `api` and `usecase`, and anywhere in an `api` unit,
  * which holds platform-free code only. An import is a platform import when it starts with a built-in framework prefix
  * (Decompose's `com.arkivanov` among them) or when a package segment of an import from outside the unit is one of
- * the project's technology words.
+ * the project's configured `technologyWords`. The words derived from the unit's libraries name technology packages
+ * only: an ordinary library is no platform because the unit depends on it.
+ *
  * Mixed app core admits common Ktor client wiring in `di` and Android types in Android-only `util` source sets. Platform and technology units keep their explicit model, contract and use-case
  * boundaries; their implementation packages may import their platform. In a Compose UI unit, `model` and the UI kinds
  * may import Compose: an `api` unit whose state holder declares `Render()` is such a unit. The UI kinds of an `api`
@@ -43,7 +45,7 @@ internal class PlatformImport : ArchitectureCheck {
 
     private fun isPlatformReference(sources: UnitSources, reference: String): Boolean {
         if (FRAMEWORK_PREFIXES.any(reference::startsWith)) return true
-        val technologyWords = sources.layout.vocabulary.technologyWords
+        val technologyWords = sources.configuredTechnologyWords
         if (technologyWords.isEmpty() || sources.packageOfImport(reference) != null) return false
         val packageName = if (reference.endsWith(".*")) {
             reference.removeSuffix(".*")

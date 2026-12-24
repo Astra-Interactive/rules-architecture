@@ -442,7 +442,8 @@ The last column names the document section each check enforces.
 - Technology words come from the unit's libraries: the last segment of the group and the first word of the
   artifact (`org.mongodb:mongodb-driver-kotlin-coroutine` gives `mongodb`), also cut at a camel-case boundary
   (`VaultAPI` gives `vaultapi` and `vault`), generic words such as `core` and `runtime` aside. `technologyWords`
-  adds to them.
+  adds to them. The words of the libraries only name technology packages; `PlatformImport` judges an import by the
+  built-in framework list and the configured `technologyWords`.
 - `RunCatchingCancellation` accepts the inline `CancellationException` check only when mikro-core is not in the
   version catalog.
 - `TryCastOverSafeCast` speaks only when mikro-core is in the version catalog (`mikroCore: true`); detekt's own
