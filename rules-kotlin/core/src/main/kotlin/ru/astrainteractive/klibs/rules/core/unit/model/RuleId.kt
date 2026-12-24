@@ -1,7 +1,11 @@
 package ru.astrainteractive.klibs.rules.core.unit.model
 
 /** Stable identifiers for checks owned by this plugin. */
-public enum class RuleId(public val ruleName: String, public val engine: Engine) {
+public enum class RuleId(
+    public val ruleName: String,
+    public val engine: Engine,
+    public val level: Level = Level.ERROR
+) {
     CONTAINER_SOURCES("ContainerSources", Engine.STRUCTURE),
     NESTED_UNIT("NestedUnit", Engine.STRUCTURE),
     PROJECT_DIR_MATCHES_PATH("ProjectDirMatchesPath", Engine.STRUCTURE),
@@ -37,7 +41,7 @@ public enum class RuleId(public val ruleName: String, public val engine: Engine)
     KIND_IMPORT_DIRECTION("KindImportDirection", Engine.KONSIST),
     PLURAL_PACKAGE_NAME("PluralPackageName", Engine.KONSIST),
     DI_PLACEMENT("DiPlacement", Engine.KONSIST),
-    PLATFORM_IMPORT("PlatformImport", Engine.KONSIST),
+    PLATFORM_IMPORT("PlatformImport", Engine.KONSIST, Level.WARNING),
     FORBIDDEN_PACKAGE_NAME("ForbiddenPackageName", Engine.KONSIST),
     PLATFORM_PACKAGE("PlatformPackage", Engine.KONSIST),
     CONTRACT_UNIT_SHAPE("ContractUnitShape", Engine.KONSIST),
@@ -141,4 +145,6 @@ public enum class RuleId(public val ruleName: String, public val engine: Engine)
     VERB_RETURN_TYPE("VerbReturnType", Engine.DETEKT);
 
     public enum class Engine { STRUCTURE, BUILD, KONSIST, DETEKT }
+
+    public enum class Level { ERROR, WARNING }
 }

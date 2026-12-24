@@ -148,7 +148,8 @@ klibs.rules.unitDependencyChecks=false
 | `architectureCheck`              | Konsist and structure checks of the unit; part of `check`                                      |
 | `architectureGraphCheck`         | root: cycles in the unit graph, dependencies on an entry point; part of root `check`           |
 | `architectureApiOwnershipReport` | root: API used by only one implementation unit, and `util` members with one production user, to `build/reports/architecture/api-ownership.txt` |
-| `architectureBaseline`           | writes findings that cannot carry `@Suppress` to `architecture-baseline.txt`                   |
+| `architectureWarnings`           | prints the warnings of the unit's last `architectureCheck`; runs by itself after that task     |
+| `architectureBaseline`           | writes errors that cannot carry `@Suppress` to `architecture-baseline.txt`                     |
 | `detektFormat`                   | detekt with auto-correct                                                                       |
 
 </details>
@@ -208,7 +209,7 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 | `LocalOrInnerClass`         | a class inside a function, an `inner class`                                      |
 | `ModelInitShape`            | a statement in the `init` block of a `model` type other than `require`, `requireNotNull`, `check` or `checkNotNull` |
 | `DataClassDefaultValue`     | a default value in a data class that is not `@Serializable`                      |
-| `SerialNameNotProvided`     | a property of a `@Serializable` class without `@SerialName`                      |
+| `SerialNameNotProvided`     | a property of a `@Serializable` class without `@SerialName`; one without a backing field (computed, abstract, delegated) is not serialized and is exempt |
 | `AnonymousTuple`            | `Pair` and `Triple` outside `mapOf(a to b)` and a library's `Pair` parameter     |
 | `ActualFileSuffix`          | an `actual` in a file without a platform suffix (`Name.android.kt`)              |
 | `KDocHtmlTag`               | Javadoc HTML (`<p>`, `<code>`) in KDoc                                           |
@@ -316,7 +317,7 @@ The last column names the document section each check enforces.
 | `RootPackagePath` | a root package that does not end with the unit name | `arch-package.md`, Units 3; `arch-package.kt.md`, Packages and directories |
 | `KindImportDirection` | an import or qualified reference against the direction table: `model` imports only `model`; an `api` contract imports `model` and no other contract, except a type used solely as a parameter of its nested `fun interface Factory` whose function returns the enclosing contract; an implementation imports another implementation only from its own technology package, or, in a unit that is wholly one technology or platform, from any implementation of the unit; `util` imports `model`, `util`, `theme`, the data, enum and sealed types and the data objects nested in a contract and no other part of it, and `table`, `entity`, `database` in a technology unit; a role kind imports `model`, `util` and role kinds, and only use cases, implementations, entry-point kinds and `di` import it; a `fake` imports `api`, `model`, `util` and other fakes, and, whichever kind holds them, an interface of the unit that a class of its file implements (a DI-module interface in `di`) and the types its `override` members name; a screen imported by anything but what hosts or opens it; a domain model, contract or use case that imports a framework registration interface; `di` imported by anything but `di`, the entry point's root classes and a fake of a DI-module interface, which names that interface | `unit-dependencies.md`, Inside a unit |
 | `PackageDependencyCycle` | an import cycle between the packages of one compilation | `unit-dependencies.md`, Inside a unit |
-| `PlatformImport` | a platform or ORM import (Decompose's `com.arkivanov` included, allowed in the UI kinds of an `Api` unit), or an import from outside the unit with a package segment that is a configured technology word, in `model`, `api`, `usecase` or an `Api` unit, a framework's exception subclass in `model` allowed only in the entry-point and platform units; in `viewmodel` and `feature` of any unit, a Compose UI import (`androidx.compose` or `org.jetbrains.compose` `ui`, `foundation`, `material`, `material3`, `graphics`, `text`, `animation`), `androidx.compose.runtime` aside | `domain-shape.md`, Platform imports; `domain-shape.kt.md`, Platform imports; `arch-package.md`, Contracts and implementations; `unit-dependencies.md`, The dependency graph |
+| `PlatformImport` | (a warning, the build passes) a platform or ORM import (Decompose's `com.arkivanov` included, allowed in the UI kinds of an `Api` unit), or an import from outside the unit with a package segment that is a configured technology word, in `model`, `api`, `usecase` or an `Api` unit, a framework's exception subclass in `model` allowed only in the entry-point and platform units; in `viewmodel` and `feature` of any unit, a Compose UI import (`androidx.compose` or `org.jetbrains.compose` `ui`, `foundation`, `material`, `material3`, `graphics`, `text`, `animation`), `androidx.compose.runtime` aside | `domain-shape.md`, Platform imports; `domain-shape.kt.md`, Platform imports; `arch-package.md`, Contracts and implementations; `unit-dependencies.md`, The dependency graph |
 | `ContractPlacement` | an interface outside `api`, an implementation inside `api`, a `network`/`local`/`remote` package | `arch-package.md`, Contracts and implementations; `package-layout.md`, Contracts and implementations (`network`/`local`/`remote`) |
 | `EntityContract` | an interface in `api` named like a class in the `model` of the same concept | `domain-shape.md`, Entity interface |
 | `UseCaseShape` | a use case outside `usecase`, with several entries, taking another or passing through | `domain-shape.md`, Use case shape |
@@ -415,7 +416,11 @@ The last column names the document section each check enforces.
 - `Platform`, `CorePlatform` and `Technology` units keep implementations directly in concept packages.
 - `Checks` exceptions need a non-blank reason. An allowed dependency still counts for cycles. Disable
   `UNIT_DEPENDENCY_CYCLE` only at the root.
-- Findings go to `build/reports/architecture/violations.txt`, accepted exceptions to
+- A finding is an error or a warning. `PlatformImport` is the one warning; every other architecture check reports
+  errors. An error fails `architectureCheck`. A warning never does: it is there to be seen and kept in mind. The
+  build prints the warnings after each `architectureCheck`, also when it is up to date or failed.
+  `architectureBaseline` accepts errors only; `@Suppress("PlatformImport")` and `Checks` work for a warning too.
+- Findings go to `build/reports/architecture/violations.txt`, a warning marked `WARNING`, accepted exceptions to
   `build/reports/architecture/policy.txt`. `Checks` affect only this linter's rules.
 - `unitKind(UnitKind.API)` still works and gives the role's default policy. Repeating a declaration is fine;
   conflicting declarations fail the configuration.
@@ -437,7 +442,8 @@ The last column names the document section each check enforces.
 - Technology words come from the unit's libraries: the last segment of the group and the first word of the
   artifact (`org.mongodb:mongodb-driver-kotlin-coroutine` gives `mongodb`), also cut at a camel-case boundary
   (`VaultAPI` gives `vaultapi` and `vault`), generic words such as `core` and `runtime` aside. `technologyWords`
-  adds to them.
+  adds to them. The words of the libraries only name technology packages; `PlatformImport` judges an import by the
+  built-in framework list and the configured `technologyWords`.
 - `RunCatchingCancellation` accepts the inline `CancellationException` check only when mikro-core is not in the
   version catalog.
 - `TryCastOverSafeCast` speaks only when mikro-core is in the version catalog (`mikroCore: true`); detekt's own

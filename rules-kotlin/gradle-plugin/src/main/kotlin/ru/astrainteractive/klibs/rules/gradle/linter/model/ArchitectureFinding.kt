@@ -18,6 +18,7 @@ internal data class ArchitectureFinding(
 
     companion object {
         const val FIELD_SEPARATOR = "\t"
+        const val WARNING_MARK = "WARNING "
         private const val FIELD_COUNT = 4
 
         /**
