@@ -118,6 +118,43 @@ style:
         reason: 'Read the resource with an asPainter() extension.'
       - value: 'androidx.compose.ui.res.stringResource'
         reason: 'Read the resource with an asComposableString() extension.'
+  # Server work runs in coroutines; a permission is granted by the permission plugin, which keeps and shows it.
+  # The class that implements the main dispatcher suppresses both instances by their full names.
+  ForbiddenImport/bukkit:
+    active: true
+    forbiddenImports:
+      - value: 'org.bukkit.scheduler.*'
+        reason: 'Launch a coroutine on the server''s main dispatcher instead of using the Bukkit scheduler.'
+      - value: 'org.bukkit.permissions.PermissionAttachment'
+        reason: 'Give the permission through a permission plugin''s API behind an interface.'
+  # Catches server.scheduler.runTask(…) and player.addAttachment(…), which need no import of the banned type.
+  ForbiddenMethodCall/bukkit:
+    active: true
+    methods:
+      - value: 'org.bukkit.scheduler.BukkitScheduler.runTask'
+        reason: 'Launch a coroutine on the server''s main dispatcher instead of using the Bukkit scheduler.'
+      - value: 'org.bukkit.scheduler.BukkitScheduler.runTaskAsynchronously'
+        reason: 'Launch a coroutine on the server''s main dispatcher instead of using the Bukkit scheduler.'
+      - value: 'org.bukkit.scheduler.BukkitScheduler.runTaskLater'
+        reason: 'Launch a coroutine on the server''s main dispatcher instead of using the Bukkit scheduler.'
+      - value: 'org.bukkit.scheduler.BukkitScheduler.runTaskLaterAsynchronously'
+        reason: 'Launch a coroutine on the server''s main dispatcher instead of using the Bukkit scheduler.'
+      - value: 'org.bukkit.scheduler.BukkitScheduler.runTaskTimer'
+        reason: 'Launch a coroutine on the server''s main dispatcher instead of using the Bukkit scheduler.'
+      - value: 'org.bukkit.scheduler.BukkitScheduler.runTaskTimerAsynchronously'
+        reason: 'Launch a coroutine on the server''s main dispatcher instead of using the Bukkit scheduler.'
+      - value: 'org.bukkit.scheduler.BukkitScheduler.scheduleSyncDelayedTask'
+        reason: 'Launch a coroutine on the server''s main dispatcher instead of using the Bukkit scheduler.'
+      - value: 'org.bukkit.scheduler.BukkitScheduler.scheduleSyncRepeatingTask'
+        reason: 'Launch a coroutine on the server''s main dispatcher instead of using the Bukkit scheduler.'
+      - value: 'org.bukkit.scheduler.BukkitScheduler.scheduleAsyncDelayedTask'
+        reason: 'Launch a coroutine on the server''s main dispatcher instead of using the Bukkit scheduler.'
+      - value: 'org.bukkit.scheduler.BukkitScheduler.scheduleAsyncRepeatingTask'
+        reason: 'Launch a coroutine on the server''s main dispatcher instead of using the Bukkit scheduler.'
+      - value: 'org.bukkit.scheduler.BukkitScheduler.callSyncMethod'
+        reason: 'Launch a coroutine on the server''s main dispatcher instead of using the Bukkit scheduler.'
+      - value: 'org.bukkit.permissions.Permissible.addAttachment'
+        reason: 'Give the permission through a permission plugin''s API behind an interface.'
   # Model/framework boundaries are checked by Konsist PlatformImport, which knows compilation dependencies,
   # technology-unit roles and the framework-exception inheritance exception. A path-only ban overrides those facts.
   ForbiddenImport/time:

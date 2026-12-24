@@ -160,7 +160,9 @@ klibs.rules.unitDependencyChecks=false
 `check` runs `detekt` without type resolution, so run `architectureLint` to see every finding.
 
 Suppress a finding of any rule below with `@Suppress("RuleName")` on a declaration or `@file:Suppress("RuleName")`
-on a file.
+on a file. A finding of a named instance is suppressed by its full name, and one of an import only on the file: the class
+that implements the main dispatcher itself carries `@Suppress("ForbiddenMethodCall/bukkit")` on its `dispatch` and, if it
+imports the scheduler, `@file:Suppress("ForbiddenImport/bukkit")`.
 
 ### 🔍 Checks
 
@@ -541,6 +543,12 @@ architecture:
 - `ForbiddenImport`: `kotlinx.datetime.Instant`/`Clock`, `java.util.Date`; `java.time` and `Calendar` outside
   technology packages; `suspendCoroutine`, `trySendBlocking`, `Timer`, `Handler`, `thread`; `Executor` outside `core`; `CompletableFuture` outside technology
   packages; `painterResource` and `stringResource` outside `util`.
+- `ForbiddenImport/bukkit` and `ForbiddenMethodCall/bukkit` (*types*): the Bukkit scheduler (`org.bukkit.scheduler.*`,
+  the `run…`, `schedule…` and `callSyncMethod` methods of `BukkitScheduler`), replaced by coroutines on the server's main
+  dispatcher, and `PermissionAttachment` with `Permissible.addAttachment`, replaced by a permission plugin's API behind
+  an interface.
+- A `Rule/name` entry is one instance of the rule. A project adds its own bans as an instance with a new name; an
+  instance with a bundled name, or a list under the plain `ForbiddenImport`, replaces the bundled list.
 - `DataClassContainsFunctions` and `DataClassShouldBeImmutable`: a data class holds fields only.
 - `ForbiddenComment` for region markers and separators, `WildcardImport` with no exceptions, ktlint
   `ImportOrdering`, `RedundantVisibilityModifier`, `GlobalCoroutineUsage`, lowercase `PackageNaming` (`[a-z]+(\.[a-z][a-z0-9]*)*`, in the bundled `detekt.yml` too),
