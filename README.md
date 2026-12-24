@@ -209,7 +209,7 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 | `LocalOrInnerClass`         | a class inside a function, an `inner class`                                      |
 | `ModelInitShape`            | a statement in the `init` block of a `model` type other than `require`, `requireNotNull`, `check` or `checkNotNull` |
 | `DataClassDefaultValue`     | a default value in a data class that is not `@Serializable`                      |
-| `SerialNameNotProvided`     | a property of a `@Serializable` class without `@SerialName`                      |
+| `SerialNameNotProvided`     | a property of a `@Serializable` class without `@SerialName`; one without a backing field (computed, abstract, delegated) is not serialized and is exempt |
 | `AnonymousTuple`            | `Pair` and `Triple` outside `mapOf(a to b)` and a library's `Pair` parameter     |
 | `ActualFileSuffix`          | an `actual` in a file without a platform suffix (`Name.android.kt`)              |
 | `KDocHtmlTag`               | Javadoc HTML (`<p>`, `<code>`) in KDoc                                           |
