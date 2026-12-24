@@ -14,6 +14,8 @@ import org.gradle.work.DisableCachingByDefault
 import ru.astrainteractive.klibs.rules.core.unit.util.toUnitContext
 import ru.astrainteractive.klibs.rules.gradle.linter.model.ArchitectureFinding
 import ru.astrainteractive.klibs.rules.gradle.linter.util.describe
+import ru.astrainteractive.klibs.rules.gradle.linter.util.isWarning
+import ru.astrainteractive.klibs.rules.gradle.linter.util.toReportLine
 import java.io.File
 
 @DisableCachingByDefault(because = "The check is cheap next to the cost of storing a failing result")
@@ -51,6 +53,8 @@ internal abstract class ArchitectureCheckTask : ArchitectureTask() {
 
     @TaskAction
     fun check() {
+        val report = reportFile.get().asFile
+        report.delete()
         val policy = unitContext.get().toUnitContext().policy.checks
         val policyReport = policyReportFile.get().asFile
         policyReport.parentFile.mkdirs()
@@ -65,11 +69,11 @@ internal abstract class ArchitectureCheckTask : ArchitectureTask() {
         policyReport.writeText(policyText)
         val accepted = readBaseline()
         val findings = findFindings().filterNot { finding -> finding.baselineKey in accepted }
-        val report = reportFile.get().asFile
         report.parentFile.mkdirs()
-        report.writeText(findings.joinToString(separator = "") { finding -> finding.describe() + "\n" })
-        if (findings.isEmpty()) return
-        throw GradleException(failureMessage(findings))
+        report.writeText(findings.joinToString(separator = "") { finding -> finding.toReportLine() + "\n" })
+        val errors = findings.filterNot(ArchitectureFinding::isWarning)
+        if (errors.isEmpty()) return
+        throw GradleException(failureMessage(errors))
     }
 
     init {

@@ -35,6 +35,7 @@ import ru.astrainteractive.klibs.rules.gradle.linter.task.gradle.ArchitectureBas
 import ru.astrainteractive.klibs.rules.gradle.linter.task.gradle.ArchitectureCheckTask
 import ru.astrainteractive.klibs.rules.gradle.linter.task.gradle.ArchitectureGraphTask
 import ru.astrainteractive.klibs.rules.gradle.linter.task.gradle.ArchitectureTask
+import ru.astrainteractive.klibs.rules.gradle.linter.task.gradle.ArchitectureWarningsTask
 import ru.astrainteractive.klibs.rules.gradle.linter.task.gradle.DetektSettingsTask
 import ru.astrainteractive.klibs.rules.gradle.linter.util.androidNamespace
 import ru.astrainteractive.klibs.rules.gradle.linter.util.dependencyInputs
@@ -287,6 +288,18 @@ internal class LinterPlugin : Plugin<Project> {
         }
     }
 
+    private fun Project.registerWarningsTask(checkTask: TaskProvider<ArchitectureCheckTask>) {
+        val warningsTask = tasks.register(
+            WARNINGS_TASK_NAME,
+            ArchitectureWarningsTask::class.java
+        ) { task ->
+            task.description = "Prints the warnings in the last report of $CHECK_TASK_NAME"
+            task.projectPath.set(path)
+            task.reportFile.set(layout.buildDirectory.file(CHECK_REPORT_PATH))
+        }
+        checkTask.configure { task -> task.finalizedBy(warningsTask) }
+    }
+
     private fun Project.findCatalogFindings(): List<ArchitectureFinding> {
         // Every unit sees the same catalogs, so only the root of the build reports them
         if (path != isolated.rootProject.path) return emptyList()
@@ -337,7 +350,7 @@ internal class LinterPlugin : Plugin<Project> {
             )
             task.baseline.from(target.layout.projectDirectory.file(BASELINE_FILE_NAME))
             task.baselineTaskPath.set("${target.path.removeSuffix(":")}:$BASELINE_TASK_NAME")
-            task.reportFile.set(target.layout.buildDirectory.file("reports/architecture/violations.txt"))
+            task.reportFile.set(target.layout.buildDirectory.file(CHECK_REPORT_PATH))
         }
         val baselineTask = target.tasks.register(
             BASELINE_TASK_NAME,
@@ -359,6 +372,7 @@ internal class LinterPlugin : Plugin<Project> {
             baselineTask
         )
         target.attachCheckTask(checkTask)
+        target.registerWarningsTask(checkTask)
         val lintTask = target.tasks.register(LINT_TASK_NAME) { task ->
             task.group = LifecycleBasePlugin.VERIFICATION_GROUP
             task.description = "Runs every check of the linter, detekt with type resolution included, but no tests"
@@ -374,6 +388,8 @@ internal class LinterPlugin : Plugin<Project> {
     companion object {
         const val CHECK_TASK_NAME = "architectureCheck"
         const val LINT_TASK_NAME = "architectureLint"
+        const val WARNINGS_TASK_NAME = "architectureWarnings"
+        private const val CHECK_REPORT_PATH = "reports/architecture/violations.txt"
         private const val DETEKT_FORMAT_TASK_NAME = "detektFormat"
         private const val DETEKT_TASK_NAME = "detekt"
         const val GRAPH_CHECK_TASK_NAME = "architectureGraphCheck"

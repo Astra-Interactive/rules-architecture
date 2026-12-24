@@ -5,6 +5,7 @@ import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import ru.astrainteractive.klibs.rules.gradle.linter.model.ArchitectureFinding
+import ru.astrainteractive.klibs.rules.gradle.linter.util.isWarning
 
 @DisableCachingByDefault(because = "The baseline is a source file of the project, not a build output to cache")
 internal abstract class ArchitectureBaselineTask : ArchitectureTask() {
@@ -13,7 +14,11 @@ internal abstract class ArchitectureBaselineTask : ArchitectureTask() {
 
     @TaskAction
     fun writeBaseline() {
-        val keys = findFindings().map(ArchitectureFinding::baselineKey).distinct().sorted()
+        val keys = findFindings()
+            .filterNot(ArchitectureFinding::isWarning)
+            .map(ArchitectureFinding::baselineKey)
+            .distinct()
+            .sorted()
         val file = baselineFile.get().asFile
         if (keys.isEmpty()) {
             file.delete()
