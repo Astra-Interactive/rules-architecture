@@ -12,9 +12,6 @@ import java.io.DataInputStream
 import java.io.IOException
 import java.util.Base64
 
-private const val LEGACY_UNIT_CONTEXT_TRANSPORT_VERSION = 2
-private const val PREVIOUS_UNIT_CONTEXT_TRANSPORT_VERSION = 3
-
 public fun String.toUnitKindOrNull(): UnitKind? = UnitKind.entries.find { kind -> kind.cliName == this }
 
 public fun String.toProductKindOrNull(): ProductKind? = ProductKind.entries.find { kind -> kind.name == this }
@@ -71,7 +68,7 @@ private fun readCompilations(input: DataInputStream, version: Int): List<UnitCon
         }
         val dependencies = readStrings(input)
         val sourceSets = readSourceSets(input)
-        val compiledSourceSets = if (version >= UNIT_CONTEXT_TRANSPORT_VERSION) readSourceSets(input) else sourceSets
+        val compiledSourceSets = if (version >= UnitContext.TRANSPORT_VERSION) readSourceSets(input) else sourceSets
         UnitContext.Compilation(
             name,
             sourceSets,
@@ -88,9 +85,9 @@ public fun String.toUnitContext(): UnitContext {
     return try {
         DataInputStream(ByteArrayInputStream(bytes)).use { input ->
             val version = input.readInt()
-            val isLegacy = version == LEGACY_UNIT_CONTEXT_TRANSPORT_VERSION
-            val isPrevious = version == PREVIOUS_UNIT_CONTEXT_TRANSPORT_VERSION
-            val isCurrent = version == UNIT_CONTEXT_TRANSPORT_VERSION
+            val isLegacy = version == UnitContext.LEGACY_TRANSPORT_VERSION
+            val isPrevious = version == UnitContext.PREVIOUS_TRANSPORT_VERSION
+            val isCurrent = version == UnitContext.TRANSPORT_VERSION
             require(isLegacy || isPrevious || isCurrent) { "Unsupported unit context transport version $version" }
             val kindName = input.readUTF()
             val kind = requireNotNull(kindName.toUnitKindOrNull()) { "Unknown unit kind '$kindName'" }

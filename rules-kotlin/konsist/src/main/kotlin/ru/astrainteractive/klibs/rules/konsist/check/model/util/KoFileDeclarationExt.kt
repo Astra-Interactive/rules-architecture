@@ -10,7 +10,6 @@ import java.io.File
 private val NON_CODE = Regex(
     """\"\"\"[\s\S]*?\"\"\"|//[^\n]*|/\*[\s\S]*?\*/|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'"""
 )
-private const val FACTORY_NAME = "Factory"
 private val QUALIFIED_REFERENCE =Regex("""\b(?:[a-z_]\w*\.)+[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*""")
 
 /**
@@ -65,7 +64,7 @@ internal fun KoFileDeclaration.isFactoryParameterOnly(reference: String): Boolea
     val usage = Regex("""\b${Regex.escape(visibleName)}\b""")
     val parameterTypes = interfaces(includeNested = false).flatMap { contract ->
         contract.interfaces(includeNested = false)
-            .filter { nested -> nested.name == FACTORY_NAME && nested.hasFunModifier }
+            .filter { nested -> nested.name == "Factory" && nested.hasFunModifier }
             .flatMap { factory -> factory.functions(includeNested = false) }
             .filter { function -> function.returnType?.text?.trim()?.removeSuffix("?") == contract.name }
             .flatMap { function -> function.parameters.map { parameter -> parameter.type.text } }

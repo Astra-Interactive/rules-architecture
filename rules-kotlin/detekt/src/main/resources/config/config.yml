@@ -164,6 +164,8 @@ architecture:
     active: true
   ThrowInsideRunCatching:
     active: true
+  TopLevelConstant:
+    active: true
   TrivialLambdaReference:
     active: true
   TryCastOverSafeCast:

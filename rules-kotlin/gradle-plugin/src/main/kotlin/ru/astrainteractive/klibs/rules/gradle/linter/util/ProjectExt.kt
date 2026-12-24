@@ -34,33 +34,7 @@ import ru.astrainteractive.klibs.rules.structure.unit.structure.isPlatformUnitNa
 import ru.astrainteractive.klibs.rules.structure.unit.structure.isTechnologyUnitName
 import java.io.File
 
-private const val ENTRY_POINT_PATH_PREFIX = ":instances:"
-
-private const val CORE_SEGMENT = "core"
-
-private const val MIKRO_CORE = "mikro-core"
-
 private val ENTRY_POINT_PLUGIN_IDS = listOf("application", "com.android.application")
-
-private const val MULTIPLATFORM_PLUGIN_ID = "org.jetbrains.kotlin.multiplatform"
-
-private const val PUBLISH_PLUGIN_ID = "maven-publish"
-
-private const val API_CONFIGURATION = "api"
-
-private const val KOTLIN_GROUP = "org.jetbrains.kotlin"
-
-private const val STDLIB_PREFIX = "kotlin-stdlib"
-
-private const val TEST_FIXTURES_CAPABILITY_SUFFIX = "-test-fixtures"
-
-private const val ANDROID_EXTENSION = "android"
-
-private const val ANDROID_APPLICATION_PLUGIN_ID = "com.android.application"
-
-private const val NAMESPACE_GETTER = "getNamespace"
-
-private const val UNIT_DEPENDENCY_CHECKS_PROPERTY = "klibs.rules.unitDependencyChecks"
 
 private val UNIT_DEPENDENCY_RULES = listOf(
     RuleId.UNIT_DEPENDENCY,
@@ -78,7 +52,7 @@ private val PRODUCTION_CONFIGURATION_SUFFIXES = listOf(
 private fun Project.isEntryPointByConvention(): Boolean {
     return ENTRY_POINT_PLUGIN_IDS
         .any(pluginManager::hasPlugin)
-        .or(path.startsWith(ENTRY_POINT_PATH_PREFIX))
+        .or(path.startsWith(":instances:"))
 }
 
 /**
@@ -87,7 +61,7 @@ private fun Project.isEntryPointByConvention(): Boolean {
  */
 private fun Project.isPlatformUnit(): Boolean {
     val segments = path.split(':')
-    return isPlatformUnitName(segments.last()) && CORE_SEGMENT !in segments
+    return isPlatformUnitName(segments.last()) && UnitKind.CORE.cliName !in segments
 }
 
 /**
@@ -105,13 +79,13 @@ internal fun Project.explicitApiMode(): String? {
  * Publishing identifies the library independently of its role. Strict explicit API is verified separately.
  */
 internal fun Project.isPublishedLibrary(): Boolean {
-    return pluginManager.hasPlugin(PUBLISH_PLUGIN_ID)
+    return pluginManager.hasPlugin("maven-publish")
 }
 
 private fun detectCoreKind(unitName: String, segments: List<String>, technologyWords: Set<String>): UnitKind {
     return when {
         isPlatformUnitName(unitName) -> UnitKind.CORE_PLATFORM
-        "ui" in segments.dropWhile { segment -> segment != CORE_SEGMENT } -> UnitKind.CORE_UI
+        "ui" in segments.dropWhile { segment -> segment != UnitKind.CORE.cliName } -> UnitKind.CORE_UI
         isTechnologyUnitName(unitName) || unitName in technologyWords -> UnitKind.TECHNOLOGY
         else -> UnitKind.CORE_API
     }
@@ -121,7 +95,7 @@ internal fun Project.detectUnitKind(technologyWords: Set<String> = emptySet()): 
     if (isEntryPointByConvention()) return UnitKind.ENTRY_POINT
     val unitName = path.substringAfterLast(':')
     val segments = path.split(':')
-    if (CORE_SEGMENT in segments) {
+    if (UnitKind.CORE.cliName in segments) {
         return detectCoreKind(
             unitName,
             segments,
@@ -151,7 +125,7 @@ private fun Project.kotlinCompilations(): List<KotlinCompilation<*>> {
 
 internal fun Project.registerAndroidVariantSources(): MutableList<AndroidVariantSources> {
     val variants = mutableListOf<AndroidVariantSources>()
-    pluginManager.withPlugin(ANDROID_APPLICATION_PLUGIN_ID) {
+    pluginManager.withPlugin("com.android.application") {
         extensions.getByType(ApplicationAndroidComponentsExtension::class.java).onVariants { variant ->
             variant.sources.kotlin?.all?.let { directories ->
                 variants.add(AndroidVariantSources(variant.name, directories))
@@ -231,7 +205,7 @@ private fun isTestDependencyConfiguration(name: String): Boolean {
 /** A `testFixtures(project(...))` dependency is a shared fixture, which every test source set may consume. */
 private fun isTestFixturesDependency(dependency: ProjectDependency): Boolean {
     return dependency.requestedCapabilities.any { capability ->
-        capability.name.endsWith(TEST_FIXTURES_CAPABILITY_SUFFIX)
+        capability.name.endsWith("-test-fixtures")
     }
 }
 
@@ -269,7 +243,7 @@ private fun Project.androidCompilations(variants: List<AndroidVariantSources>): 
 }
 
 private fun isApiConfiguration(name: String): Boolean {
-    val isApi = name == API_CONFIGURATION || name.endsWith(API_CONFIGURATION.replaceFirstChar(Char::uppercase))
+    val isApi = name == "api" || name.endsWith("Api")
     return isApi && !name.contains("test", ignoreCase = true)
 }
 
@@ -282,7 +256,7 @@ private fun dependencyNotation(dependency: Dependency): String {
  * Kotlin unit exports its types anyway, so it is no dependency a build file chose to export.
  */
 private fun isStandardLibrary(dependency: Dependency): Boolean {
-    return dependency.group == KOTLIN_GROUP && dependency.name.startsWith(STDLIB_PREFIX)
+    return dependency.group == "org.jetbrains.kotlin" && dependency.name.startsWith("kotlin-stdlib")
 }
 
 private fun Project.apiDependencies(): List<String> {
@@ -302,7 +276,7 @@ private fun Configuration.dependencyClosure(): Set<Dependency> {
 }
 
 private fun Project.exportedDependencies(): Set<String> {
-    if (!pluginManager.hasPlugin(MULTIPLATFORM_PLUGIN_ID)) return emptySet()
+    if (!pluginManager.hasPlugin("org.jetbrains.kotlin.multiplatform")) return emptySet()
     val kotlin = extensions.findByType(KotlinMultiplatformExtension::class.java) ?: return emptySet()
     val exportNames = kotlin.targets.withType(KotlinNativeTarget::class.java)
         .flatMap { target -> target.binaries.withType(Framework::class.java) }
@@ -402,7 +376,7 @@ internal fun Project.hasMikroCoreInCatalog(): Boolean {
     return catalogs.any { catalog ->
         catalog.libraryAliases.any { alias ->
             val library = catalog.findLibrary(alias).orElse(null) ?: return@any false
-            library.get().module.name == MIKRO_CORE
+            library.get().module.name == "mikro-core"
         }
     }
 }
@@ -460,11 +434,10 @@ internal fun Project.readUnitContext(
         compilations
     )
     val configured = extension.configuredUnitPolicy?.let { policy -> context.copy(policy = policy) } ?: context
-    val dependencyChecks = providers.gradleProperty(UNIT_DEPENDENCY_CHECKS_PROPERTY)
-        .map(String::toBooleanStrict)
-        .getOrElse(true)
+    val checksProperty = "klibs.rules.unitDependencyChecks"
+    val dependencyChecks = providers.gradleProperty(checksProperty).map(String::toBooleanStrict).getOrElse(true)
     if (dependencyChecks) return configured
-    return configured.withDisabledRules(UNIT_DEPENDENCY_RULES, "Turned off by $UNIT_DEPENDENCY_CHECKS_PROPERTY=false")
+    return configured.withDisabledRules(UNIT_DEPENDENCY_RULES, "Turned off by $checksProperty=false")
 }
 
 internal fun Project.readUnitBuild(unitKind: UnitKind, productKind: ProductKind? = null): UnitBuild {
@@ -473,7 +446,7 @@ internal fun Project.readUnitBuild(unitKind: UnitKind, productKind: ProductKind?
         unitKind = unitKind,
         apiDependencies = apiDependencies(),
         exportedDependencies = exportedDependencies(),
-        isPublished = pluginManager.hasPlugin(PUBLISH_PLUGIN_ID),
+        isPublished = isPublishedLibrary(),
         isKotlin = isKotlin,
         explicitApiMode = if (isKotlin) explicitApiMode() else null,
         platformDependencies = externalProductionDependencies(),
@@ -500,9 +473,9 @@ internal fun Project.dependencyInputs(): List<FileCollection> {
  * depend on the Android Gradle plugin; `null` outside Android.
  */
 internal fun Project.androidNamespace(): String? {
-    val android = extensions.findByName(ANDROID_EXTENSION) ?: return null
+    val android = extensions.findByName("android") ?: return null
     val getter = android.javaClass.methods
-        .firstOrNull { method -> method.name == NAMESPACE_GETTER && method.parameterCount == 0 }
+        .firstOrNull { method -> method.name == "getNamespace" && method.parameterCount == 0 }
         ?: return null
     return getter.invoke(android) as? String
 }

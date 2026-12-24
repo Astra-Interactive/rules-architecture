@@ -16,4 +16,8 @@ internal data class VersionCatalogSection(
         PLUGINS("plugins", "plugins."),
         BUNDLES("bundles", "bundles.")
     }
+
+    companion object {
+        const val TOML_SEPARATOR = "-"
+    }
 }

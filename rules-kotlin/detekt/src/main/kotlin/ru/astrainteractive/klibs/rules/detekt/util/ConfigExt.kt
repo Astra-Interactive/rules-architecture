@@ -5,8 +5,6 @@ import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.util.toUnitContext
 import java.io.File
 
-private const val DEFAULT_MAX_LINE = 120
-
 internal fun Config.unitContextOrNull(): UnitContext? {
     val contextPath = valueOrNull<String>("unitContextFile").orEmpty()
     if (contextPath.isNotEmpty()) return File(contextPath).readText().toUnitContext()
@@ -35,6 +33,6 @@ internal fun Config.maxLineLength(): Int {
         group = "style",
         rule = "MaxLineLength",
         key = "maxLineLength",
-        default = DEFAULT_MAX_LINE
+        default = 120
     )
 }

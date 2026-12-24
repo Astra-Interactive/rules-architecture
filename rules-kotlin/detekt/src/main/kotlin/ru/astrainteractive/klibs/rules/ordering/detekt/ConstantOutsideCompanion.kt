@@ -6,20 +6,14 @@ import dev.detekt.api.Finding
 import dev.detekt.api.Rule
 import dev.detekt.psi.hasAnnotation
 import org.jetbrains.kotlin.lexer.KtTokens
-import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassBody
 import org.jetbrains.kotlin.psi.KtClassOrObject
-import org.jetbrains.kotlin.psi.KtConstantExpression
-import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
-import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
-import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
-import org.jetbrains.kotlin.psi.KtPrefixExpression
 import org.jetbrains.kotlin.psi.KtProperty
-import org.jetbrains.kotlin.psi.KtStringTemplateExpression
+import ru.astrainteractive.klibs.rules.detekt.util.isConstantValue
 
 /**
  * Reports class-level constants outside the companion object: a `const val`, or a `val` initialised with a
@@ -29,31 +23,12 @@ import org.jetbrains.kotlin.psi.KtStringTemplateExpression
  */
 internal class ConstantOutsideCompanion(config: Config) : Rule(config, DESCRIPTION) {
 
-    private fun isLiteral(expression: KtExpression?): Boolean {
-        return when (expression) {
-            is KtConstantExpression -> true
-            is KtStringTemplateExpression -> !expression.hasInterpolation()
-            is KtPrefixExpression -> {
-                val isSign = expression.operationToken == KtTokens.MINUS
-                isSign && expression.baseExpression is KtConstantExpression
-            }
-            else -> false
-        }
-    }
-
-    private fun isConstantInitializer(expression: KtExpression?): Boolean {
-        if (expression !is KtDotQualifiedExpression) return isLiteral(expression)
-        val selector = expression.selectorExpression
-        val isSingleSuffix = selector is KtNameReferenceExpression || selector is KtCallExpression
-        return isSingleSuffix && isLiteral(expression.receiverExpression)
-    }
-
     private fun isClassConstant(property: KtProperty): Boolean {
         val body = property.parent as? KtClassBody ?: return false
         if (body.parent !is KtClass) return false
         if (property.hasModifier(KtTokens.CONST_KEYWORD)) return true
         if (property.isVar || property.hasModifier(KtTokens.OVERRIDE_KEYWORD)) return false
-        return isConstantInitializer(property.initializer)
+        return property.initializer.isConstantValue()
     }
 
     private fun checkConstantObjects(file: KtFile) {

@@ -189,6 +189,103 @@ internal class DetektArchitectureSettingsTest {
     }
 
     @Test
+    fun GIVEN_bukkit_scheduler_and_attachment_imports_WHEN_linted_THEN_reports_each() {
+        val code = """
+            import kotlinx.coroutines.launch
+            import org.bukkit.event.Listener
+            import org.bukkit.permissions.Permission
+            import org.bukkit.permissions.PermissionAttachment
+            import org.bukkit.scheduler.BukkitRunnable
+            import org.bukkit.scheduler.BukkitScheduler
+            import org.bukkit.scheduler.BukkitTask
+        """.trimIndent()
+
+        val findings = ForbiddenImport(styleConfig.subConfig("ForbiddenImport/bukkit")).lint(code)
+
+        assertEquals(4, findings.size)
+    }
+
+    @Test
+    fun GIVEN_bukkit_scheduler_calls_WHEN_typed_lint_runs_THEN_reports_each_method() {
+        val code = """
+            import org.bukkit.Server
+            import org.bukkit.plugin.Plugin
+
+            fun schedule(server: Server, plugin: Plugin, task: Runnable) {
+                server.scheduler.runTask(plugin, task)
+                server.scheduler.runTaskAsynchronously(plugin, task)
+                server.scheduler.runTaskLater(plugin, task, 20L)
+                server.scheduler.runTaskLaterAsynchronously(plugin, task, 20L)
+                server.scheduler.runTaskTimer(plugin, task, 20L, 20L)
+                server.scheduler.runTaskTimerAsynchronously(plugin, task, 20L, 20L)
+                server.scheduler.scheduleSyncDelayedTask(plugin, task, 20L)
+                server.scheduler.scheduleSyncRepeatingTask(plugin, task, 20L, 20L)
+                server.scheduler.scheduleAsyncDelayedTask(plugin, task, 20L)
+                server.scheduler.scheduleAsyncRepeatingTask(plugin, task, 20L, 20L)
+                server.scheduler.callSyncMethod(plugin, task)
+            }
+        """.trimIndent()
+
+        val findings = ForbiddenMethodCall(styleConfig.subConfig("ForbiddenMethodCall/bukkit")).lintWithContext(
+            createEnvironment(),
+            code,
+            *BUKKIT_STUBS.toTypedArray()
+        )
+
+        assertEquals(11, findings.size)
+    }
+
+    @Test
+    fun GIVEN_attachment_on_a_player_and_scheduler_reference_WHEN_typed_lint_runs_THEN_reports_both() {
+        val code = """
+            import org.bukkit.Server
+            import org.bukkit.entity.Player
+            import org.bukkit.plugin.Plugin
+
+            fun attach(player: Player, plugin: Plugin, server: Server) {
+                player.addAttachment(plugin)
+                val schedule = server.scheduler::callSyncMethod
+            }
+        """.trimIndent()
+
+        val findings = ForbiddenMethodCall(styleConfig.subConfig("ForbiddenMethodCall/bukkit")).lintWithContext(
+            createEnvironment(),
+            code,
+            *BUKKIT_STUBS.toTypedArray()
+        )
+
+        assertEquals(2, findings.size)
+    }
+
+    @Test
+    fun GIVEN_coroutine_code_and_a_namesake_WHEN_typed_lint_runs_THEN_reports_nothing() {
+        val code = """
+            import kotlinx.coroutines.CoroutineDispatcher
+            import kotlinx.coroutines.delay
+            import kotlinx.coroutines.withContext
+            import org.bukkit.entity.Player
+
+            class ScheduledJob {
+                fun runTask() = Unit
+            }
+
+            suspend fun check(dispatcher: CoroutineDispatcher, player: Player) {
+                withContext(dispatcher) { delay(1L) }
+                ScheduledJob().runTask()
+                player.hasPermission("x")
+            }
+        """.trimIndent()
+
+        val findings = ForbiddenMethodCall(styleConfig.subConfig("ForbiddenMethodCall/bukkit")).lintWithContext(
+            createEnvironment(),
+            code,
+            *(BUKKIT_STUBS + COROUTINES_STUB).toTypedArray()
+        )
+
+        assertEquals(0, findings.size)
+    }
+
+    @Test
     fun GIVEN_coroutine_settings_WHEN_read_THEN_finally_rule_is_active_and_swallowed_one_is_replaced() {
         val coroutines = settings.subConfig("coroutines")
 
@@ -276,5 +373,72 @@ internal class DetektArchitectureSettingsTest {
         val findings = ForbiddenImport(styleConfig.subConfig("ForbiddenImport/time")).lint(code)
 
         assertEquals(4, findings.size)
+    }
+
+    private companion object {
+        val BUKKIT_STUBS: List<String> = listOf(
+            """
+                package org.bukkit
+
+                import org.bukkit.scheduler.BukkitScheduler
+
+                interface Server {
+                    val scheduler: BukkitScheduler
+                }
+            """.trimIndent(),
+            """
+                package org.bukkit.plugin
+
+                interface Plugin
+            """.trimIndent(),
+            """
+                package org.bukkit.permissions
+
+                import org.bukkit.plugin.Plugin
+
+                interface Permissible {
+                    fun addAttachment(plugin: Plugin): PermissionAttachment
+                    fun hasPermission(name: String): Boolean
+                }
+
+                class PermissionAttachment
+            """.trimIndent(),
+            """
+                package org.bukkit.entity
+
+                import org.bukkit.permissions.Permissible
+
+                interface Player : Permissible
+            """.trimIndent(),
+            """
+                package org.bukkit.scheduler
+
+                import org.bukkit.plugin.Plugin
+
+                interface BukkitScheduler {
+                    fun runTask(plugin: Plugin, task: Runnable)
+                    fun runTaskAsynchronously(plugin: Plugin, task: Runnable)
+                    fun runTaskLater(plugin: Plugin, task: Runnable, delay: Long)
+                    fun runTaskLaterAsynchronously(plugin: Plugin, task: Runnable, delay: Long)
+                    fun runTaskTimer(plugin: Plugin, task: Runnable, delay: Long, period: Long)
+                    fun runTaskTimerAsynchronously(plugin: Plugin, task: Runnable, delay: Long, period: Long)
+                    fun scheduleSyncDelayedTask(plugin: Plugin, task: Runnable, delay: Long): Int
+                    fun scheduleSyncRepeatingTask(plugin: Plugin, task: Runnable, delay: Long, period: Long): Int
+                    fun scheduleAsyncDelayedTask(plugin: Plugin, task: Runnable, delay: Long): Int
+                    fun scheduleAsyncRepeatingTask(plugin: Plugin, task: Runnable, delay: Long, period: Long): Int
+                    fun callSyncMethod(plugin: Plugin, task: Runnable)
+                }
+            """.trimIndent(),
+        )
+
+        val COROUTINES_STUB: String = """
+            package kotlinx.coroutines
+
+            interface CoroutineDispatcher
+
+            suspend fun <T> withContext(dispatcher: CoroutineDispatcher, block: suspend () -> T): T = block()
+
+            suspend fun delay(timeMillis: Long) = Unit
+        """.trimIndent()
     }
 }

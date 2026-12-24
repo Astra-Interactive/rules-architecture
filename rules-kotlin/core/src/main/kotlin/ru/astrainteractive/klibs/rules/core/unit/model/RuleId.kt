@@ -134,6 +134,7 @@ public enum class RuleId(public val ruleName: String, public val engine: Engine)
     THEME_OBJECT_FUNCTION("ThemeObjectFunction", Engine.DETEKT),
     THREAD_PRIMITIVE("ThreadPrimitive", Engine.DETEKT),
     THROW_INSIDE_RUN_CATCHING("ThrowInsideRunCatching", Engine.DETEKT),
+    TOP_LEVEL_CONSTANT("TopLevelConstant", Engine.DETEKT),
     TRIVIAL_LAMBDA_REFERENCE("TrivialLambdaReference", Engine.DETEKT),
     TRY_CAST_OVER_SAFE_CAST("TryCastOverSafeCast", Engine.DETEKT),
     TRY_CATCH_CANCELLATION("TryCatchCancellation", Engine.DETEKT),

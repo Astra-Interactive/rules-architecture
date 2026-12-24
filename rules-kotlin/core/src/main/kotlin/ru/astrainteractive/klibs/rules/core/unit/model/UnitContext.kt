@@ -44,4 +44,10 @@ public data class UnitContext(
             projectDependencies: Set<String>
         ) : this(name, sourceSets, test, compose, projectDependencies, sourceSets)
     }
+
+    internal companion object {
+        const val LEGACY_TRANSPORT_VERSION = 2
+        const val PREVIOUS_TRANSPORT_VERSION = 3
+        const val TRANSPORT_VERSION = 4
+    }
 }

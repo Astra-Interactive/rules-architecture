@@ -160,7 +160,9 @@ klibs.rules.unitDependencyChecks=false
 `check` runs `detekt` without type resolution, so run `architectureLint` to see every finding.
 
 Suppress a finding of any rule below with `@Suppress("RuleName")` on a declaration or `@file:Suppress("RuleName")`
-on a file.
+on a file. A finding of a named instance is suppressed by its full name, and one of an import only on the file: the class
+that implements the main dispatcher itself carries `@Suppress("ForbiddenMethodCall/bukkit")` on its `dispatch` and, if it
+imports the scheduler, `@file:Suppress("ForbiddenImport/bukkit")`.
 
 ### 🔍 Checks
 
@@ -201,6 +203,7 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 | `CalleeBeforeCaller`        | a function that calls one declared below it                                      |
 | `OneTypeFamilyPerFile`      | a top-level function beside a type (the message offers a `private` member for a step of the class and `util/<Subject>Ext.kt` for a general operation), two classes with behaviour in one file; a `private object` of values only in a composable file is no type |
 | `ConstantOutsideCompanion`  | a constant in a class body outside its companion                                 |
+| `TopLevelConstant`          | a constant (`const val`, or a `val` of a literal or a literal with one property or call after it: `50.milliseconds`) at the top level of a file, one without a type included: its home is the companion object of the type that uses it or that it describes, or a local `val` of the one function that uses it; a composable file, a Gradle script, an `expect`, an `actual` and a constant an enum entry or the supertype call of a lone object takes are not reported |
 | `NamespaceObject`           | an `object` that only groups functions                                           |
 | `LocalOrInnerClass`         | a class inside a function, an `inner class`                                      |
 | `ModelInitShape`            | a statement in the `init` block of a `model` type other than `require`, `requireNotNull`, `check` or `checkNotNull` |
@@ -540,6 +543,12 @@ architecture:
 - `ForbiddenImport`: `kotlinx.datetime.Instant`/`Clock`, `java.util.Date`; `java.time` and `Calendar` outside
   technology packages; `suspendCoroutine`, `trySendBlocking`, `Timer`, `Handler`, `thread`; `Executor` outside `core`; `CompletableFuture` outside technology
   packages; `painterResource` and `stringResource` outside `util`.
+- `ForbiddenImport/bukkit` and `ForbiddenMethodCall/bukkit` (*types*): the Bukkit scheduler (`org.bukkit.scheduler.*`,
+  the `run…`, `schedule…` and `callSyncMethod` methods of `BukkitScheduler`), replaced by coroutines on the server's main
+  dispatcher, and `PermissionAttachment` with `Permissible.addAttachment`, replaced by a permission plugin's API behind
+  an interface.
+- A `Rule/name` entry is one instance of the rule. A project adds its own bans as an instance with a new name; an
+  instance with a bundled name, or a list under the plain `ForbiddenImport`, replaces the bundled list.
 - `DataClassContainsFunctions` and `DataClassShouldBeImmutable`: a data class holds fields only.
 - `ForbiddenComment` for region markers and separators, `WildcardImport` with no exceptions, ktlint
   `ImportOrdering`, `RedundantVisibilityModifier`, `GlobalCoroutineUsage`, lowercase `PackageNaming` (`[a-z]+(\.[a-z][a-z0-9]*)*`, in the bundled `detekt.yml` too),
