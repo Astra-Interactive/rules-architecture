@@ -45,22 +45,18 @@ internal val SUBJECT_CONTAINER_TYPES = setOf(
     "StateFlow",
 )
 
-private const val FUNCTION_SUBJECT = "Function"
-private const val STAR_PROJECTION = "*"
-
-internal const val UNBOUNDED_SUBJECT = "Any"
-
 private fun isTypeParameter(type: ReceiverType, typeParameters: Map<String, String>): Boolean {
     return type is NamedType && type.arguments.isEmpty() && type.name in typeParameters
 }
 
 private fun isConcrete(type: ReceiverType, typeParameters: Map<String, String>): Boolean {
-    return !isTypeParameter(type, typeParameters) && !(type is NamedType && type.name == STAR_PROJECTION)
+    return !isTypeParameter(type, typeParameters) && !(type is NamedType && type.name == "*")
 }
 
 private fun findFunctionSubject(type: FunctionType, typeParameters: Map<String, String>): String {
-    val first = type.receiver ?: type.parameters.firstOrNull() ?: return FUNCTION_SUBJECT
-    if (isTypeParameter(first, typeParameters)) return FUNCTION_SUBJECT
+    val functionSubject = "Function"
+    val first = type.receiver ?: type.parameters.firstOrNull() ?: return functionSubject
+    if (isTypeParameter(first, typeParameters)) return functionSubject
     return findSubjectOf(first, typeParameters)
 }
 

@@ -10,8 +10,6 @@ import ru.astrainteractive.klibs.rules.konsist.check.model.ExternalOrigin
 import ru.astrainteractive.klibs.rules.konsist.check.model.FileOrigin
 import ru.astrainteractive.klibs.rules.konsist.check.model.Violation
 
-private const val SUPPRESS = "Suppress"
-
 internal class SuppressionPolicy {
     private fun suppressedRules(declaration: KoAnnotationProvider): Set<String> {
         return declaration.annotations
@@ -34,5 +32,9 @@ internal class SuppressionPolicy {
             if (declaration is KoFileDeclaration) return false
             declaration = (declaration as? KoContainingDeclarationProvider)?.containingDeclaration ?: return false
         }
+    }
+
+    private companion object {
+        const val SUPPRESS = "Suppress"
     }
 }

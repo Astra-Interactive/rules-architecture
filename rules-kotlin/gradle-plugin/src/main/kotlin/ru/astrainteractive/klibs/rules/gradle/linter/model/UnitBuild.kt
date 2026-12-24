@@ -85,4 +85,8 @@ internal data class UnitBuild(
         null,
         emptyList()
     )
+
+    companion object {
+        const val BUILD_FILE = "build.gradle.kts"
+    }
 }

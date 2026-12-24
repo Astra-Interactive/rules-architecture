@@ -21,10 +21,10 @@ internal val KoFunctionDeclaration.typeParameterBounds: Map<String, String>
         val parameters = typeParameters.associateBy { parameter ->
             parameter.name.substringBefore(':').trim().substringAfterLast(' ')
         }
-        val unbounded = parameters.mapValues { UNBOUNDED_SUBJECT }
+        val unbounded = parameters.mapValues { ReceiverType.UNBOUNDED_SUBJECT }
         return parameters.mapValues { entry ->
             entry.value.upperBounds.firstOrNull()?.let { bound -> findSubject(bound.text, unbounded) }
-                ?: UNBOUNDED_SUBJECT
+                ?: ReceiverType.UNBOUNDED_SUBJECT
         }
     }
 

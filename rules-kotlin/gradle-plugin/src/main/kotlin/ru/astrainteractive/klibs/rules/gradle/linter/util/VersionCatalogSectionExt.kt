@@ -3,12 +3,6 @@ package ru.astrainteractive.klibs.rules.gradle.linter.util
 import ru.astrainteractive.klibs.rules.gradle.linter.model.ArchitectureFinding
 import ru.astrainteractive.klibs.rules.gradle.linter.model.VersionCatalogSection
 
-private const val ALIAS_PREFIX_RULE = "CatalogAliasPrefix"
-
-private const val TOML_SEPARATOR = "-"
-
-private const val ACCESSOR_SEPARATOR = "."
-
 // Gradle builds the same accessor for each of these separators
 private val ALIAS_SEPARATORS = Regex("[-_.]")
 
@@ -30,12 +24,13 @@ private fun VersionCatalogSection.buildAliasPrefixFinding(
     shorter: List<String>,
     longer: List<String>
 ): ArchitectureFinding {
-    val shorterAlias = shorter.joinToString(TOML_SEPARATOR)
-    val longerAlias = longer.joinToString(TOML_SEPARATOR)
-    val accessor = catalogName + ACCESSOR_SEPARATOR + table.accessorPrefix + shorter.joinToString(ACCESSOR_SEPARATOR)
-    val rename = buildRename(shorter, longer).joinToString(TOML_SEPARATOR)
+    val shorterAlias = shorter.joinToString(VersionCatalogSection.TOML_SEPARATOR)
+    val longerAlias = longer.joinToString(VersionCatalogSection.TOML_SEPARATOR)
+    val accessorSeparator = "."
+    val accessor = catalogName + accessorSeparator + table.accessorPrefix + shorter.joinToString(accessorSeparator)
+    val rename = buildRename(shorter, longer).joinToString(VersionCatalogSection.TOML_SEPARATOR)
     return ArchitectureFinding(
-        rule = ALIAS_PREFIX_RULE,
+        rule = "CatalogAliasPrefix",
         path = catalogName,
         subject = "${table.tomlName}: $shorterAlias, $longerAlias",
         message = "Rename the [${table.tomlName}] alias $longerAlias: $shorterAlias is a prefix of it, so Gradle " +
@@ -47,7 +42,7 @@ private fun VersionCatalogSection.buildAliasPrefixFinding(
 internal fun VersionCatalogSection.findAliasPrefixFindings(): List<ArchitectureFinding> {
     val segments = aliases.map(::splitAlias)
         .distinct()
-        .sortedBy { alias -> alias.joinToString(TOML_SEPARATOR) }
+        .sortedBy { alias -> alias.joinToString(VersionCatalogSection.TOML_SEPARATOR) }
     return segments.flatMap { shorter ->
         segments
             .filter { longer -> isProperPrefix(shorter, longer) }

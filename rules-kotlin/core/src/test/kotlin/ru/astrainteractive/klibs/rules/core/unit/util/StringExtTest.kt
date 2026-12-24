@@ -17,7 +17,7 @@ internal class StringExtTest {
     private fun policyWire(disabledCount: Int, vararg fields: String): String {
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { output ->
-            output.writeInt(UNIT_CONTEXT_TRANSPORT_VERSION)
+            output.writeInt(UnitContext.TRANSPORT_VERSION)
             output.writeUTF("impl-ui")
             output.writeUTF("APP")
             output.writeBoolean(false)

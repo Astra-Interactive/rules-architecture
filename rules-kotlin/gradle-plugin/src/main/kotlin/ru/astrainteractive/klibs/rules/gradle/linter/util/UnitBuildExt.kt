@@ -5,9 +5,6 @@ import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.gradle.linter.model.ArchitectureFinding
 import ru.astrainteractive.klibs.rules.gradle.linter.model.UnitBuild
 
-private const val BUILD_FILE = "build.gradle.kts"
-private const val STRICT = "strict"
-
 private val PLATFORM_GROUP_PREFIXES = listOf(
     "io.papermc",
     "org.spigotmc",
@@ -33,7 +30,7 @@ private fun UnitBuild.findApiConfigurationFindings(): List<ArchitectureFinding> 
         .map { dependency ->
             ArchitectureFinding(
                 rule = "ApiConfiguration",
-                path = BUILD_FILE,
+                path = UnitBuild.BUILD_FILE,
                 subject = dependency,
                 message = "Declare ${dependency.substringAfter(": ")} with implementation: api is only for a type " +
                     "exported through a Multiplatform framework."
@@ -46,17 +43,17 @@ private fun UnitBuild.findExplicitApiFindings(): List<ArchitectureFinding> {
     if (!isPublished && explicitApiMode != null) {
         val finding = ArchitectureFinding(
             rule = "UnpublishedExplicitApi",
-            path = BUILD_FILE,
+            path = UnitBuild.BUILD_FILE,
             subject = "explicitApi",
             message = "Switch off explicit API mode in this unit: only a published library uses it, application " +
                 "and plugin units never do."
         )
         return listOf(finding)
     }
-    if (!isPublished || explicitApiMode == STRICT) return emptyList()
+    if (!isPublished || explicitApiMode == "strict") return emptyList()
     val finding = ArchitectureFinding(
         rule = "PublishedLibraryExplicitApi",
-        path = BUILD_FILE,
+        path = UnitBuild.BUILD_FILE,
         subject = "explicitApi",
         message = "Switch on kotlin { explicitApi() } in this published library: every public declaration of a " +
             "library is deliberate."
@@ -104,7 +101,7 @@ private fun UnitBuild.findTypedPlatformDependencyFinding(
     if (missingProduct || missingOrigin) {
         return ArchitectureFinding(
             rule = "PlatformDependencyMetadata",
-            path = BUILD_FILE,
+            path = UnitBuild.BUILD_FILE,
             subject = subject,
             message = "Cannot verify the platform origin of ${dependency.coordinate}: configuration " +
                 "${dependency.configuration} needs a known product kind, declaring source set and production " +
@@ -120,7 +117,7 @@ private fun UnitBuild.findTypedPlatformDependencyFinding(
     }
     return ArchitectureFinding(
         rule = "ApiUnitPlatformDependency",
-        path = BUILD_FILE,
+        path = UnitBuild.BUILD_FILE,
         subject = subject,
         message = message
     )
@@ -138,7 +135,7 @@ private fun UnitBuild.findPlatformDependencyFindings(): List<ArchitectureFinding
     return platformDependencies.filter(::isPlatformGroup).map { dependency ->
         ArchitectureFinding(
             rule = "ApiUnitPlatformDependency",
-            path = BUILD_FILE,
+            path = UnitBuild.BUILD_FILE,
             subject = dependency,
             message = "Move the platform dependency $dependency out of this api unit: the api unit holds " +
                 "platform-free code, and its platform unit depends on it."

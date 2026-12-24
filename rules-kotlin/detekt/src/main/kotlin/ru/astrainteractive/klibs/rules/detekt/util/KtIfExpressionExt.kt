@@ -4,8 +4,6 @@ import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtIfExpression
 import org.jetbrains.kotlin.psi.KtThrowExpression
 
-private const val MIN_GUARDED_STATEMENTS = 2
-
 /**
  * Whether the `then` branch only throws, written bare or as a block of one statement: `if (error is X) throw error`.
  */
@@ -23,5 +21,5 @@ internal fun KtBlockExpression.findWrappingIf(): KtIfExpression? {
     val statement = statements.singleOrNull() as? KtIfExpression ?: return null
     if (statement.`else` != null) return null
     val statementCount = (statement.then as? KtBlockExpression)?.statements?.size ?: 1
-    return statement.takeIf { statementCount >= MIN_GUARDED_STATEMENTS }
+    return statement.takeIf { statementCount >= 2 }
 }

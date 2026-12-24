@@ -6,8 +6,6 @@ import java.io.DataOutputStream
 import java.io.File
 import java.util.Base64
 
-internal const val UNIT_CONTEXT_TRANSPORT_VERSION = 4
-
 private fun writeStrings(output: DataOutputStream, values: Collection<String>) {
     output.writeInt(values.size)
     values.sorted().forEach(output::writeUTF)
@@ -27,7 +25,7 @@ private fun writeReasons(output: DataOutputStream, reasons: Map<String, String>)
 public fun UnitContext.encode(): String {
     val bytes = ByteArrayOutputStream()
     DataOutputStream(bytes).use { output ->
-        output.writeInt(UNIT_CONTEXT_TRANSPORT_VERSION)
+        output.writeInt(UnitContext.TRANSPORT_VERSION)
         output.writeUTF(kind.cliName)
         output.writeUTF(productKind?.name.orEmpty())
         output.writeBoolean(publishedLibrary)

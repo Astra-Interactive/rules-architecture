@@ -2,7 +2,6 @@ package ru.astrainteractive.klibs.rules.detekt.util
 
 import ru.astrainteractive.klibs.rules.core.technology.util.isTechnologyName
 
-private const val MODEL_SEGMENT = "model"
 private val STORAGE_KINDS = setOf("entity", "table")
 
 /**
@@ -21,7 +20,7 @@ internal fun isTechnologySegment(segment: String, projectWords: List<String>): B
  * @param projectWords the project's own technology words, from the `technologyWords` setting of the rule
  */
 internal fun isDomainModelPackage(segments: List<String>, projectWords: List<String>): Boolean {
-    val modelIndex = segments.indexOf(MODEL_SEGMENT)
+    val modelIndex = segments.indexOf("model")
     if (modelIndex < 0) return false
     return segments.take(modelIndex).none { segment -> isTechnologySegment(segment, projectWords) }
 }
