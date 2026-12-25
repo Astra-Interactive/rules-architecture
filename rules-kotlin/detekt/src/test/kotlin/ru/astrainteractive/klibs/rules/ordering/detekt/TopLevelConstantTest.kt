@@ -228,43 +228,26 @@ internal class TopLevelConstantTest {
     }
 
     @Test
-    fun GIVEN_extension_file_with_private_constant_WHEN_linted_THEN_reports_it() {
-        val code = """
+    fun GIVEN_extension_file_with_private_or_internal_constant_WHEN_linted_THEN_reports_nothing() {
+        val privateCode = """
             private const val TICKS_IN_SECOND = 20
 
             fun Player.playTime(): Int = ticks / TICKS_IN_SECOND
         """.trimIndent()
-
-        assertEquals(
-            listOf(
-                "Move the constant 'TICKS_IN_SECOND' to the companion object of the type that uses it " +
-                    "or that it describes, or make it a local val of the one function that uses it: " +
-                    "a file holds no top-level constant."
-            ),
-            rule.lint(code).map(Finding::message)
-        )
-    }
-
-    @Test
-    fun GIVEN_extension_file_with_internal_constant_for_another_file_WHEN_linted_THEN_reports_it() {
-        val code = """
+        val internalCode = """
             internal const val MIN_ARENA_HEIGHT = 3
 
             internal fun ArenaPoints.height(): Int = top - bottom
         """.trimIndent()
 
         assertEquals(
-            listOf(
-                "Move the constant 'MIN_ARENA_HEIGHT' to the companion object of the type that uses it " +
-                    "or that it describes, or make it a local val of the one function that uses it: " +
-                    "a file holds no top-level constant."
-            ),
-            rule.lint(code).map(Finding::message)
+            emptyList<String>(),
+            listOf(privateCode, internalCode).flatMap { code -> rule.lint(code) }.map(Finding::message)
         )
     }
 
     @Test
-    fun GIVEN_test_data_file_without_type_WHEN_linted_THEN_reports_its_constant(
+    fun GIVEN_test_data_file_without_type_WHEN_linted_THEN_reports_nothing(
         @TempDir
         directory: File
     ) {
@@ -277,18 +260,11 @@ internal class TopLevelConstantTest {
         file.parentFile.mkdirs()
         file.writeText(code)
 
-        assertEquals(
-            listOf(
-                "Move the constant 'VICTIM_DAMAGE' to the companion object of the type that uses it " +
-                    "or that it describes, or make it a local val of the one function that uses it: " +
-                    "a file holds no top-level constant."
-            ),
-            rule.lint(compileForTest(file.toPath())).map(Finding::message)
-        )
+        assertEquals(emptyList<String>(), rule.lint(compileForTest(file.toPath())).map(Finding::message))
     }
 
     @Test
-    fun GIVEN_files_of_only_constants_or_a_typealias_WHEN_linted_THEN_reports_each() {
+    fun GIVEN_files_of_only_constants_or_a_typealias_WHEN_linted_THEN_reports_nothing() {
         val constantsCode = """
             const val FIRST = 1
             private val SECOND = 50.milliseconds
@@ -297,18 +273,9 @@ internal class TopLevelConstantTest {
             typealias Name = String
             private const val MAX = 3
         """.trimIndent()
-        val names = listOf(
-            "FIRST",
-            "SECOND",
-            "MAX"
-        )
 
         assertEquals(
-            names.map { name ->
-                "Move the constant '$name' to the companion object of the type that uses it " +
-                    "or that it describes, or make it a local val of the one function that uses it: " +
-                    "a file holds no top-level constant."
-            },
+            emptyList<String>(),
             listOf(constantsCode, typealiasCode).flatMap { code -> rule.lint(code) }.map(Finding::message)
         )
     }

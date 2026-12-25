@@ -42,12 +42,12 @@ internal class TopLevelConstant(config: Config) : Rule(config, DESCRIPTION) {
         val types = file.declarations.filterIsInstance<KtClassOrObject>()
         val isComposableFile = file.declarations.filterIsInstance<KtNamedFunction>()
             .any { function -> function.hasAnnotation(COMPOSABLE) }
-        if (isComposableFile) return
+        if (types.isEmpty() || isComposableFile) return
         val hasClass = types.any { type -> type is KtClass }
-        val advice = when {
-            types.isEmpty() -> TYPELESS_FILE_ADVICE
-            hasClass -> COMPANION_ADVICE
-            else -> "into the object '${types.first().name}': a file that declares a type holds no top-level constant."
+        val advice = if (hasClass) {
+            COMPANION_ADVICE
+        } else {
+            "into the object '${types.first().name}': a file that declares a type holds no top-level constant."
         }
         val argumentsReadBeforeTarget: List<KtElement> = if (hasClass) {
             file.collectDescendantsOfType<KtInitializerList>()
@@ -70,8 +70,6 @@ internal class TopLevelConstant(config: Config) : Rule(config, DESCRIPTION) {
         const val COMPOSABLE = "Composable"
         const val COMPANION_ADVICE = "to the companion object of the type that uses it: a file that declares a type " +
             "holds no top-level constant."
-        const val DESCRIPTION = "A constant lives in the type that uses it, never at the top level of a file."
-        const val TYPELESS_FILE_ADVICE = "to the companion object of the type that uses it or that it describes, or " +
-            "make it a local val of the one function that uses it: a file holds no top-level constant."
+        const val DESCRIPTION = "In a file that declares a type, a constant lives in the type that uses it."
     }
 }
