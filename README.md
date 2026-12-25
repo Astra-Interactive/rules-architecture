@@ -189,7 +189,7 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 | `CompanionFactoryFunction`  | a `create…` function in a companion object                                       |
 | `PropertyAsFunction`        | a function without parameters that only returns a property                       |
 | `ThrowableName`             | a `catch`, lambda or function parameter holding a `Throwable` not named `t` (*types*) |
-| `TestSeam`                  | a function-typed constructor parameter, `@VisibleForTesting`                     |
+| `TestSeam`                  | a function-typed constructor parameter, one of an `external` class or of a class nested in an `external` declaration aside; `@VisibleForTesting` |
 | `ReassignedLocalVar`        | a local `var` assigned only inside loops or `if`/`when` branches                 |
 | `SingleUsePrivateFunction`  | a private function called from one place, to be written inline                   |
 
