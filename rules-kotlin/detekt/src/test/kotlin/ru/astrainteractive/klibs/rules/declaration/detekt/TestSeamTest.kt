@@ -96,6 +96,60 @@ internal class TestSeamTest {
     }
 
     @Test
+    fun GIVEN_external_classes_WHEN_linted_THEN_reports_nothing() {
+        val code = """
+            external class ResizeObserver(callback: (Array<ResizeObserverEntry>) -> Unit)
+
+            external class Worker {
+                constructor(handler: (String) -> Unit)
+            }
+        """.trimIndent()
+
+        assertEquals(emptyList<String>(), rule.lint(code).map(Finding::message))
+    }
+
+    @Test
+    fun GIVEN_classes_nested_in_external_declarations_WHEN_linted_THEN_reports_nothing() {
+        val code = """
+            external class Observers {
+                class Resize(callback: (Int) -> Unit)
+            }
+
+            external object Platform {
+                class Loader {
+                    class Task(executor: ((Int) -> Unit) -> Unit)
+                }
+            }
+
+            external interface Streams {
+                class Reader(source: () -> String)
+            }
+        """.trimIndent()
+
+        assertEquals(emptyList<String>(), rule.lint(code).map(Finding::message))
+    }
+
+    @Test
+    fun GIVEN_ordinary_class_beside_external_declarations_WHEN_linted_THEN_reports_only_the_ordinary() {
+        val code = """
+            external class ResizeObserver(callback: (Int) -> Unit)
+
+            external fun requestFrame(callback: (Double) -> Unit): Int
+
+            class Clockwork(private val now: () -> Instant)
+        """.trimIndent()
+
+        assertEquals(
+            listOf(
+                "The constructor parameter 'now' is a function type: inject the behaviour it stands for as a " +
+                    "dependency (a clock, a client, a repository), " +
+                    "not as a lambda that exists so a test can replace it."
+            ),
+            rule.lint(code).map(Finding::message)
+        )
+    }
+
+    @Test
     fun GIVEN_test_sources_WHEN_linted_THEN_reports_nothing(
         @TempDir
         directory: File

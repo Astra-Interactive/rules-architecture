@@ -189,7 +189,7 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 | `CompanionFactoryFunction`  | a `create…` function in a companion object                                       |
 | `PropertyAsFunction`        | a function without parameters that only returns a property                       |
 | `ThrowableName`             | a `catch`, lambda or function parameter holding a `Throwable` not named `t` (*types*) |
-| `TestSeam`                  | a function-typed constructor parameter, `@VisibleForTesting`                     |
+| `TestSeam`                  | a function-typed constructor parameter, one of an `external` class or of a class nested in an `external` declaration aside; `@VisibleForTesting` |
 | `ReassignedLocalVar`        | a local `var` assigned only inside loops or `if`/`when` branches                 |
 | `SingleUsePrivateFunction`  | a private function called from one place, to be written inline                   |
 
@@ -204,7 +204,7 @@ Rules marked *types* need type resolution and report only in `architectureLint`.
 | `CalleeBeforeCaller`        | a function that calls one declared below it                                      |
 | `OneTypeFamilyPerFile`      | a top-level function beside a type (the message offers a `private` member for a step of the class and `util/<Subject>Ext.kt` for a general operation), two classes with behaviour in one file; a `private object` of values only in a composable file is no type |
 | `ConstantOutsideCompanion`  | a constant in a class body outside its companion                                 |
-| `TopLevelConstant`          | a constant (`const val`, or a `val` of a literal or a literal with one property or call after it: `50.milliseconds`) at the top level of a file, one without a type included: its home is the companion object of the type that uses it or that it describes, or a local `val` of the one function that uses it; a composable file, a Gradle script, an `expect`, an `actual` and a constant an enum entry or the supertype call of a lone object takes are not reported |
+| `TopLevelConstant`          | a constant (`const val`, or a `val` of a literal or a literal with one property or call after it: `50.milliseconds`) at the top level of a file that declares a type: its home is the companion object of the type that uses it, or the object when the file declares only objects; a file without a type, a composable file, a Gradle script, an `expect`, an `actual` and a constant an enum entry or the supertype call of a lone object takes are not reported |
 | `NamespaceObject`           | an `object` that only groups functions                                           |
 | `LocalOrInnerClass`         | a class inside a function, an `inner class`                                      |
 | `ModelInitShape`            | a statement in the `init` block of a `model` type other than `require`, `requireNotNull`, `check` or `checkNotNull` |
