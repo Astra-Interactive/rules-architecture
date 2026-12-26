@@ -6,24 +6,16 @@ architecture:
     active: true
   AnnotationOnSeparateLine:
     active: true
-  ArgumentPerLine:
-    active: true
   BareIdentifier:
     active: true
     technologyWords: [ ]
     unitContext: ''
     unitContextFile: ''
-  BooleanOperatorWrapping:
-    active: true
   BridgeCleanup:
     active: true
   CallbackDeclaration:
     active: true
   CallbackFlowShape:
-    active: true
-  CallFitsOnOneLine:
-    active: true
-  CalleeBeforeCaller:
     active: true
   ClockSystemOutsideDi:
     active: true
@@ -52,29 +44,13 @@ architecture:
       - 'ru.astrainteractive.astralibs.lifecycle.api.Lifecycle'
   DurationOverloadCall:
     active: true
-  ExplicitInvoke:
-    active: true
-  ExplicitItName:
-    active: true
-  ExpressionBodyOnOneLine:
-    active: true
-  FunctionSingleIfGuard:
-    active: true
-  FunctionVerb:
-    active: true
   GetOrThrowInMain:
-    active: true
-  GuardIfBraces:
     active: true
   HardcodedDispatcher:
     active: true
   ImplementationName:
     active: true
-  ImplicitItParameter:
-    active: true
   ImpureUpdateLambda:
-    active: true
-  KDocFiller:
     active: true
   KDocHtmlTag:
     active: true
@@ -85,8 +61,6 @@ architecture:
     technologyWords: [ ]
     unitContext: ''
     unitContextFile: ''
-  LambdaSingleIfGuard:
-    active: true
   LocalOrInnerClass:
     active: true
   ModelInitShape:
@@ -94,8 +68,6 @@ architecture:
     technologyWords: [ ]
     unitContext: ''
     unitContextFile: ''
-  MultilineCallChainWrapping:
-    active: true
   MutableStateFlowEmit:
     active: true
   NamespaceObject:
@@ -104,21 +76,11 @@ architecture:
     active: true
   OneTypeFamilyPerFile:
     active: true
-  OperatorBeforeTrailingCall:
-    active: true
   ParameterTypeCast:
     active: true
   PreviewBlockLast:
     active: true
-  PropertyAsFunction:
-    active: true
-  PropertyDeclarationOnOneLine:
-    active: true
-  PropertyInitializerOnDeclarationLine:
-    active: true
   PropertyReadBeforeDeclaration:
-    active: true
-  ReassignedLocalVar:
     active: true
   RememberInName:
     active: true
@@ -144,8 +106,6 @@ architecture:
     active: true
   SharedFlowEvent:
     active: true
-  SingleUsePrivateFunction:
-    active: true
   SingleJobLaunchMode:
     active: true
   StateFlowTimeout:
@@ -156,9 +116,9 @@ architecture:
     active: true
   TestSeam:
     active: true
+    unitContext: ''
+    unitContextFile: ''
   ThemeObjectFunction:
-    active: true
-  ThrowableName:
     active: true
   ThreadPrimitive:
     active: true
@@ -166,12 +126,12 @@ architecture:
     active: true
   TopLevelConstant:
     active: true
-  TrivialLambdaReference:
-    active: true
   TryCastOverSafeCast:
     active: true
     mikroCore: false
   TryCatchCancellation:
+    active: true
+  UtilComplexity:
     active: true
   VerbReturnType:
     active: true

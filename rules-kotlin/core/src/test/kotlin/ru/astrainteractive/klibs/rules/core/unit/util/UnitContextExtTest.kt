@@ -3,17 +3,9 @@
 package ru.astrainteractive.klibs.rules.core.unit.util
 
 import org.junit.jupiter.api.Test
-import ru.astrainteractive.klibs.rules.core.unit.model.CheckPolicy
-import ru.astrainteractive.klibs.rules.core.unit.model.ImplementationAccess
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
-import ru.astrainteractive.klibs.rules.core.unit.model.UiComposition
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
-import ru.astrainteractive.klibs.rules.core.unit.model.UnitPolicy
-import java.io.ByteArrayOutputStream
-import java.io.DataOutputStream
 import java.io.File
-import java.util.Base64
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -21,87 +13,46 @@ import kotlin.test.assertTrue
 
 internal class UnitContextExtTest {
     @Test
-    fun GIVEN_v2_context_WHEN_decoded_THEN_uses_legacy_policy_defaults() {
-        val bytes = ByteArrayOutputStream()
-        DataOutputStream(bytes).use { output ->
-            output.writeInt(2)
-            output.writeUTF("api")
-            output.writeUTF("APP")
-            output.writeBoolean(false)
-            output.writeInt(0)
-            output.writeInt(0)
-        }
-
-        val decoded = Base64.getEncoder().encodeToString(bytes.toByteArray()).toUnitContext()
-
-        assertEquals(UnitKind.API, decoded.kind)
-        assertEquals(
-            UnitPolicy(
-                UiComposition.LOCAL,
-                ImplementationAccess.NONE,
-                CheckPolicy(emptyMap(), emptyMap())
-            ),
-            decoded.policy
-        )
-    }
-
-    @Test
-    fun GIVEN_v3_policy_with_checks_WHEN_encoded_THEN_round_trips_and_orders_maps() {
+    fun GIVEN_v5_context_with_flags_and_checks_WHEN_encoded_THEN_round_trips_and_orders_maps() {
         val first = UnitContext(
-            UnitKind.IMPL_UI,
-            ProductKind.APP,
-            false,
-            emptySet(),
-            emptyList(),
-            UnitPolicy(
-                UiComposition.HOST,
-                ImplementationAccess.NONE,
-                CheckPolicy(
-                    linkedMapOf("UnitDependency" to "legacy edge", "ApiUnitDependency" to "migration"),
-                    linkedMapOf(":z:impl" to "old split", ":a:impl" to "migration")
-                )
-            )
+            kind = UnitKind.UI,
+            platform = false,
+            host = true,
+            publishedLibrary = false,
+            technologyWords = emptySet(),
+            compilations = emptyList(),
+            disabledRules = linkedMapOf("UnitDependency" to "legacy edge", "ApiUnitDependency" to "migration"),
+            allowedDependencies = linkedMapOf(":z:impl" to "old split", ":a:impl" to "migration")
         )
         val reversed = first.copy(
-            policy = first.policy.copy(
-                checks = CheckPolicy(
-                    first.policy.checks.disabledRules.toList().reversed().toMap(),
-                    first.policy.checks.allowedDependencies.toList().reversed().toMap()
-                )
-            )
+            disabledRules = first.disabledRules.toList().reversed().toMap(),
+            allowedDependencies = first.allowedDependencies.toList().reversed().toMap()
+        )
+        val platformCore = UnitContext(
+            kind = UnitKind.CORE,
+            platform = true,
+            host = false,
+            publishedLibrary = false,
+            technologyWords = setOf("bukkit"),
+            compilations = emptyList(),
+            disabledRules = emptyMap(),
+            allowedDependencies = emptyMap()
+        )
+        val platformImpl = UnitContext(
+            kind = UnitKind.IMPL,
+            platform = true,
+            host = false,
+            publishedLibrary = true,
+            technologyWords = setOf("paper"),
+            compilations = emptyList(),
+            disabledRules = emptyMap(),
+            allowedDependencies = emptyMap()
         )
 
         assertEquals(first, first.encode().toUnitContext())
         assertEquals(first.encode(), reversed.encode())
-    }
-
-    @Test
-    fun GIVEN_v3_context_WHEN_decoded_THEN_compiled_sources_default_to_visible_sources() {
-        val bytes = ByteArrayOutputStream()
-        DataOutputStream(bytes).use { output ->
-            output.writeInt(3)
-            output.writeUTF(UnitKind.API.cliName)
-            output.writeUTF(ProductKind.APP.name)
-            output.writeBoolean(false)
-            output.writeInt(0)
-            output.writeInt(1)
-            output.writeUTF("jvm:test")
-            output.writeBoolean(true)
-            output.writeUTF("false")
-            output.writeInt(0)
-            output.writeInt(1)
-            output.writeUTF("main")
-            output.writeInt(1)
-            output.writeUTF("/project/src/main/kotlin")
-            output.writeUTF(UiComposition.LOCAL.name)
-            output.writeUTF(ImplementationAccess.NONE.name)
-            output.writeInt(0)
-            output.writeInt(0)
-        }
-
-        val compilation = Base64.getEncoder().encodeToString(bytes.toByteArray()).toUnitContext().compilations.single()
-
-        assertEquals(compilation.sourceSets, compilation.compiledSourceSets)
+        assertEquals(platformCore, platformCore.encode().toUnitContext())
+        assertEquals(platformImpl, platformImpl.encode().toUnitContext())
     }
 
     @Test
@@ -110,7 +61,6 @@ internal class UnitContextExtTest {
         val compiled = mapOf("test" to setOf("/project/src/test/kotlin"))
         val context = UnitContext(
             UnitKind.API,
-            ProductKind.APP,
             false,
             emptySet(),
             listOf(
@@ -136,7 +86,6 @@ internal class UnitContextExtTest {
         val jvm = File(root, "src/jvmMain/kotlin")
         val context = UnitContext(
             UnitKind.API,
-            ProductKind.APP,
             false,
             emptySet(),
             listOf(
@@ -171,11 +120,12 @@ internal class UnitContextExtTest {
         val main = File("project/src/main/kotlin").absoluteFile
         val test = File("project/src/test/kotlin").absoluteFile
         val context = UnitContext(
-            UnitKind.PLATFORM,
-            ProductKind.APP,
-            false,
-            emptySet(),
-            listOf(
+            kind = UnitKind.IMPL,
+            platform = true,
+            host = false,
+            publishedLibrary = false,
+            technologyWords = emptySet(),
+            compilations = listOf(
                 UnitContext.Compilation(
                     "jvm:main",
                     mapOf("main" to setOf(main.path)),
@@ -191,7 +141,9 @@ internal class UnitContextExtTest {
                     emptySet(),
                     mapOf("test" to setOf(test.path))
                 )
-            )
+            ),
+            disabledRules = emptyMap(),
+            allowedDependencies = emptyMap()
         )
 
         assertTrue(context.isCompose(File(main, "PreviewPage.kt")) == true)
@@ -199,26 +151,23 @@ internal class UnitContextExtTest {
     }
 
     @Test
-    fun GIVEN_unusual_paths_and_both_product_kinds_WHEN_transported_THEN_preserves_the_context() {
-        ProductKind.entries.forEach { product ->
-            val context = UnitContext(
-                UnitKind.CONTRACT,
-                product,
-                true,
-                setOf("mongo", "compose"),
-                listOf(
-                    UnitContext.Compilation(
-                        "jvm:test",
-                        mapOf("test" to setOf("/project's path/тест\tfiles", "/other\nsource")),
-                        true,
-                        true,
-                        setOf(":modules:fake", ":modules:api")
-                    )
+    fun GIVEN_unusual_paths_WHEN_transported_THEN_preserves_the_context() {
+        val context = UnitContext(
+            UnitKind.API,
+            true,
+            setOf("mongo", "compose"),
+            listOf(
+                UnitContext.Compilation(
+                    "jvm:test",
+                    mapOf("test" to setOf("/project's path/тест\tfiles", "/other\nsource")),
+                    true,
+                    true,
+                    setOf(":modules:fake", ":modules:api")
                 )
             )
+        )
 
-            assertEquals(context, context.encode().toUnitContext())
-        }
+        assertEquals(context, context.encode().toUnitContext())
     }
 
     @Test
@@ -238,8 +187,7 @@ internal class UnitContextExtTest {
             emptySet()
         )
         val context = UnitContext(
-            UnitKind.CONTEXT,
-            null,
+            UnitKind.IMPL,
             false,
             emptySet(),
             listOf(first, second)
@@ -273,8 +221,7 @@ internal class UnitContextExtTest {
             setOf(":feature:api")
         )
         val context = UnitContext(
-            UnitKind.CONTEXT,
-            ProductKind.APP,
+            UnitKind.IMPL,
             false,
             emptySet(),
             listOf(compilation)

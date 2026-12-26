@@ -5,7 +5,6 @@ package ru.astrainteractive.klibs.rules.konsist.cli.konsist
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.core.unit.util.encode
@@ -27,7 +26,7 @@ internal class KonsistCliSkillTreeTest {
         val units: List<SkillUnit>,
         val dependencies: Map<String, List<String>>,
         val entryPointWords: Set<String>,
-        val productKind: ProductKind,
+        val platformUnits: Set<String>,
         val composeUnits: Set<String>
     )
 
@@ -54,8 +53,6 @@ internal class KonsistCliSkillTreeTest {
         return Vocabulary(
             entryPointWords = case.entryPointWords,
             technologyWords = emptySet(),
-            pluralConcepts = emptySet(),
-            platformClasses = emptySet(),
             extensionKinds = emptySet(),
             roleKinds = emptySet()
         )
@@ -63,13 +60,15 @@ internal class KonsistCliSkillTreeTest {
 
     private fun contextOf(case: TreeCase, unit: SkillUnit, mainDirectory: File): UnitContext {
         val compose = unit.path in case.composeUnits
+        val platform = unit.path in case.platformUnits
         val sourceSets = mapOf("main" to setOf(mainDirectory.absolutePath))
         return UnitContext(
-            unit.kind,
-            case.productKind,
-            false,
-            emptySet(),
-            listOf(
+            kind = unit.kind,
+            platform = platform,
+            host = false,
+            publishedLibrary = false,
+            technologyWords = emptySet(),
+            compilations = listOf(
                 UnitContext.Compilation(
                     "jvm:jvm:main",
                     sourceSets,
@@ -77,7 +76,9 @@ internal class KonsistCliSkillTreeTest {
                     compose,
                     case.dependencies.getValue(unit.path).map { path -> ":" + path.replace('/', ':') }.toSet()
                 )
-            )
+            ),
+            disabledRules = emptyMap(),
+            allowedDependencies = emptyMap()
         )
     }
 
@@ -158,7 +159,7 @@ internal class KonsistCliSkillTreeTest {
                 "slot",
                 "warmup"
             ),
-            productKind = ProductKind.PLATFORM_PLUGIN,
+            platformUnits = setOf("modules/core/bukkit", "modules/gui/bukkit"),
             composeUnits = emptySet()
         )
 
@@ -169,8 +170,8 @@ internal class KonsistCliSkillTreeTest {
                 1,
                 11,
                 11,
-                10,
                 9,
+                10,
                 9,
                 3,
                 2
@@ -211,14 +212,14 @@ internal class KonsistCliSkillTreeTest {
                 "event",
                 "service"
             ),
-            productKind = ProductKind.PLATFORM_PLUGIN,
+            platformUnits = setOf("modules/jail/bukkit"),
             composeUnits = emptySet()
         )
 
         assertEquals(
             listOf(
-                10,
-                5,
+                9,
+                6,
                 4
             ),
             case.units.map { unit -> unit.files.size }
@@ -246,7 +247,7 @@ internal class KonsistCliSkillTreeTest {
             units = SkillTreeReader("app", APP_UNIT_KINDS).read(listOf(APP_TREE)),
             dependencies = APP_DEPENDENCIES,
             entryPointWords = setOf("component", "composable"),
-            productKind = ProductKind.APP,
+            platformUnits = emptySet(),
             composeUnits = setOf("core/ui", "components/shop/payment/impl-ui")
         )
 
@@ -299,11 +300,12 @@ internal class KonsistCliSkillTreeTest {
               rating/change/usecase/{AddRatingUseCase, LowerKillerRatingUseCase}.kt
               rating/change/model/{AddRatingResult, RatingPlayer}.kt
               rating/change/util/PluginConfigExt.kt      isRatingMessageLengthAllowed(message)
-              rating/list/component/{RatingListComponent, DefaultRatingListComponent}.kt
+              rating/list/component/RatingListComponent.kt
               rating/list/model/RatingSort.kt
               rating/list/di/RatingListModule.kt         takes RatedUsersCache as a parameter
               di/GuiModule.kt
             modules/gui/bukkit       …gui.bukkit
+              rating/list/component/DefaultRatingListComponent.kt
               rating/list/gui/RatingListGui.kt
               slot/{NavigationSlot, RatingSlot, SortSlot}.kt  context/SlotContext.kt  model/RatingSlotKey.kt
               util/ButtonExt.kt  di/GuiBukkitModule.kt
@@ -326,10 +328,10 @@ internal class KonsistCliSkillTreeTest {
               usecase/{JailPlayerUseCase, FreeInmateUseCase}.kt
               model/{Jail, JailInmate, JailLocation, JailError}.kt
               api/JailRepository.kt
-              file/FileJailRepository.kt              technology package: implementations directly
               memory/InMemoryJailRepository.kt
               di/JailModule.kt
             modules/jail/bukkit      …jail.bukkit
+              file/FileJailRepository.kt              technology package: implementations directly
               command/JailCommand.kt  event/JailListener.kt  service/UnjailService.kt
               util/JailLocationExt.kt  di/JailBukkitModule.kt
             modules/home             …home: nothing else calls it, so one unit
@@ -357,23 +359,23 @@ internal class KonsistCliSkillTreeTest {
         )
 
         val TREE_HASHES = listOf(
-            "2937578a96f8ec0d2f9a64561ea16ae58e924b139875567a04ffb98534285c99",
+            "bc9e436d26ca8763567fc12848b06ba00cb088cff0a9701082319992cc87adbb",
             "c82b57e07529544837a07722ef1b27b969c5491d74e477d84db8e3a04a5fcd7d",
-            "a7dcaee7a21ea199e7f2a48e88eafdd6a82236b30dc873330baaaa94fd4f257f",
+            "6b63c38346013feac6b1987d98f983f4d04935958f9e538ba83cca4979b7ba7e",
             "c750eafd02cdfce78a87931b1806598f0c43a0e3ca0587faacfe78335b7874dd"
         )
 
-        // The kinds `detectUnitKind` of the Gradle plugin gives these paths.
+        // The kinds `detectUnitRole` of the Gradle plugin gives these paths.
         val PLUGIN_UNIT_KINDS = mapOf(
             "instances/bukkit" to UnitKind.ENTRY_POINT,
-            "modules/core/api" to UnitKind.CORE_API,
-            "modules/core/bukkit" to UnitKind.CORE_PLATFORM,
-            "modules/data/dao" to UnitKind.STORAGE_CONTRACT,
+            "modules/core/api" to UnitKind.CORE,
+            "modules/core/bukkit" to UnitKind.CORE,
+            "modules/data/dao" to UnitKind.API,
             "modules/data/exposed" to UnitKind.TECHNOLOGY,
             "modules/gui/api" to UnitKind.API,
-            "modules/gui/bukkit" to UnitKind.PLATFORM,
-            "modules/command" to UnitKind.CONTEXT,
-            "modules/event-bukkit" to UnitKind.CONTEXT,
+            "modules/gui/bukkit" to UnitKind.IMPL,
+            "modules/command" to UnitKind.IMPL,
+            "modules/event-bukkit" to UnitKind.IMPL,
             "modules/vote/api" to UnitKind.API
         )
 
@@ -402,8 +404,8 @@ internal class KonsistCliSkillTreeTest {
 
         val CAPABILITIES_UNIT_KINDS = mapOf(
             "modules/jail/api" to UnitKind.API,
-            "modules/jail/bukkit" to UnitKind.PLATFORM,
-            "modules/home" to UnitKind.CONTEXT
+            "modules/jail/bukkit" to UnitKind.IMPL,
+            "modules/home" to UnitKind.IMPL
         )
 
         // The tree gives jail/bukkit → jail/api, home → jail/api and jail/api → core/api only. core/api is not a unit
@@ -414,12 +416,11 @@ internal class KonsistCliSkillTreeTest {
             "modules/home" to listOf("modules/jail/api")
         )
 
-        // `impl-ui` is the IMPL_UI role's own name; `detectUnitKind` has no branch for it and gives CONTEXT.
         val APP_UNIT_KINDS = mapOf(
-            "core/ui" to UnitKind.CORE_UI,
+            "core/ui" to UnitKind.CORE,
             "components/shop/payment/api" to UnitKind.API,
             "components/shop/payment/impl" to UnitKind.IMPL,
-            "components/shop/payment/impl-ui" to UnitKind.IMPL_UI
+            "components/shop/payment/impl-ui" to UnitKind.UI
         )
 
         // The tree gives impl-ui → payment/api, payment/impl and core/ui. Its shop/impl → payment/api names a unit

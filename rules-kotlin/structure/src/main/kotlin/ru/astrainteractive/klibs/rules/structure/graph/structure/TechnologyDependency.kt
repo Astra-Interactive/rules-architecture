@@ -6,8 +6,8 @@ import ru.astrainteractive.klibs.rules.structure.unit.model.BuildUnit
 import ru.astrainteractive.klibs.rules.structure.unit.model.StructureViolation
 
 /**
- * Reports a technology dependency outside the unit direction table: storage is reached through contracts, and an
- * unrelated technology unit may not implement another technology's unit.
+ * Reports a technology dependency outside the unit direction table: storage is reached through contracts, and only
+ * the entry point may depend on a technology unit without an explicit exception.
  */
 public class TechnologyDependency : StructureCheck {
 
@@ -16,7 +16,7 @@ public class TechnologyDependency : StructureCheck {
             .filter { dependency -> UnitDependencyDirection.targetKind(unit, dependency) == UnitKind.TECHNOLOGY }
             .map { dependency ->
                 val message = "Depend on storage contracts and platform-free core instead of the technology unit " +
-                    "$dependency: only compatible technology units and the entry point may depend on it."
+                    "$dependency: only the entry point may depend on it."
                 StructureViolation(
                     RULE,
                     BUILD_FILE,

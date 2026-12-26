@@ -55,14 +55,14 @@ internal abstract class ArchitectureCheckTask : ArchitectureTask() {
     fun check() {
         val report = reportFile.get().asFile
         report.delete()
-        val policy = unitContext.get().toUnitContext().policy.checks
+        val context = unitContext.get().toUnitContext()
         val policyReport = policyReportFile.get().asFile
         policyReport.parentFile.mkdirs()
         val policyText = buildString {
-            policy.disabledRules.toSortedMap().forEach { (rule, reason) ->
+            context.disabledRules.toSortedMap().forEach { (rule, reason) ->
                 appendLine("SKIPPED $rule: $reason")
             }
-            policy.allowedDependencies.toSortedMap().forEach { (target, reason) ->
+            context.allowedDependencies.toSortedMap().forEach { (target, reason) ->
                 appendLine("ALLOWED ${projectPath.get()} -> $target: $reason")
             }
         }

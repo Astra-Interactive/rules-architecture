@@ -1,8 +1,10 @@
 @file:Suppress("FunctionNaming")
 
-package ru.astrainteractive.klibs.rules.konsist.check.model.util
+package ru.astrainteractive.klibs.rules.konsist.check.parser
 
 import org.junit.jupiter.api.Test
+import ru.astrainteractive.klibs.rules.konsist.check.model.FunctionType
+import ru.astrainteractive.klibs.rules.konsist.check.model.NamedType
 import kotlin.test.assertEquals
 
 internal class ReceiverTypeParserTest {

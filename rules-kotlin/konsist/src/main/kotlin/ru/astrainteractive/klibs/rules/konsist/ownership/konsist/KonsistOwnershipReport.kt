@@ -70,10 +70,9 @@ internal class KonsistOwnershipReport {
                 emptySet(),
                 unit.context.technologyWords,
                 emptySet(),
-                emptySet(),
-                emptySet(),
                 emptySet()
-            )
+            ),
+            unit.context.platform
         )
     }
 

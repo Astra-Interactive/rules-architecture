@@ -1,15 +1,11 @@
 package ru.astrainteractive.klibs.rules.konsist.check.model
 
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.konsist.check.konsist.UnitSources
 import ru.astrainteractive.klibs.rules.konsist.layout.model.Vocabulary
 import java.io.File
 
-/**
- * A build unit written to disk for a test: Kotlin files under `src/main/kotlin` and `src/test/kotlin`.
- */
 internal class SourceTree(
     private val projectDirectory: File,
     private val androidNamespace: String? = null
@@ -39,9 +35,6 @@ internal class SourceTree(
         )
     }
 
-    /**
-     * Writes [code] to a unit this one depends on, at [path] written as for [main].
-     */
     fun dependency(path: String, code: String): SourceTree {
         return write(
             dependencyDirectory,
@@ -60,9 +53,6 @@ internal class SourceTree(
         )
     }
 
-    /**
-     * Writes [code] to [path], a package and a file name joined by a slash: `com.example.jail.model/Jail.kt`.
-     */
     fun main(path: String, code: String): SourceTree {
         return main(
             packageName = path.substringBefore('/'),
@@ -101,18 +91,20 @@ internal class SourceTree(
         kind: UnitKind,
         mainName: String,
         testName: String,
+        platform: Boolean,
+        host: Boolean,
         library: Boolean,
-        product: ProductKind?,
         compose: Boolean
     ): UnitContext {
         val main = mapOf(mainName to setOf(File(projectDirectory, "src/$mainName/kotlin").absolutePath))
         val test = main + mapOf(testName to setOf(File(projectDirectory, "src/$testName/kotlin").absolutePath))
         return UnitContext(
-            kind,
-            product,
-            library,
-            emptySet(),
-            listOf(
+            kind = kind,
+            platform = platform,
+            host = host,
+            publishedLibrary = library,
+            technologyWords = emptySet(),
+            compilations = listOf(
                 UnitContext.Compilation(
                     "main",
                     main,
@@ -127,7 +119,9 @@ internal class SourceTree(
                     compose,
                     emptySet()
                 )
-            )
+            ),
+            disabledRules = emptyMap(),
+            allowedDependencies = emptyMap()
         )
     }
 
@@ -148,12 +142,13 @@ internal class SourceTree(
             dependencyDirectories = listOf(dependencyDirectory),
             androidNamespace = androidNamespace,
             context = sourceContext(
-                kind,
-                mainSourceSet,
-                testSourceSet,
-                false,
-                ProductKind.PLATFORM_PLUGIN,
-                false
+                kind = kind,
+                mainName = mainSourceSet,
+                testName = testSourceSet,
+                platform = false,
+                host = false,
+                library = false,
+                compose = false
             )
         )
     }
@@ -181,16 +176,18 @@ internal class SourceTree(
         rootPackage: String? = null,
         unitPath: String? = null,
         vocabulary: Vocabulary = NO_PROJECT_WORDS,
+        platform: Boolean = false,
+        host: Boolean = false,
         publishedLibrary: Boolean = false,
-        productKind: ProductKind? = ProductKind.PLATFORM_PLUGIN,
         compose: Boolean = false,
         context: UnitContext? = sourceContext(
-            kind,
-            "main",
-            "test",
-            publishedLibrary,
-            productKind,
-            compose
+            kind = kind,
+            mainName = "main",
+            testName = "test",
+            platform = platform,
+            host = host,
+            library = publishedLibrary,
+            compose = compose
         )
     ): UnitSources {
         return UnitSources.load(
@@ -214,8 +211,6 @@ internal class SourceTree(
         val NO_PROJECT_WORDS = Vocabulary(
             entryPointWords = emptySet(),
             technologyWords = emptySet(),
-            pluralConcepts = emptySet(),
-            platformClasses = emptySet(),
             extensionKinds = emptySet(),
             roleKinds = emptySet()
         )

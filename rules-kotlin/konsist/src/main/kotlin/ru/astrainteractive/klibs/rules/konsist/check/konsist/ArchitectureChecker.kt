@@ -11,7 +11,7 @@ internal class ArchitectureChecker(
     private val suppressionPolicy: SuppressionPolicy
 ) {
     fun check(sources: UnitSources): List<Violation> {
-        val disabledRules = sources.context.policy.checks.disabledRules.keys
+        val disabledRules = sources.context.disabledRules.keys
         return checks
             .filter { (ruleId, check) ->
                 sources.kind in check.unitKinds && ruleId.ruleName !in disabledRules

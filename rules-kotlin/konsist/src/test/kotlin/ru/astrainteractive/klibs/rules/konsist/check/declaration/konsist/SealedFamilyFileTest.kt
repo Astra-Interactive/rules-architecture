@@ -25,7 +25,7 @@ internal class SealedFamilyFileTest {
             .main("com.example.order.model/OrderParseError.kt", "class OrderParseError : OrderError(\"parse\")")
             .main("com.example.order.model/RenameResult.kt", "sealed interface RenameResult<out T>")
             .main("com.example.order.model/Renamed.kt", "object Renamed : RenameResult<Nothing>")
-            .load(UnitKind.CONTEXT)
+            .load(UnitKind.IMPL)
 
         val messages = SealedFamilyFile().check(sources).map(Violation::message)
 
@@ -55,7 +55,7 @@ internal class SealedFamilyFileTest {
                 """
             )
             .main("com.example.order.model/Order.kt", "data class Order(val id: Int) : Comparable<Order>")
-            .load(UnitKind.CONTEXT)
+            .load(UnitKind.IMPL)
 
         assertEquals(emptyList(), SealedFamilyFile().check(sources))
     }
@@ -83,7 +83,7 @@ internal class SealedFamilyFileTest {
                 "x.tag.component/ToggleTagComponent.kt",
                 "interface ToggleTagComponent { sealed interface Label { data object OnChanged : Label } }"
             )
-            .load(UnitKind.CONTEXT)
+            .load(UnitKind.IMPL)
 
         assertEquals(emptyList(), SealedFamilyFile().check(sources))
     }
@@ -106,7 +106,7 @@ internal class SealedFamilyFileTest {
                 class Timeout : Failure("timeout")
             """
             )
-            .load(UnitKind.CONTEXT)
+            .load(UnitKind.IMPL)
 
         assertEquals(
             listOf(
@@ -127,7 +127,7 @@ internal class SealedFamilyFileTest {
             .main("x.screen.model/Model.kt", "sealed interface Model")
             .main("x.screen.model/Screen.kt", "class Screen { interface Model\n class Loaded : Model }")
             .main("x.screen.model/Remote.kt", "import y.remote.Model\n\nclass Remote : Model")
-            .load(UnitKind.CONTEXT)
+            .load(UnitKind.IMPL)
 
         assertEquals(emptyList(), SealedFamilyFile().check(sources))
     }

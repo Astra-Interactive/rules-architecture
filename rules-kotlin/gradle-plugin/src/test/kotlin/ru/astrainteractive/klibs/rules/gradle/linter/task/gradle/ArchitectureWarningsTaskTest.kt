@@ -27,7 +27,11 @@ class ArchitectureWarningsTaskTest {
     private fun IsolatedProjectsBuild.withLooseFile(): IsolatedProjectsBuild {
         return withSourceFile(
             "modules/jail/src/main/kotlin/com/example/jail/LooseCell.kt",
-            "package com.example.jail\n\nclass LooseCell\n"
+            """
+                package com.example.jail
+
+                class LooseCell
+            """.trimIndent()
         )
     }
 
@@ -92,8 +96,10 @@ class ArchitectureWarningsTaskTest {
         @TempDir
         rootDirectory: File
     ) {
+        val suppressed = listOf("""@file:Suppress("PlatformImport")""", "", WARNING_SOURCE)
+            .joinToString(separator = "\n")
         val build = jailBuild(rootDirectory, linterScript = "")
-            .withSourceFile(WARNING_FILE, "@file:Suppress(\"PlatformImport\")\n\n$WARNING_SOURCE")
+            .withSourceFile(WARNING_FILE, suppressed)
 
         val output = build.run(CHECK_TASK).output
 
@@ -109,7 +115,7 @@ class ArchitectureWarningsTaskTest {
         val linterScript = """
             linter {
                 unit(
-                    ru.astrainteractive.klibs.rules.core.unit.model.UnitRole.Context(
+                    ru.astrainteractive.klibs.rules.core.unit.model.UnitRole.Impl(
                         checks = ru.astrainteractive.klibs.rules.core.unit.model.Checks(
                             disabled = mapOf(
                                 ru.astrainteractive.klibs.rules.core.unit.model.RuleId.PLATFORM_IMPORT to "fixture"

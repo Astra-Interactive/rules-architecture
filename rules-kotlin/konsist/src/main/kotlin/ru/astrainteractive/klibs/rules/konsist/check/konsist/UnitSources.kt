@@ -43,18 +43,6 @@ internal class UnitSources(
     val context: UnitContext
 ) {
     /**
-     * The files of the units this one depends on that sit in a `model` package outside any technology package: the
-     * models a type of this unit may copy or extend.
-     */
-    val dependencyModelFiles: List<KoFileDeclaration> by lazy {
-        dependencyFiles.filter { file ->
-            val segments = file.packageName.split('.')
-            val kinds = segments.map { segment -> Kind.fromSegment(segment, layout.vocabulary) }
-            Kind.MODEL in kinds && Kind.IMPLEMENTATION !in kinds
-        }
-    }
-
-    /**
      * The fully qualified names of the data types nested in the contract interfaces of the main sources: the one
      * part of a contract that `util` may use.
      */
@@ -214,7 +202,8 @@ internal class UnitSources(
             rootPackage: String?,
             unitPath: String?,
             unitKind: UnitKind,
-            vocabulary: Vocabulary
+            vocabulary: Vocabulary,
+            platform: Boolean = false
         ): UnitLayout {
             val root = rootPackage ?: detectRootPackage(
                 packages,
@@ -224,7 +213,8 @@ internal class UnitSources(
             return UnitLayout(
                 root,
                 unitKind,
-                vocabulary
+                vocabulary,
+                platform
             )
         }
 
@@ -265,7 +255,8 @@ internal class UnitSources(
                 rootPackage,
                 unitPath,
                 kind,
-                effectiveVocabulary
+                effectiveVocabulary,
+                context?.platform ?: false
             )
             return UnitSources(
                 kind = kind,
@@ -282,7 +273,6 @@ internal class UnitSources(
                 projectDirectory = projectDirectory,
                 context = context ?: UnitContext(
                     kind,
-                    null,
                     publishedLibrary,
                     effectiveVocabulary.technologyWords,
                     emptyList()

@@ -34,7 +34,7 @@ internal class FakePlacementTest {
                 "FakeClock.kt",
                 "object FakeClock\n\nclass Faker"
             )
-            .load(UnitKind.CONTEXT, publishedLibrary = true)
+            .load(UnitKind.IMPL, publishedLibrary = true)
 
         val subjects = FakePlacement().check(sources).map(Violation::subject)
 
@@ -62,7 +62,7 @@ internal class FakePlacementTest {
                 "FakeClock.kt",
                 "object FakeClock\n\nclass Faker"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":jail")
+            .load(UnitKind.IMPL, unitPath = ":jail")
 
         val violations = FakePlacement().check(sources)
 
@@ -177,7 +177,7 @@ internal class FakePlacementTest {
                 "FakePlacementTest.kt",
                 "class FakePlacementTest"
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         assertEquals(listOf("FakePlacement"), FakePlacement().check(sources).map(Violation::subject))
     }

@@ -15,17 +15,15 @@ import ru.astrainteractive.klibs.rules.konsist.layout.model.Placement
  * `model` or `error` kind: the entry point holds the classes the platform constructs, in its root package,
  * `RootModule` and the `model` and `error` kinds of its framework failure type, nothing else (`arch-package.md`,
  * Units 1). A class whose direct supertype is one the platform constructs (`Application`, `Service`,
- * `CoroutineWorker`, the project's own `platformClasses`) is sent to the root package; any other file out of the
- * unit.
+ * `CoroutineWorker`) is sent to the root package; any other file out of the unit.
  */
 internal class EntryPointShape : ArchitectureCheck {
     override val unitKinds: Set<UnitKind> = setOf(UnitKind.ENTRY_POINT)
 
-    private fun isPlatformClassFile(sources: UnitSources, file: KoFileDeclaration): Boolean {
-        val platformClasses = PLATFORM_CLASSES + sources.layout.vocabulary.platformClasses
+    private fun isPlatformClassFile(file: KoFileDeclaration): Boolean {
         return file.topLevelClasses().any { declaration ->
             declaration.parents().any { parent ->
-                parent.name.substringBefore('<').substringAfterLast('.') in platformClasses
+                parent.name.substringBefore('<').substringAfterLast('.') in PLATFORM_CLASSES
             }
         }
     }
@@ -43,7 +41,7 @@ internal class EntryPointShape : ArchitectureCheck {
                 !isRoot && placement.kind != Kind.DI && !isFailureTypeKind(placement)
             }
             .map { file ->
-                val message = if (isPlatformClassFile(sources, file)) {
+                val message = if (isPlatformClassFile(file)) {
                     "Move ${file.baseName} to the root package of the entry point: the platform constructs it, " +
                         "and the entry point keeps such classes beside di."
                 } else {

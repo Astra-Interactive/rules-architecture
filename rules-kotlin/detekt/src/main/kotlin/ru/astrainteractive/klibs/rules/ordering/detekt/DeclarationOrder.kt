@@ -16,9 +16,8 @@ import org.jetbrains.kotlin.psi.KtSecondaryConstructor
 /**
  * Reports a declaration out of the order of the code-ordering rule: properties, secondary constructors,
  * functions, `init` blocks, which call the functions above them, and the companion object last. Nested classes
- * and objects other than the companion are not ordered. The order of functions among themselves is left to
- * [CalleeBeforeCaller]. At file level a preview fixture (`PREVIEW_*`, `Preview*`) is not ordered either: the
- * preview block closes a composable file, its fixtures before the previews that use them.
+ * and objects other than the companion are not ordered. At file level a preview fixture (`PREVIEW_*`, `Preview*`)
+ * is not ordered either: the preview block closes a composable file, its fixtures before the previews that use them.
  */
 internal class DeclarationOrder(config: Config) : Rule(config, DESCRIPTION) {
 

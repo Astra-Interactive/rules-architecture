@@ -19,14 +19,16 @@ internal class ImplementationVisibilityTest {
     ) {
         val tree = SourceTree(directory).main("x.core.item/ItemStackSerializer.kt", "class ItemStackSerializer")
         val core = tree.load(
-            UnitKind.CORE_PLATFORM,
+            UnitKind.CORE,
             rootPackage = "x.core",
-            unitPath = ":modules:core:bukkit"
+            unitPath = ":modules:core:bukkit",
+            platform = true
         )
         val other = tree.load(
-            UnitKind.CORE_PLATFORM,
+            UnitKind.CORE,
             rootPackage = "x.core",
-            unitPath = ":modules:foundation:bukkit"
+            unitPath = ":modules:foundation:bukkit",
+            platform = true
         )
 
         assertEquals(emptyList(), ImplementationVisibility().check(core))
@@ -60,7 +62,7 @@ internal class ImplementationVisibilityTest {
         val sources = SourceTree(directory)
             .main("x.core.cache.cache4k/RefreshingCache.kt", "class RefreshingCache")
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 rootPackage = "x.core",
                 unitPath = ":modules:core:api"
             )
@@ -76,7 +78,7 @@ internal class ImplementationVisibilityTest {
         val sources = SourceTree(directory)
             .main("x.krate.localstorage/LocalStorageEnumKrate.kt", "class LocalStorageEnumKrate")
             .load(
-                UnitKind.CORE_API,
+                UnitKind.CORE,
                 rootPackage = "x.krate",
                 unitPath = ":components:lib-js:krate"
             )

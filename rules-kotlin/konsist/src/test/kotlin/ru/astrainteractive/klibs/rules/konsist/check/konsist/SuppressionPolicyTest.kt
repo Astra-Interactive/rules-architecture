@@ -30,7 +30,7 @@ internal class SuppressionPolicyTest {
                 }
                 """
             )
-            .load(UnitKind.CONTEXT)
+            .load(UnitKind.IMPL)
     }
 
     @Test
@@ -120,7 +120,7 @@ internal class SuppressionPolicyTest {
         )
         val sources = SourceTree(directory)
             .main("com.example/Visible.kt", "class Visible")
-            .load(UnitKind.CONTEXT)
+            .load(UnitKind.IMPL)
         val suppressedFile = sources.mainFiles.first { file -> file.name == "Suppressed" }
         val visibleFile = sources.mainFiles.first { file -> file.name == "Visible" }
         val declaration = suppressedFile.classes(includeNested = false).single()

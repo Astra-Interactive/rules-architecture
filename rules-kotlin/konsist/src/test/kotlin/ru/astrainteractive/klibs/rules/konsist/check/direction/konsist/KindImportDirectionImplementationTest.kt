@@ -38,7 +38,7 @@ internal class KindImportDirectionImplementationTest {
                 internal class FileStore
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.feature")
+            .load(UnitKind.IMPL, rootPackage = "x.feature")
 
         assertEquals(emptyList(), KindImportDirection().check(sources).map(Violation::subject))
     }
@@ -58,7 +58,7 @@ internal class KindImportDirectionImplementationTest {
                 internal class FileRepository
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.feature")
+            .load(UnitKind.IMPL, rootPackage = "x.feature")
 
         assertEquals(
             listOf("x.feature.memory.MemoryRepository"),
@@ -81,7 +81,7 @@ internal class KindImportDirectionImplementationTest {
                 internal class FileJailRepository
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         assertEquals(
             listOf("x.cell.file.FileCellRepository"),
@@ -106,7 +106,7 @@ internal class KindImportDirectionImplementationTest {
                 internal class StubJailRepository
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         assertEquals(
             listOf("x.cell.stub.StubCellRepository", "x.jail.file.FileJailRepository"),
@@ -121,19 +121,19 @@ internal class KindImportDirectionImplementationTest {
     ) {
         val vocabulary = SourceTree.NO_PROJECT_WORDS.copy(technologyWords = setOf("mongo"))
         val sources = SourceTree(directory)
-            .main("x.feature.mongo.codec/Codec.kt", "internal class Codec")
+            .main("x.feature.mongo.store/MongoStore.kt", "internal class MongoStore")
             .main("x.feature.file/FileRepository.kt", "internal class FileRepository")
             .main(
                 "x.feature.mongo/MongoRepository.kt",
                 """
                 import x.feature.file.FileRepository
-                import x.feature.mongo.codec.Codec
+                import x.feature.mongo.store.MongoStore
 
                 internal class MongoRepository
                 """
             )
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 rootPackage = "x.feature",
                 vocabulary = vocabulary
             )
@@ -186,9 +186,10 @@ internal class KindImportDirectionImplementationTest {
                 """
             )
             .load(
-                UnitKind.CORE_PLATFORM,
+                UnitKind.CORE,
                 rootPackage = "x.core",
-                unitPath = ":modules:core:bukkit"
+                unitPath = ":modules:core:bukkit",
+                platform = true
             )
 
         assertEquals(emptyList(), KindImportDirection().check(sources).map(Violation::subject))
@@ -209,7 +210,7 @@ internal class KindImportDirectionImplementationTest {
                 internal class StubJailRepository
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         assertEquals(
             listOf("x.cell.table.CellTable"),
@@ -234,7 +235,7 @@ internal class KindImportDirectionImplementationTest {
                 internal class FileGuiRouter
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.gui")
+            .load(UnitKind.IMPL, rootPackage = "x.gui")
 
         assertEquals(
             listOf("x.gui.memory.MemoryCache"),
@@ -253,11 +254,11 @@ internal class KindImportDirectionImplementationTest {
                 "x.feature.file/FileRepository.kt",
                 "import x.feature.memory.MemoryRepository\n\ninternal class FileRepository"
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.feature")
+            .load(UnitKind.IMPL, rootPackage = "x.feature")
 
         assertEquals(
             "'file' must not import x.feature.memory.MemoryRepository from 'memory': an implementation kind " +
-                "depends on model, contract, util only, and on the implementations of its own technology " +
+                "depends on model, contract, util, role only, and on the implementations of its own technology " +
                 "package or unit.",
             KindImportDirection().check(sources).single().message
         )

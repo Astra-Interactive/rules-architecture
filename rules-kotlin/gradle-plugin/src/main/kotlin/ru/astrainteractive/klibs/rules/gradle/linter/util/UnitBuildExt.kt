@@ -1,6 +1,5 @@
 package ru.astrainteractive.klibs.rules.gradle.linter.util
 
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.gradle.linter.model.ArchitectureFinding
 import ru.astrainteractive.klibs.rules.gradle.linter.model.UnitBuild
@@ -85,35 +84,36 @@ private fun UnitBuild.ExternalDependency.isOriginUnknown(): Boolean {
     return sourceSet != "commonMain" && compilationPlatforms.isEmpty()
 }
 
+private fun UnitBuild.isPlatformFreeUnit(): Boolean {
+    return unitKind == UnitKind.API || (unitKind == UnitKind.CORE && !platform)
+}
+
+private fun UnitBuild.isAllowedMultiplatformAndroid(dependency: UnitBuild.ExternalDependency): Boolean {
+    return isMultiplatform && dependency.isAndroidDependency() && dependency.isAndroidOrigin()
+}
+
 private fun UnitBuild.findTypedPlatformDependencyFinding(
     dependency: UnitBuild.ExternalDependency
 ): ArchitectureFinding? {
-    val checkedRoles = setOf(
-        UnitKind.API,
-        UnitKind.CORE_API,
-        UnitKind.CORE
-    )
-    if (unitKind !in checkedRoles) return null
+    if (!isPlatformFreeUnit()) return null
+    if (isAllowedMultiplatformAndroid(dependency)) return null
     val subject = "${dependency.configuration}: ${dependency.coordinate}"
-    if (productKind == ProductKind.APP && dependency.isAndroidDependency() && dependency.isAndroidOrigin()) return null
-    val missingProduct = productKind == null
-    val missingOrigin = productKind == ProductKind.APP && dependency.isOriginUnknown()
-    if (missingProduct || missingOrigin) {
+    if (isMultiplatform && dependency.isOriginUnknown()) {
         return ArchitectureFinding(
             rule = "PlatformDependencyMetadata",
             path = UnitBuild.BUILD_FILE,
             subject = subject,
             message = "Cannot verify the platform origin of ${dependency.coordinate}: configuration " +
-                "${dependency.configuration} needs a known product kind, declaring source set and production " +
-                "compilation target. Supply the missing build metadata."
+                "${dependency.configuration} needs a declaring source set and production compilation target. " +
+                "Supply the missing build metadata."
         )
     }
-    val message = if (productKind == ProductKind.PLATFORM_PLUGIN) {
-        "Move the platform dependency ${dependency.coordinate} out of this api unit: the api unit holds " +
-            "platform-free code, and its platform unit depends on it."
-    } else {
+    val message = if (isMultiplatform) {
         "Move ${dependency.coordinate} to its matching platform source set: declaration in " +
             "${dependency.sourceSet} is not permitted for $unitKind. Keep common contracts and models platform-free."
+    } else {
+        "Move the platform dependency ${dependency.coordinate} out of this api unit: the api unit holds " +
+            "platform-free code, and its platform unit depends on it."
     }
     return ArchitectureFinding(
         rule = "ApiUnitPlatformDependency",
@@ -131,7 +131,7 @@ private fun UnitBuild.findPlatformDependencyFindings(): List<ArchitectureFinding
             .filter { dependency -> isPlatformGroup(dependency.coordinate) }
             .mapNotNull(::findTypedPlatformDependencyFinding)
     }
-    if (unitKind != UnitKind.API && unitKind != UnitKind.CORE_API) return emptyList()
+    if (!isPlatformFreeUnit()) return emptyList()
     return platformDependencies.filter(::isPlatformGroup).map { dependency ->
         ArchitectureFinding(
             rule = "ApiUnitPlatformDependency",

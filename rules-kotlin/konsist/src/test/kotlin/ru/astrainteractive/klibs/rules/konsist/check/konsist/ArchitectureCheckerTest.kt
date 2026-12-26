@@ -4,13 +4,9 @@ package ru.astrainteractive.klibs.rules.konsist.check.konsist
 
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import ru.astrainteractive.klibs.rules.core.unit.model.CheckPolicy
-import ru.astrainteractive.klibs.rules.core.unit.model.ImplementationAccess
 import ru.astrainteractive.klibs.rules.core.unit.model.RuleId
-import ru.astrainteractive.klibs.rules.core.unit.model.UiComposition
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
-import ru.astrainteractive.klibs.rules.core.unit.model.UnitPolicy
 import ru.astrainteractive.klibs.rules.konsist.check.fake.FakeArchitectureCheck
 import ru.astrainteractive.klibs.rules.konsist.check.model.SourceTree
 import ru.astrainteractive.klibs.rules.konsist.check.model.Violation
@@ -33,7 +29,7 @@ internal class ArchitectureCheckerTest {
         directory: File
     ) {
         val contextOnly = FakeArchitectureCheck(
-            unitKinds = setOf(UnitKind.CONTEXT),
+            unitKinds = setOf(UnitKind.IMPL),
             violations = listOf(
                 Violation(
                     "ContextRule",
@@ -62,7 +58,7 @@ internal class ArchitectureCheckerTest {
         directory: File
     ) {
         val first = FakeArchitectureCheck(
-            unitKinds = setOf(UnitKind.CONTEXT),
+            unitKinds = setOf(UnitKind.IMPL),
             violations = listOf(
                 Violation(
                     "Zeta",
@@ -79,7 +75,7 @@ internal class ArchitectureCheckerTest {
             )
         )
         val second = FakeArchitectureCheck(
-            unitKinds = setOf(UnitKind.CONTEXT),
+            unitKinds = setOf(UnitKind.IMPL),
             violations = listOf(
                 Violation(
                     "Alpha",
@@ -95,7 +91,7 @@ internal class ArchitectureCheckerTest {
                 ),
             )
         )
-        val sources = SourceTree(directory).load(UnitKind.CONTEXT)
+        val sources = SourceTree(directory).load(UnitKind.IMPL)
 
         val order = ArchitectureChecker(
             mapOf(RuleId.CORE_SHAPE to first, RuleId.UTIL_SHAPE to second),
@@ -129,7 +125,7 @@ internal class ArchitectureCheckerTest {
             class Suppressed
             """.trimIndent()
         )
-        val sources = SourceTree(directory).load(UnitKind.CONTEXT)
+        val sources = SourceTree(directory).load(UnitKind.IMPL)
         val file = sources.mainFiles.single()
         val findings = listOf(
             sources.createViolation(
@@ -180,18 +176,16 @@ internal class ArchitectureCheckerTest {
             )
         )
         val sources = SourceTree(directory).load(
-            UnitKind.CONTEXT,
+            UnitKind.IMPL,
             context = UnitContext(
-                UnitKind.CONTEXT,
-                null,
-                false,
-                emptySet(),
-                emptyList(),
-                UnitPolicy(
-                    UiComposition.LOCAL,
-                    ImplementationAccess.NONE,
-                    CheckPolicy(mapOf(RuleId.CORE_SHAPE.ruleName to "Legacy layout"), emptyMap())
-                )
+                kind = UnitKind.IMPL,
+                platform = false,
+                host = false,
+                publishedLibrary = false,
+                technologyWords = emptySet(),
+                compilations = emptyList(),
+                disabledRules = mapOf(RuleId.CORE_SHAPE.ruleName to "Legacy layout"),
+                allowedDependencies = emptyMap()
             )
         )
 

@@ -66,7 +66,7 @@ internal class EntryPointVisibilityTest {
                 "RatingExpansion.kt",
                 "class RatingExpansion"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":modules:command")
+            .load(UnitKind.IMPL, unitPath = ":modules:command")
 
         val subjects = EntryPointVisibility().check(sources).map(Violation::subject).sorted()
 
@@ -99,7 +99,7 @@ internal class EntryPointVisibilityTest {
                 "class EventListener"
             )
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 publishedLibrary = true,
                 unitPath = ":command"
             )

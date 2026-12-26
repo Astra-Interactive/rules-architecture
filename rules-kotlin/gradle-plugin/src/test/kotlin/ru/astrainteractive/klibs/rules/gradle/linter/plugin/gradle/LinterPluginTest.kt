@@ -57,7 +57,6 @@ class LinterPluginTest {
                 rootPackage.set("com.example.rating")
                 entryPointWords.add("widget")
                 technologyWords.add("mongo")
-                pluralConcepts.add("goods")
             }
         """.trimIndent()
         val build = IsolatedProjectsBuild(rootDirectory)
@@ -614,7 +613,7 @@ class LinterPluginTest {
     }
 
     @Test
-    fun GIVEN_string_unit_kind_WHEN_configured_THEN_requires_the_enum(
+    fun GIVEN_string_unit_role_WHEN_configured_THEN_requires_unit_role(
         @TempDir
         rootDirectory: File
     ) {
@@ -622,7 +621,7 @@ class LinterPluginTest {
             $JAVA_MODULE_SCRIPT
 
             linter {
-                unitKind("service")
+                unit("service")
             }
         """.trimIndent()
         val build = IsolatedProjectsBuild(rootDirectory)
@@ -633,10 +632,8 @@ class LinterPluginTest {
         val result = build.runAndFail(":modules:jail:architectureCheck")
 
         assertTrue(
-            result.output.contains(
-                "UnitKind"
-            ),
-            "the unknown kind was not reported:\n${result.output}"
+            result.output.contains("UnitRole"),
+            "the unknown role was not reported:\n${result.output}"
         )
     }
 

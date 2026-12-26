@@ -11,6 +11,23 @@ private fun writeStrings(output: DataOutputStream, values: Collection<String>) {
     values.sorted().forEach(output::writeUTF)
 }
 
+private fun writeSourceSets(output: DataOutputStream, sourceSets: Map<String, Set<String>>) {
+    output.writeInt(sourceSets.size)
+    sourceSets.toSortedMap().forEach { (name, directories) ->
+        output.writeUTF(name)
+        writeStrings(output, directories)
+    }
+}
+
+private fun writeCompilation(output: DataOutputStream, compilation: UnitContext.Compilation) {
+    output.writeUTF(compilation.name)
+    output.writeBoolean(compilation.test)
+    output.writeUTF(compilation.compose?.toString().orEmpty())
+    writeStrings(output, compilation.projectDependencies)
+    writeSourceSets(output, compilation.sourceSets)
+    writeSourceSets(output, compilation.compiledSourceSets)
+}
+
 private fun writeReasons(output: DataOutputStream, reasons: Map<String, String>) {
     output.writeInt(reasons.size)
     reasons.toSortedMap().forEach { (target, reason) ->
@@ -27,30 +44,16 @@ public fun UnitContext.encode(): String {
     DataOutputStream(bytes).use { output ->
         output.writeInt(UnitContext.TRANSPORT_VERSION)
         output.writeUTF(kind.cliName)
-        output.writeUTF(productKind?.name.orEmpty())
+        output.writeBoolean(platform)
+        output.writeBoolean(host)
         output.writeBoolean(publishedLibrary)
         writeStrings(output, technologyWords)
         output.writeInt(compilations.size)
         compilations.sortedBy(UnitContext.Compilation::name).forEach { compilation ->
-            output.writeUTF(compilation.name)
-            output.writeBoolean(compilation.test)
-            output.writeUTF(compilation.compose?.toString().orEmpty())
-            writeStrings(output, compilation.projectDependencies)
-            output.writeInt(compilation.sourceSets.size)
-            compilation.sourceSets.toSortedMap().forEach { (name, directories) ->
-                output.writeUTF(name)
-                writeStrings(output, directories)
-            }
-            output.writeInt(compilation.compiledSourceSets.size)
-            compilation.compiledSourceSets.toSortedMap().forEach { (name, directories) ->
-                output.writeUTF(name)
-                writeStrings(output, directories)
-            }
+            writeCompilation(output, compilation)
         }
-        output.writeUTF(policy.composition.name)
-        output.writeUTF(policy.implementationAccess.name)
-        writeReasons(output, policy.checks.disabledRules)
-        writeReasons(output, policy.checks.allowedDependencies)
+        writeReasons(output, disabledRules)
+        writeReasons(output, allowedDependencies)
     }
     return Base64.getEncoder().encodeToString(bytes.toByteArray())
 }

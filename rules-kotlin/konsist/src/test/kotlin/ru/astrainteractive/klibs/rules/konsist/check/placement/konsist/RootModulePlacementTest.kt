@@ -19,7 +19,7 @@ internal class RootModulePlacementTest {
     ) {
         val sources = SourceTree(directory)
             .main("x.jail.di/RootModule.kt", "class RootModule")
-            .load(UnitKind.CONTEXT, rootPackage = "x.jail")
+            .load(UnitKind.IMPL, rootPackage = "x.jail")
 
         assertEquals(
             listOf(

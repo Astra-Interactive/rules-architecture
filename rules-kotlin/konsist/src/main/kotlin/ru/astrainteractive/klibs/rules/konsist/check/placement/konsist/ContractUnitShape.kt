@@ -13,7 +13,7 @@ import ru.astrainteractive.klibs.rules.konsist.check.model.util.topLevelClasses
  * (objects and enums of route constants aside), and no function outside an object has a body.
  */
 internal class ContractUnitShape : ArchitectureCheck {
-    override val unitKinds: Set<UnitKind> = setOf(UnitKind.CONTRACT)
+    override val unitKinds: Set<UnitKind> = setOf(UnitKind.API)
 
     private fun unserializableTypes(sources: UnitSources, file: KoFileDeclaration): List<Violation> {
         val classes = file.topLevelClasses()
@@ -61,6 +61,7 @@ internal class ContractUnitShape : ArchitectureCheck {
     }
 
     override fun check(sources: UnitSources): List<Violation> {
+        if (sources.unitPath?.substringAfterLast(':') != CONTRACT_SEGMENT) return emptyList()
         return sources.mainFiles.flatMap { file ->
             unserializableTypes(sources, file) + functionsWithBody(sources, file)
         }
@@ -68,6 +69,7 @@ internal class ContractUnitShape : ArchitectureCheck {
 
     private companion object {
         const val RULE = "ContractUnitShape"
+        const val CONTRACT_SEGMENT = "contract"
         const val SERIALIZABLE = "Serializable"
     }
 }

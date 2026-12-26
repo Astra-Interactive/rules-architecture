@@ -186,6 +186,9 @@ style:
   MagicNumber:
     active: true
     ignorePropertyDeclaration: true
+    ignoreLocalVariableDeclaration: true
+    ignoreRanges: true
+    ignoreEnums: true
   RedundantVisibilityModifier:
     active: true
   WildcardImport:

@@ -209,9 +209,7 @@ internal class SkillTreeWriter(
         @JvmField
         val PUBLIC_UNIT_KINDS = setOf(
             UnitKind.API,
-            UnitKind.CORE_API,
-            UnitKind.CORE_UI,
-            UnitKind.STORAGE_CONTRACT
+            UnitKind.CORE
         )
 
         @JvmField

@@ -1,13 +1,10 @@
-package ru.astrainteractive.klibs.rules.konsist.check.model.util
+package ru.astrainteractive.klibs.rules.konsist.check.parser
 
-/**
- * Reads the text of a receiver type into a [ReceiverType] by recursive descent, so a nested function type, a
- * container of one, a parameter name or a redundant parenthesis is read at any depth. The text is read without
- * strings, characters and comments; a qualified name is read as its last segment and a backticked name without its
- * backticks. Modifiers before a type are skipped in any order: `suspend`, `in` and `out`, an annotation with its
- * use-site target, qualified name and argument list (the parenthesis directly after the name), `@[A B]`, and the
- * `context(...)` list of a context function type.
- */
+import ru.astrainteractive.klibs.rules.konsist.check.model.FunctionType
+import ru.astrainteractive.klibs.rules.konsist.check.model.NamedType
+import ru.astrainteractive.klibs.rules.konsist.check.model.ReceiverType
+import ru.astrainteractive.klibs.rules.konsist.check.model.util.withoutNonCode
+
 internal class ReceiverTypeParser(text: String) {
     private val tokens = TOKEN.findAll(text.withoutNonCode()).toList()
     private var index = 0
@@ -108,7 +105,7 @@ internal class ReceiverTypeParser(text: String) {
         const val BACKTICK = "`"
 
         @JvmField
-        val TOKEN = Regex("->|`[^`]*`|[\\p{L}\\p{N}_\\$]+|\\S")
+        val TOKEN = Regex("""->|`[^`]*`|[\p{L}\p{N}_$]+|\S""")
 
         @JvmField
         val VARIANCE = setOf("in", "out")

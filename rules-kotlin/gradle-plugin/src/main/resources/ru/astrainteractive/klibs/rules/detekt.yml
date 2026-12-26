@@ -100,8 +100,8 @@ complexity:
   LongParameterList:
     active: true
     allowedFunctionParameters: 6
-    allowedConstructorParameters: 7
-    ignoreDefaultParameters: false
+    allowedConstructorParameters: 10
+    ignoreDefaultParameters: true
     ignoreDataClasses: true
     ignoreAnnotatedParameter: [ ]
     ignoreAnnotated: [ 'Composable' ]
@@ -136,13 +136,13 @@ complexity:
   TooManyFunctions:
     active: true
     excludes: [ '**/test/**','**/jvmSharedTest/**', '**/androidUnitTest/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/jsTest/**', '**/iosTest/**' ]
-    allowedFunctionsPerFile: 11
-    allowedFunctionsPerClass: 11
+    allowedFunctionsPerFile: 15
+    allowedFunctionsPerClass: 15
     allowedFunctionsPerInterface: 11
     allowedFunctionsPerObject: 11
     allowedFunctionsPerEnum: 11
     ignoreDeprecated: false
-    ignorePrivate: false
+    ignorePrivate: true
     ignoreOverridden: false
     # The option takes exact simple names, no globs; a project lists its own preview annotations in its config.
     ignoreAnnotatedFunctions: [ 'Preview', 'PreviewLightDark', 'PreviewScreenSizes', 'PreviewFontScale', 'PreviewDynamicColors' ]
@@ -299,9 +299,9 @@ naming:
   FunctionNameMinLength:
     active: false
     minimumFunctionNameLength: 3
-  # Test names break this rule on purpose: a test file suppresses it with @file:Suppress("FunctionNaming").
   FunctionNaming:
     active: true
+    excludes: [ '**/test/**', '**/testFixtures/**', '**/*Test/**' ]
     functionPattern: '[a-z][a-zA-Z0-9]*'
     excludeClassPattern: '$^'
     ignoreAnnotated: [ 'Composable' ]
@@ -511,7 +511,7 @@ style:
   ExplicitCollectionElementAccessMethod:
     active: false
   ExplicitItLambdaParameter:
-    active: true
+    active: false
   ExpressionBodySyntax:
     active: false
     includeLineWrapping: false
@@ -559,14 +559,14 @@ style:
       - '1'
       - '2'
     ignoreHashCodeFunction: true
-    ignorePropertyDeclaration: false
-    ignoreLocalVariableDeclaration: false
+    ignorePropertyDeclaration: true
+    ignoreLocalVariableDeclaration: true
     ignoreConstantDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
     ignoreAnnotation: false
     ignoreNamedArgument: true
-    ignoreEnums: false
-    ignoreRanges: false
+    ignoreEnums: true
+    ignoreRanges: true
     ignoreExtensionFunctions: true
   MandatoryBracesLoops:
     active: false
@@ -585,7 +585,7 @@ style:
   ModifierOrder:
     active: true
   MultilineLambdaItParameter:
-    active: false
+    active: true
   MultilineRawStringIndentation:
     active: false
     indentSize: 4

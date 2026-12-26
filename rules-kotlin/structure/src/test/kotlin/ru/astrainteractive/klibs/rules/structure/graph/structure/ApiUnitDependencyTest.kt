@@ -19,30 +19,31 @@ internal class ApiUnitDependencyTest {
             projectDependencies = setOf(
                 ":modules:jail:api",
                 ":modules:core:bukkit",
+                ":modules:core:ui",
                 ":modules:data:dao",
+                ":modules:data:exposed",
                 ":modules:dictionary:contract",
                 ":modules:economy:impl",
-                ":modules:command",
                 ":modules:gui:bukkit"
             )
         )
     }
 
     @Test
-    fun GIVEN_api_unit_depending_on_feature_units_WHEN_checked_THEN_reports_each() {
+    fun GIVEN_api_unit_depending_on_non_api_non_impl_units_WHEN_checked_THEN_reports_each() {
         val violations = ApiUnitDependency().check(unit(":modules:gui:api"))
 
         assertEquals(
             listOf(
-                ":modules:command",
                 ":modules:core:bukkit",
-                ":modules:gui:bukkit"
+                ":modules:core:ui",
+                ":modules:data:exposed"
             ),
             violations.map(StructureViolation::subject)
         )
         assertEquals(
             "An api unit depends only on other api units, core and the storage contracts unit: drop " +
-                ":modules:command or depend on its api unit.",
+                ":modules:core:bukkit or depend on its api unit.",
             violations.first().message
         )
     }

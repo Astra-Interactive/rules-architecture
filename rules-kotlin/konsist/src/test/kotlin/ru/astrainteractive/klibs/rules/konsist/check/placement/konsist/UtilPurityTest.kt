@@ -28,7 +28,7 @@ internal class UtilPurityTest {
                 fun String.toVote(): Int = 0
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         val violations = UtilPurity().check(sources)
 
@@ -62,7 +62,7 @@ internal class UtilPurityTest {
                 lateinit var title: String
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         val violations = UtilPurity().check(sources)
 
@@ -115,7 +115,7 @@ internal class UtilPurityTest {
                 private val flag: AtomicBoolean = AtomicBoolean()
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         val violations = UtilPurity().check(sources)
 
@@ -157,45 +157,27 @@ internal class UtilPurityTest {
                 import kotlinx.atomicfu.atomic
 
                 val double = AtomicDouble(0.0)
-
                 val doubleArray = AtomicDoubleArray(2)
-
                 val adder = LongAdder()
-
                 val doubleAdder = DoubleAdder()
-
                 val accumulator = LongAccumulator(Long::plus, 0)
-
                 val doubleAccumulator = DoubleAccumulator(Double::plus, 0.0)
-
                 val declared: LongAdder = LongAdder()
-
                 val integers = AtomicIntegerArray(2)
-
                 val kotlinInt = AtomicInt(0)
-
                 val kotlinReference = AtomicReference<String>("")
-
                 val fuReference = AtomicRef<String>("")
-
                 val fuArray = AtomicBooleanArray(2)
-
                 val aliased = Counter()
-
                 val imported = FutureStriped()
-
                 val builder = atomic(0)
-
                 val qualifiedBuilder = kotlinx.atomicfu.atomic(0)
-
                 val qualifiedKotlin = kotlin.concurrent.AtomicInt(0)
-
                 val qualifiedType: java.util.concurrent.atomic.Unlisted = make()
-
                 val qualifiedFu: kotlinx.atomicfu.Unlisted = make()
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         assertEquals(
             listOf(
@@ -243,7 +225,7 @@ internal class UtilPurityTest {
                 val adderName = "LongAdder"
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         assertEquals(emptyList(), UtilPurity().check(sources))
     }
@@ -274,7 +256,7 @@ internal class UtilPurityTest {
                 val intState: MutableIntState = mutableIntStateOf(0)
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         assertEquals(
             listOf(
@@ -315,7 +297,7 @@ internal class UtilPurityTest {
                 val wrapped: Lock = Mutex()
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         assertEquals(
             listOf(
@@ -362,7 +344,7 @@ internal class UtilPurityTest {
                     get() = mutableListOf<Int>()
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         assertEquals(emptyList(), UtilPurity().check(sources))
     }
@@ -404,7 +386,7 @@ internal class UtilPurityTest {
                 fun String.toVote(): Int = 0
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         assertEquals(emptyList(), UtilPurity().check(sources))
     }
@@ -429,7 +411,7 @@ internal class UtilPurityTest {
                 "x.vote.vote.model/Vote.kt",
                 "data class Vote(val id: Int)"
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         assertEquals(emptyList(), UtilPurity().check(sources))
     }

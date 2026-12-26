@@ -3,43 +3,46 @@
 package ru.astrainteractive.klibs.rules.structure.graph.structure
 
 import org.junit.jupiter.api.Test
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitRole
-import ru.astrainteractive.klibs.rules.core.unit.util.toPolicy
+import ru.astrainteractive.klibs.rules.core.unit.util.toAllowedDependencies
+import ru.astrainteractive.klibs.rules.core.unit.util.toDisabledRules
 import ru.astrainteractive.klibs.rules.structure.unit.model.BuildUnit
 import java.io.File
 import kotlin.test.assertEquals
 
 internal class TechnologyApiDependencyDirectionTest {
+    private fun contextOf(role: UnitRole): UnitContext {
+        return UnitContext(
+            kind = role.kind,
+            platform = role.platform,
+            host = role.host,
+            publishedLibrary = false,
+            technologyWords = emptySet(),
+            compilations = emptyList(),
+            disabledRules = role.checks.toDisabledRules(),
+            allowedDependencies = role.checks.toAllowedDependencies()
+        )
+    }
+
     private fun appUnit(
         path: String,
         role: UnitRole,
         dependencies: Map<String, UnitRole>
     ): BuildUnit {
-        val context = UnitContext(
-            role.kind,
-            ProductKind.APP,
-            false,
-            emptySet(),
-            emptyList(),
-            role.toPolicy()
-        )
         return BuildUnit(
             path = path,
             directory = File("/unrelated/project-directory"),
             isEntryPoint = false,
             isRoot = false,
             projectDependencies = dependencies.keys,
-            context = context,
-            dependencyContexts = dependencies.mapValues { (_, target) ->
-                context.copy(kind = target.kind, policy = target.toPolicy())
-            }
+            context = contextOf(role),
+            dependencyContexts = dependencies.mapValues { (_, target) -> contextOf(target) }
         )
     }
 
     @Test
-    fun GIVEN_technology_implementations_WHEN_depending_on_own_api_THEN_accepts_each_technology() {
+    fun GIVEN_technology_implementations_WHEN_depending_on_any_api_and_platform_free_core_THEN_accepts_them() {
         listOf("ktor", "exposed").forEach { technology ->
             assertEquals(
                 emptyList(),
@@ -49,7 +52,12 @@ internal class TechnologyApiDependencyDirectionTest {
                         directory = File("/project"),
                         isEntryPoint = false,
                         isRoot = false,
-                        projectDependencies = setOf(":modules:discord-ai:api")
+                        projectDependencies = setOf(
+                            ":modules:discord-ai:api",
+                            ":modules:other:api",
+                            ":modules:data:dao",
+                            ":modules:core:api"
+                        )
                     )
                 )
             )
@@ -57,37 +65,16 @@ internal class TechnologyApiDependencyDirectionTest {
     }
 
     @Test
-    fun GIVEN_custom_technology_role_WHEN_depending_on_api_roles_THEN_accepts_only_same_immediate_parent() {
+    fun GIVEN_technology_role_WHEN_depending_on_implementations_or_platform_core_THEN_rejects_each() {
         val technology = appUnit(
             ":modules:discord-ai:adapter",
             UnitRole.Technology(),
             mapOf(
-                ":modules:discord-ai:exports" to UnitRole.Api(),
-                ":modules:discord-ai:nested:exports" to UnitRole.Api(),
-                ":modules:discord-ai-extra:exports" to UnitRole.Api(),
-                ":modules:other:exports" to UnitRole.Api()
-            )
-        )
-
-        assertEquals(
-            listOf(
-                ":modules:discord-ai-extra:exports",
-                ":modules:discord-ai:nested:exports",
-                ":modules:other:exports"
-            ),
-            UnitDependencyDirection.findForbidden(technology)
-        )
-    }
-
-    @Test
-    fun GIVEN_technology_role_WHEN_depending_on_other_implementations_THEN_rejects_even_siblings() {
-        val technology = appUnit(
-            ":modules:discord-ai:adapter",
-            UnitRole.Technology(),
-            mapOf(
-                ":modules:discord-ai:api" to UnitRole.Impl(),
-                ":modules:discord-ai:platform" to UnitRole.Platform(),
+                ":modules:discord-ai:impl" to UnitRole.Impl(),
+                ":modules:discord-ai:platform" to UnitRole.Impl(platform = true),
                 ":modules:discord-ai:technology" to UnitRole.Technology(),
+                ":modules:core:bukkit" to UnitRole.Core(platform = true),
+                ":modules:core:ui" to UnitRole.Core(),
                 ":modules:discord-ai:fake" to UnitRole.Fake(),
                 ":modules:discord-ai:entry" to UnitRole.EntryPoint()
             )
@@ -108,16 +95,15 @@ internal class TechnologyApiDependencyDirectionTest {
     }
 
     @Test
-    fun GIVEN_technology_with_foreign_api_WHEN_reported_THEN_explains_own_api_boundary() {
+    fun GIVEN_technology_with_forbidden_dependency_WHEN_reported_THEN_explains_boundary() {
         val technology = appUnit(
             ":modules:discord-ai:adapter",
             UnitRole.Technology(),
-            mapOf(":modules:other:exports" to UnitRole.Api())
+            mapOf(":modules:other:exposed" to UnitRole.Technology())
         )
 
         assertEquals(
-            "Drop :modules:other:exports: a technology unit may depend only on its own api unit with the same " +
-                "immediate parent, platform-free core, storage contracts or a context's contract unit.",
+            "Drop :modules:other:exposed: a technology unit may depend only on api units and platform-free core.",
             UnitDependency().check(technology).single().message
         )
     }

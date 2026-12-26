@@ -19,12 +19,13 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinSingleTargetExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
+import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.RuleId
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
+import ru.astrainteractive.klibs.rules.core.unit.model.UnitRole
 import ru.astrainteractive.klibs.rules.gradle.linter.extension.model.LinterExtension
 import ru.astrainteractive.klibs.rules.gradle.linter.model.AndroidVariantSources
 import ru.astrainteractive.klibs.rules.gradle.linter.model.UnitBuild
@@ -35,6 +36,12 @@ import ru.astrainteractive.klibs.rules.structure.unit.structure.isTechnologyUnit
 import java.io.File
 
 private val ENTRY_POINT_PLUGIN_IDS = listOf("application", "com.android.application")
+
+private val API_UNIT_NAMES = setOf(
+    "api",
+    "contract",
+    "dao"
+)
 
 private val UNIT_DEPENDENCY_RULES = listOf(
     RuleId.UNIT_DEPENDENCY,
@@ -55,18 +62,6 @@ private fun Project.isEntryPointByConvention(): Boolean {
         .or(path.startsWith(":instances:"))
 }
 
-/**
- * A sub-context's platform unit (`gui/bukkit`) is wholly that platform; `core/bukkit` holds small platform pieces as
- * packages of `core` and is not.
- */
-private fun Project.isPlatformUnit(): Boolean {
-    val segments = path.split(':')
-    return isPlatformUnitName(segments.last()) && UnitKind.CORE.cliName !in segments
-}
-
-/**
- * Call it only when a Kotlin plugin is applied.
- */
 internal fun Project.explicitApiMode(): String? {
     return when (extensions.findByType(KotlinBaseExtension::class.java)?.explicitApi) {
         ExplicitApiMode.Strict -> "strict"
@@ -75,42 +70,23 @@ internal fun Project.explicitApiMode(): String? {
     }
 }
 
-/**
- * Publishing identifies the library independently of its role. Strict explicit API is verified separately.
- */
 internal fun Project.isPublishedLibrary(): Boolean {
     return pluginManager.hasPlugin("maven-publish")
 }
 
-private fun detectCoreKind(unitName: String, segments: List<String>, technologyWords: Set<String>): UnitKind {
-    return when {
-        isPlatformUnitName(unitName) -> UnitKind.CORE_PLATFORM
-        "ui" in segments.dropWhile { segment -> segment != UnitKind.CORE.cliName } -> UnitKind.CORE_UI
-        isTechnologyUnitName(unitName) || unitName in technologyWords -> UnitKind.TECHNOLOGY
-        else -> UnitKind.CORE_API
-    }
-}
-
-internal fun Project.detectUnitKind(technologyWords: Set<String> = emptySet()): UnitKind {
-    if (isEntryPointByConvention()) return UnitKind.ENTRY_POINT
+internal fun Project.detectUnitRole(technologyWords: Set<String> = emptySet()): UnitRole {
+    if (isEntryPointByConvention()) return UnitRole.EntryPoint()
     val unitName = path.substringAfterLast(':')
     val segments = path.split(':')
     if (UnitKind.CORE.cliName in segments) {
-        return detectCoreKind(
-            unitName,
-            segments,
-            technologyWords
-        )
+        return UnitRole.Core(platform = isPlatformUnitName(unitName))
     }
     return when {
-        unitName == UnitKind.API.cliName -> UnitKind.API
-        unitName == UnitKind.CONTRACT.cliName -> UnitKind.CONTRACT
-        unitName == "dao" -> UnitKind.STORAGE_CONTRACT
-        unitName == UnitKind.IMPL.cliName -> UnitKind.IMPL
-        unitName == UnitKind.FAKE.cliName -> UnitKind.FAKE
-        isTechnologyUnitName(unitName) || unitName in technologyWords -> UnitKind.TECHNOLOGY
-        isPlatformUnit() -> UnitKind.PLATFORM
-        else -> UnitKind.CONTEXT
+        unitName in API_UNIT_NAMES -> UnitRole.Api()
+        unitName == UnitKind.FAKE.cliName -> UnitRole.Fake()
+        isTechnologyUnitName(unitName) || unitName in technologyWords -> UnitRole.Technology()
+        isPlatformUnitName(unitName) -> UnitRole.Impl(platform = true)
+        else -> UnitRole.Impl(platform = false)
     }
 }
 
@@ -135,49 +111,64 @@ internal fun Project.registerAndroidVariantSources(): MutableList<AndroidVariant
     return variants
 }
 
-@OptIn(ExperimentalKotlinGradlePluginApi::class)
-private fun Project.readCompilation(
-    compilation: KotlinCompilation<*>,
-    resolveCompose: Boolean
-): UnitContext.Compilation {
+private fun platformNameOf(target: KotlinTarget): String {
+    return if (target is KotlinNativeTarget) {
+        "native-${target.konanTarget.name}"
+    } else {
+        target.platformType.name
+    }
+}
+
+private fun Project.readVisibleSourceSets(compilation: KotlinCompilation<*>): Map<String, Set<String>> {
+    val buildPath = layout.buildDirectory.get().asFile.toPath()
     val visible = compilation.allAssociatedCompilations + compilation
-    val sourceSets = buildMap {
+    return buildMap {
         visible.flatMap { associated -> associated.allKotlinSourceSets }.forEach { sourceSet ->
             val directories = sourceSet.kotlin.srcDirs
-                .filterNot { directory -> directory.toPath().startsWith(layout.buildDirectory.get().asFile.toPath()) }
+                .filterNot { directory -> directory.toPath().startsWith(buildPath) }
                 .map(File::getAbsolutePath)
                 .toSet()
             put(sourceSet.name, directories)
         }
     }
-    val compiledNames = compilation.allKotlinSourceSets.map { sourceSet -> sourceSet.name }.toSet()
-    val compiledSourceSets = sourceSets.filterKeys(compiledNames::contains)
-    val configuration = configurations.getByName(compilation.compileDependencyConfigurationName)
-    val compose = if (resolveCompose) {
-        configuration.incoming.resolutionResult.allComponents.any { component ->
-            val id = component.id as? ModuleComponentIdentifier ?: return@any false
-            id.group.startsWith("androidx.compose.") || id.group.startsWith("org.jetbrains.compose.")
+}
+
+private fun isComposeGroup(group: String?): Boolean {
+    return group != null && (group.startsWith("androidx.compose.") || group.startsWith("org.jetbrains.compose."))
+}
+
+private fun resolveComposeCapability(configuration: Configuration, resolveCompose: Boolean): Boolean? {
+    if (!resolveCompose) {
+        return true.takeIf {
+            configuration.allDependencies.any { dependency -> isComposeGroup(dependency.group) }
         }
-    } else {
-        null
     }
+    return configuration.incoming.resolutionResult.allComponents.any { component ->
+        val id = component.id as? ModuleComponentIdentifier ?: return@any false
+        isComposeGroup(id.group)
+    }
+}
+
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
+private fun Project.readCompilation(
+    compilation: KotlinCompilation<*>,
+    resolveCompose: Boolean
+): UnitContext.Compilation {
+    val sourceSets = readVisibleSourceSets(compilation)
+    val compiledNames = compilation.allKotlinSourceSets.map { sourceSet -> sourceSet.name }.toSet()
+    val configuration = configurations.getByName(compilation.compileDependencyConfigurationName)
     val dependencies = configuration.allDependencies.withType(ProjectDependency::class.java)
         .map(ProjectDependency::getPath)
         .filter { dependency -> dependency != path }
         .toSet()
     val target = compilation.target
-    val platform = if (target is KotlinNativeTarget) {
-        "native-${target.konanTarget.name}"
-    } else {
-        target.platformType.name
-    }
     return UnitContext.Compilation(
-        "$platform:${target.name}:${compilation.name}",
+        "${platformNameOf(target)}:${target.name}:${compilation.name}",
         sourceSets,
         compilation.name.contains("test", ignoreCase = true),
-        compose,
+        resolveComposeCapability(configuration, resolveCompose),
         dependencies,
-        compiledSourceSets
+        sourceSets.filterKeys(compiledNames::contains)
     )
 }
 
@@ -202,17 +193,12 @@ private fun isTestDependencyConfiguration(name: String): Boolean {
         .and(name.contains("test", ignoreCase = true))
 }
 
-/** A `testFixtures(project(...))` dependency is a shared fixture, which every test source set may consume. */
 private fun isTestFixturesDependency(dependency: ProjectDependency): Boolean {
     return dependency.requestedCapabilities.any { capability ->
         capability.name.endsWith("-test-fixtures")
     }
 }
 
-/**
- * Project units only test configurations declare. They are test-only edges: a unit that is also a production
- * dependency stays a production edge, and none of them reaches the production graph.
- */
 internal fun Project.testProjectDependencies(): Set<String> {
     return configurations
         .filter { configuration -> isTestDependencyConfiguration(configuration.name) }
@@ -224,8 +210,15 @@ internal fun Project.testProjectDependencies(): Set<String> {
         .minus(productionProjectDependencies())
 }
 
+private fun Project.hasDeclaredProductionCompose(): Boolean {
+    return configurations
+        .filter { configuration -> isProductionConfiguration(configuration.name) }
+        .any { configuration -> configuration.allDependencies.any { dependency -> isComposeGroup(dependency.group) } }
+}
+
 private fun Project.androidCompilations(variants: List<AndroidVariantSources>): List<UnitContext.Compilation> {
     val buildDirectory = layout.buildDirectory.get().asFile.toPath()
+    val compose = true.takeIf { hasDeclaredProductionCompose() }
     return variants.map { variant ->
         val directories = variant.kotlinDirectories.get()
             .map { directory -> directory.asFile }
@@ -236,7 +229,7 @@ private fun Project.androidCompilations(variants: List<AndroidVariantSources>): 
             "android:android:${variant.name}",
             mapOf(variant.name to directories),
             false,
-            null,
+            compose,
             productionProjectDependencies()
         )
     }
@@ -251,10 +244,6 @@ private fun dependencyNotation(dependency: Dependency): String {
     return (dependency as? ProjectDependency)?.path ?: "${dependency.group}:${dependency.name}"
 }
 
-/**
- * The Kotlin Gradle plugin puts the standard library into `api` on its own (Android units see it there), and every
- * Kotlin unit exports its types anyway, so it is no dependency a build file chose to export.
- */
 private fun isStandardLibrary(dependency: Dependency): Boolean {
     return dependency.group == "org.jetbrains.kotlin" && dependency.name.startsWith("kotlin-stdlib")
 }
@@ -327,50 +316,52 @@ private fun Project.sourceSetConfigurationOrigins(): Map<String, String> {
     }
 }
 
-/** Direct declaration origins, separate from the compilations that later consume each source set. */
+private fun toCompilationUse(compilation: KotlinCompilation<*>): UnitBuild.CompilationUse {
+    val target = compilation.target
+    return UnitBuild.CompilationUse(
+        target = target.name,
+        compilation = compilation.name,
+        platform = platformNameOf(target),
+        test = compilation.name.contains("test", ignoreCase = true)
+    )
+}
+
+private fun readConfigurationDependencies(
+    configuration: Configuration,
+    compilations: List<KotlinCompilation<*>>,
+    origins: Map<String, String>
+): List<UnitBuild.ExternalDependency> {
+    val sourceSet = origins[configuration.name]
+    val consumers = compilations.filter { compilation ->
+        compilation.allKotlinSourceSets.any { candidate -> candidate.name == sourceSet }
+    }
+    val production = if (sourceSet != null && consumers.isNotEmpty()) {
+        consumers.any { compilation -> !compilation.name.contains("test", ignoreCase = true) }
+    } else {
+        isProductionConfiguration(configuration.name)
+    }
+    val isTest = consumers.any { compilation -> compilation.name.contains("test", ignoreCase = true) }
+    val targetCompilations = consumers.map(::toCompilationUse).toSet()
+    return configuration.dependencies.withType(ExternalModuleDependency::class.java).map { dependency ->
+        UnitBuild.ExternalDependency(
+            coordinate = "${dependency.group}:${dependency.name}",
+            configuration = configuration.name,
+            sourceSet = sourceSet,
+            production = production,
+            test = isTest,
+            targetCompilations = targetCompilations
+        )
+    }
+}
+
 private fun Project.externalDependencyDeclarations(): List<UnitBuild.ExternalDependency> {
     val compilations = kotlinCompilations()
     val origins = sourceSetConfigurationOrigins()
-    return configurations.flatMap { configuration ->
-        val sourceSet = origins[configuration.name]
-        val consumers = compilations.filter { compilation ->
-            compilation.allKotlinSourceSets.any { candidate -> candidate.name == sourceSet }
-        }
-        val production = if (sourceSet != null && consumers.isNotEmpty()) {
-            consumers.any { compilation -> !compilation.name.contains("test", ignoreCase = true) }
-        } else {
-            isProductionConfiguration(configuration.name)
-        }
-        configuration.dependencies.withType(ExternalModuleDependency::class.java).map { dependency ->
-            UnitBuild.ExternalDependency(
-                coordinate = "${dependency.group}:${dependency.name}",
-                configuration = configuration.name,
-                sourceSet = sourceSet,
-                production = production,
-                test = consumers.any { compilation -> compilation.name.contains("test", ignoreCase = true) },
-                targetCompilations = consumers.map { compilation ->
-                    val target = compilation.target
-                    val platform = if (target is KotlinNativeTarget) {
-                        "native-${target.konanTarget.name}"
-                    } else {
-                        target.platformType.name
-                    }
-                    UnitBuild.CompilationUse(
-                        target = target.name,
-                        compilation = compilation.name,
-                        platform = platform,
-                        test = compilation.name.contains("test", ignoreCase = true)
-                    )
-                }.toSet()
-            )
-        }
-    }.sortedWith(compareBy(UnitBuild.ExternalDependency::configuration, UnitBuild.ExternalDependency::coordinate))
+    return configurations
+        .flatMap { configuration -> readConfigurationDependencies(configuration, compilations, origins) }
+        .sortedWith(compareBy(UnitBuild.ExternalDependency::configuration, UnitBuild.ExternalDependency::coordinate))
 }
 
-/**
- * Whether the project's version catalog offers mikro-core, whose `propagateCancellationException()` then replaces the
- * inline `CancellationException` check.
- */
 internal fun Project.hasMikroCoreInCatalog(): Boolean {
     val catalogs = extensions.findByType(VersionCatalogsExtension::class.java) ?: return false
     return catalogs.any { catalog ->
@@ -404,9 +395,6 @@ internal fun Project.readVersionCatalogSections(): List<VersionCatalogSection> {
     }
 }
 
-/**
- * The unit's technology words: the project's own from [extension] and those its libraries name in its build file.
- */
 internal fun Project.findUnitTechnologyWords(extension: LinterExtension): Provider<Set<String>> {
     val libraryWords = provider { findTechnologyWords(externalProductionDependencies()) }
     return extension.technologyWords.zip(libraryWords) { projectWords, words -> projectWords + words }
@@ -414,50 +402,47 @@ internal fun Project.findUnitTechnologyWords(extension: LinterExtension): Provid
 
 internal fun Project.readUnitContext(
     extension: LinterExtension,
-    rootProductKind: ProductKind?,
     resolveCompose: Boolean = true,
     androidVariants: List<AndroidVariantSources> = emptyList()
 ): UnitContext {
-    val localProduct = extension.configuredProductKind
-    require(localProduct == null || rootProductKind == null || localProduct == rootProductKind) {
-        "Conflicting linter.productKind for $path: root declares $rootProductKind, unit declares $localProduct"
-    }
     val technologies = findUnitTechnologyWords(extension).get()
     val compilations = kotlinCompilations()
         .map { compilation -> readCompilation(compilation, resolveCompose) }
         .ifEmpty { androidCompilations(androidVariants) }
+    val detected = detectUnitRole(technologies)
+    val configuredKind = extension.configuredUnitKind
     val context = UnitContext(
-        extension.configuredUnitKind ?: detectUnitKind(technologies),
-        localProduct ?: rootProductKind,
-        isPublishedLibrary(),
-        technologies,
-        compilations
+        kind = configuredKind ?: detected.kind,
+        platform = if (configuredKind != null) extension.configuredPlatform else detected.platform,
+        host = if (configuredKind != null) extension.configuredHost else detected.host,
+        publishedLibrary = isPublishedLibrary(),
+        technologyWords = technologies,
+        compilations = compilations,
+        disabledRules = extension.configuredDisabledRules,
+        allowedDependencies = extension.configuredAllowedDependencies
     )
-    val configured = extension.configuredUnitPolicy?.let { policy -> context.copy(policy = policy) } ?: context
     val checksProperty = "klibs.rules.unitDependencyChecks"
     val dependencyChecks = providers.gradleProperty(checksProperty).map(String::toBooleanStrict).getOrElse(true)
-    if (dependencyChecks) return configured
-    return configured.withDisabledRules(UNIT_DEPENDENCY_RULES, "Turned off by $checksProperty=false")
+    if (dependencyChecks) return context
+    return context.withDisabledRules(UNIT_DEPENDENCY_RULES, "Turned off by $checksProperty=false")
 }
 
-internal fun Project.readUnitBuild(unitKind: UnitKind, productKind: ProductKind? = null): UnitBuild {
+internal fun Project.readUnitBuild(unitContext: UnitContext): UnitBuild {
     val isKotlin = hasKotlinPlugin()
     return UnitBuild(
-        unitKind = unitKind,
+        unitKind = unitContext.kind,
+        platform = unitContext.platform,
+        isMultiplatform = pluginManager.hasPlugin("org.jetbrains.kotlin.multiplatform"),
         apiDependencies = apiDependencies(),
         exportedDependencies = exportedDependencies(),
         isPublished = isPublishedLibrary(),
         isKotlin = isKotlin,
         explicitApiMode = if (isKotlin) explicitApiMode() else null,
         platformDependencies = externalProductionDependencies(),
-        productKind = productKind,
         externalDependencies = externalDependencyDeclarations()
     )
 }
 
-/**
- * The Kotlin sources of the units this one depends on, for the architecture check's up-to-date state.
- */
 internal fun Project.dependencyInputs(): List<FileCollection> {
     val root = isolated.rootProject.projectDirectory.asFile
     return productionProjectDependencies().map { path ->
@@ -468,10 +453,6 @@ internal fun Project.dependencyInputs(): List<FileCollection> {
     }
 }
 
-/**
- * The `namespace` of an Android unit, read from the `android` extension by reflection so that the plugin does not
- * depend on the Android Gradle plugin; `null` outside Android.
- */
 internal fun Project.androidNamespace(): String? {
     val android = extensions.findByName("android") ?: return null
     val getter = android.javaClass.methods

@@ -22,7 +22,7 @@ internal class AndroidNamespaceTest {
         directory: File
     ) {
         val sources = sourcesWith(directory, "com.flipperdevices.monetization")
-            .load(UnitKind.CONTEXT, rootPackage = "com.flipperdevices.bsb.monetization.impl")
+            .load(UnitKind.IMPL, rootPackage = "com.flipperdevices.bsb.monetization.impl")
 
         assertEquals(
             listOf(
@@ -39,9 +39,9 @@ internal class AndroidNamespaceTest {
         directory: File
     ) {
         val matching = sourcesWith(File(directory, "matching"), "com.flipperdevices.bsb.monetization.impl")
-            .load(UnitKind.CONTEXT, rootPackage = "com.flipperdevices.bsb.monetization.impl")
+            .load(UnitKind.IMPL, rootPackage = "com.flipperdevices.bsb.monetization.impl")
         val plain = sourcesWith(File(directory, "plain"), null)
-            .load(UnitKind.CONTEXT, rootPackage = "com.flipperdevices.bsb.monetization.impl")
+            .load(UnitKind.IMPL, rootPackage = "com.flipperdevices.bsb.monetization.impl")
 
         assertEquals(emptyList(), AndroidNamespace().check(matching) + AndroidNamespace().check(plain))
     }

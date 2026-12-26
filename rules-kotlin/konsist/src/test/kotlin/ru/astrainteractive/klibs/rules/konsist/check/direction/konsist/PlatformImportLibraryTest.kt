@@ -4,7 +4,6 @@ package ru.astrainteractive.klibs.rules.konsist.check.direction.konsist
 
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.konsist.check.model.SourceTree
@@ -17,7 +16,6 @@ internal class PlatformImportLibraryTest {
     private fun libraryContext(kind: UnitKind): UnitContext {
         return UnitContext(
             kind = kind,
-            productKind = ProductKind.PLATFORM_PLUGIN,
             publishedLibrary = false,
             technologyWords = LIBRARY_WORDS,
             compilations = emptyList()
@@ -57,9 +55,9 @@ internal class PlatformImportLibraryTest {
                 """
             )
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 unitPath = ":jail",
-                context = libraryContext(UnitKind.CONTEXT)
+                context = libraryContext(UnitKind.IMPL)
             )
 
         assertEquals(emptyList(), PlatformImport().check(sources).map(Violation::subject))
@@ -91,7 +89,7 @@ internal class PlatformImportLibraryTest {
                 """
             )
 
-        listOf(UnitKind.API, UnitKind.CORE_API).forEach { kind ->
+        listOf(UnitKind.API, UnitKind.CORE).forEach { kind ->
             val sources = tree.load(
                 kind,
                 rootPackage = "x.jail.api",
@@ -123,10 +121,10 @@ internal class PlatformImportLibraryTest {
                 """
             )
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 unitPath = ":jail",
                 vocabulary = SourceTree.NO_PROJECT_WORDS.copy(technologyWords = setOf("mongodb")),
-                context = libraryContext(UnitKind.CONTEXT)
+                context = libraryContext(UnitKind.IMPL)
             )
 
         assertEquals(
@@ -149,9 +147,9 @@ internal class PlatformImportLibraryTest {
             .main("x.jail.jail.kaml/KamlJailRepository.kt", "internal class KamlJailRepository")
             .main("x.jail.jail.cell/LooseCell.kt", "internal class LooseCell")
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 unitPath = ":jail",
-                context = libraryContext(UnitKind.CONTEXT)
+                context = libraryContext(UnitKind.IMPL)
             )
 
         assertEquals(listOf("LooseCell"), KindShape().check(sources).map(Violation::subject))

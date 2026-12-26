@@ -213,7 +213,7 @@ internal class KindImportDirectionContractTest {
             .main("x.feature.api/Api.kt", "import x.core.route.Routes\ninterface Api { val routes: Routes }")
             .main("x.feature.usecase/UseCase.kt", "import x.core.route.Routes\nclass UseCase(val routes: Routes)")
             .main("x.feature.route/RoutesImpl.kt", "import x.core.route.Routes\nclass RoutesImpl(val routes: Routes)")
-            .load(UnitKind.CONTEXT, rootPackage = "x.feature")
+            .load(UnitKind.IMPL, rootPackage = "x.feature")
 
         assertEquals(3, KindImportDirection().check(sources).size)
     }
@@ -251,7 +251,7 @@ internal class KindImportDirectionContractTest {
             "x.feature.command/ConcreteConsumer.kt",
             "import x.feature.route.ConcreteRoutes\nclass ConcreteConsumer(val routes: ConcreteRoutes)"
         )
-        val sources = tree.load(UnitKind.CONTEXT, rootPackage = "x.feature")
+        val sources = tree.load(UnitKind.IMPL, rootPackage = "x.feature")
 
         assertEquals(
             listOf(

@@ -7,7 +7,6 @@ import dev.detekt.core.config.YamlConfig
 import dev.detekt.test.lintWithContext
 import dev.detekt.test.utils.createEnvironment
 import org.junit.jupiter.api.Test
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.core.unit.util.encode
@@ -53,7 +52,6 @@ internal class KindNameInPackageTest {
     fun GIVEN_service_word_in_entry_point_unit_WHEN_linted_THEN_still_reports_it() {
         val context = UnitContext(
             UnitKind.ENTRY_POINT,
-            ProductKind.APP,
             false,
             emptySet(),
             emptyList()
@@ -68,7 +66,6 @@ internal class KindNameInPackageTest {
     fun GIVEN_entry_point_root_subclassing_a_platform_service_WHEN_linted_THEN_reports_no_word_finding() {
         val context = UnitContext(
             UnitKind.ENTRY_POINT,
-            ProductKind.APP,
             false,
             emptySet(),
             emptyList()
@@ -193,7 +190,6 @@ internal class KindNameInPackageTest {
     fun GIVEN_platform_service_in_entry_point_WHEN_linted_THEN_reports_nothing() {
         val context = UnitContext(
             UnitKind.ENTRY_POINT,
-            ProductKind.APP,
             false,
             emptySet(),
             emptyList()
@@ -460,7 +456,6 @@ internal class KindNameInPackageTest {
     fun GIVEN_vague_contract_name_in_technology_unit_WHEN_linted_THEN_reports_nothing() {
         val context = UnitContext(
             UnitKind.TECHNOLOGY,
-            ProductKind.APP,
             false,
             emptySet(),
             emptyList()

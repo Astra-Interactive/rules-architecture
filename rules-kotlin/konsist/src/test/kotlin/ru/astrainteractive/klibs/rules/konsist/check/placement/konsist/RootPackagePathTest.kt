@@ -19,10 +19,10 @@ internal class RootPackagePathTest {
     ) {
         val event = SourceTree(File(directory, "event"))
             .main("x.astrarating.event.kill.event/KillListener.kt", "class KillListener")
-            .load(UnitKind.CONTEXT, unitPath = ":modules:event-bukkit")
+            .load(UnitKind.IMPL, unitPath = ":modules:event-bukkit")
         val payment = SourceTree(File(directory, "payment"))
             .main("com.example.shop.payment.impl.offer.di/OfferModule.kt", "class OfferModule")
-            .load(UnitKind.CONTEXT, unitPath = ":components:shop:payment:impl")
+            .load(UnitKind.IMPL, unitPath = ":components:shop:payment:impl")
 
         assertEquals(
             emptyList(),
@@ -38,7 +38,7 @@ internal class RootPackagePathTest {
         val sources = SourceTree(directory)
             .main("x.astrarating.ratings.model/Rating.kt", "class Rating")
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 rootPackage = "x.astrarating.ratings",
                 unitPath = ":modules:gui:api"
             )
@@ -60,28 +60,28 @@ internal class RootPackagePathTest {
         val coreApi = SourceTree(File(directory, "core-api"))
             .main("x.astrarating.core.settings.model/Config.kt", "class Config")
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 rootPackage = "x.astrarating.core",
                 unitPath = ":modules:core:api"
             )
         val coreBukkit = SourceTree(File(directory, "core-bukkit"))
             .main("x.astrarating.core.di/BukkitModule.kt", "class BukkitModule")
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 rootPackage = "x.astrarating.core",
                 unitPath = ":modules:core:bukkit"
             )
         val advancement = SourceTree(File(directory, "advancement"))
             .main("x.aspekt.module.moneyadvancement.event/AdvancementEvent.kt", "class AdvancementEvent")
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 rootPackage = "x.aspekt.module.moneyadvancement",
                 unitPath = ":modules:money-advancements"
             )
         val outside = SourceTree(File(directory, "outside"))
             .main("x.aspekt.settings.model/Config.kt", "class Config")
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 rootPackage = "x.aspekt",
                 unitPath = ":modules:core:api"
             )

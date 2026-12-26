@@ -180,7 +180,7 @@ internal class KindImportDirectionTest {
             .main("x.jail.jail.event/JailListener.kt", "class JailListener")
             .main("x.jail.jail.gui/JailGui.kt", "import x.jail.jail.slot.JailSlot\n\nclass JailGui")
             .main("x.jail.jail.slot/JailSlot.kt", "import x.jail.jail.command.JailCommand\n\nclass JailSlot")
-            .load(UnitKind.CONTEXT, unitPath = ":jail")
+            .load(UnitKind.IMPL, unitPath = ":jail")
 
         assertEquals(
             listOf(
@@ -234,7 +234,7 @@ internal class KindImportDirectionTest {
                 "JailRepository.kt",
                 "interface JailRepository"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":jail")
+            .load(UnitKind.IMPL, unitPath = ":jail")
 
         val violation = KindImportDirection().check(sources).single()
 
@@ -262,12 +262,12 @@ internal class KindImportDirectionTest {
                 "JailModule.kt",
                 "class JailModule"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":jail")
+            .load(UnitKind.IMPL, unitPath = ":jail")
 
         assertEquals(
             listOf(
                 "'jail/command' must not import x.jail.jail.di.JailModule from 'jail/di': " +
-                    "an entry point kind depends on model, contract, util, usecase, theme only."
+                    "an entry point kind depends on model, contract, util, usecase, theme, role only."
             ),
             KindImportDirection().check(sources).map(Violation::message)
         )
@@ -318,7 +318,7 @@ internal class KindImportDirectionTest {
                 "LoadPlanUseCase.kt",
                 "import x.paywall.impl.theme.PaywallMotion\n\nclass LoadPlanUseCase"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":paywall:impl")
+            .load(UnitKind.IMPL, unitPath = ":paywall:impl")
 
         val reported = formatPaywallReports(sources)
 
@@ -370,7 +370,7 @@ internal class KindImportDirectionTest {
                 "JailExt.kt",
                 "fun isSentenceOver(): Boolean = false"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":jail")
+            .load(UnitKind.IMPL, unitPath = ":jail")
 
         assertEquals(emptyList(), KindImportDirection().check(sources).map(Violation::subject))
     }
@@ -423,7 +423,7 @@ internal class KindImportDirectionTest {
     ) {
         val sources = SourceTree(directory)
             .withUtilOverStorage()
-            .load(UnitKind.CONTEXT, unitPath = ":data:exposed")
+            .load(UnitKind.IMPL, unitPath = ":data:exposed")
 
         assertEquals(
             listOf(

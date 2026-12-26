@@ -16,7 +16,7 @@ internal class ThemeVisibility : ArchitectureCheck {
 
     override fun check(sources: UnitSources): List<Violation> {
         if (sources.context.publishedLibrary) return emptyList()
-        val isDesignSystem = sources.kind == UnitKind.CORE_UI
+        val isDesignSystem = sources.kind == UnitKind.CORE && !sources.context.platform
         return sources.mainFiles
             .filter { file -> sources.placementOf(file)?.kind == Kind.THEME }
             .flatMap { file ->

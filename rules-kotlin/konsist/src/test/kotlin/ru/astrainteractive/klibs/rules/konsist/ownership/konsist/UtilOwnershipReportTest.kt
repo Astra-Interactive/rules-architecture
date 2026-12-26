@@ -23,7 +23,6 @@ class UtilOwnershipReportTest {
         val fixtures = mapOf("testFixtures" to setOf(File(directory, "src/testFixtures/kotlin").absolutePath))
         val context = UnitContext(
             kind,
-            null,
             published,
             emptySet(),
             listOf(
@@ -71,7 +70,7 @@ class UtilOwnershipReportTest {
     @Test
     fun GIVEN_util_extension_used_by_one_class_WHEN_rendered_THEN_reports_the_class_as_the_candidate_owner() {
         val impl = unit(":voice:impl", UnitKind.IMPL)
-        val jda = unit(":voice:jda", UnitKind.PLATFORM)
+        val jda = unit(":voice:jda", UnitKind.IMPL)
         impl.write("StringExt", "package x.util\nfun String.toSlug(): String = this")
         jda.write(
             "Caller",
@@ -145,7 +144,7 @@ class UtilOwnershipReportTest {
     @Test
     fun GIVEN_use_in_two_files_WHEN_rendered_THEN_retains_the_function() {
         val impl = unit(":voice:impl", UnitKind.IMPL)
-        val jda = unit(":voice:jda", UnitKind.PLATFORM)
+        val jda = unit(":voice:jda", UnitKind.IMPL)
         impl.write("StringExt", "package x.util\nfun String.toSlug(): String = this")
         impl.write(
             "Caller",
@@ -179,12 +178,18 @@ class UtilOwnershipReportTest {
         )
         impl.write(
             "CallerTest",
-            "package x.util\nclass CallerTest { fun run() = \"a\".toSlug() }",
+            """
+            package x.util
+            class CallerTest { fun run() = "a".toSlug() }
+            """.trimIndent(),
             "test"
         )
         impl.write(
             "CallerFixture",
-            "package x.util\nclass CallerFixture { fun run() = \"a\".toSlug() }",
+            """
+            package x.util
+            class CallerFixture { fun run() = "a".toSlug() }
+            """.trimIndent(),
             "testFixtures"
         )
 
@@ -391,11 +396,19 @@ class UtilOwnershipReportTest {
         )
         impl.write(
             "SlugModule",
-            "package y.di\nimport x.util.toSlug\nclass SlugModule { val slug = \"a\".toSlug() }"
+            """
+            package y.di
+            import x.util.toSlug
+            class SlugModule { val slug = "a".toSlug() }
+            """.trimIndent()
         )
         impl.write(
             "IdModule",
-            "package y.di\nimport x.util.toId\nclass IdModule { val id = \"a\".toId() }"
+            """
+            package y.di
+            import x.util.toId
+            class IdModule { val id = "a".toId() }
+            """.trimIndent()
         )
         impl.write(
             "IdCaller",
@@ -498,7 +511,14 @@ class UtilOwnershipReportTest {
     @Test
     fun GIVEN_no_util_package_WHEN_rendered_THEN_adds_no_util_section() {
         val impl = unit(":voice:impl", UnitKind.IMPL)
-        impl.write("Local", "package x.model\nclass Local\nfun Local.describe(): String = \"\"")
+        impl.write(
+            "Local",
+            """
+            package x.model
+            class Local
+            fun Local.describe(): String = ""
+            """.trimIndent()
+        )
 
         val report = KonsistOwnershipReport().render(listOf(impl))
 

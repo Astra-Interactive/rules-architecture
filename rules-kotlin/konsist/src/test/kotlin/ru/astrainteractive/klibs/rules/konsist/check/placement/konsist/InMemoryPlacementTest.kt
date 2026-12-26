@@ -39,7 +39,7 @@ internal class InMemoryPlacementTest {
                 "InMemoryShop.kt",
                 "class InMemoryShop"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":modules:data:dao")
+            .load(UnitKind.IMPL, unitPath = ":modules:data:dao")
 
         val subjects = InMemoryPlacement().check(sources).map(Violation::subject)
 
@@ -62,7 +62,7 @@ internal class InMemoryPlacementTest {
                 "InMemoryPlacementTest.kt",
                 "class InMemoryPlacementTest"
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         assertEquals(listOf("InMemoryPlacement"), InMemoryPlacement().check(sources).map(Violation::subject))
     }
@@ -78,7 +78,7 @@ internal class InMemoryPlacementTest {
                 "x.data.dao.rating.memory/InMemoryRatingRepository.kt",
                 "internal class InMemoryRatingRepository : RatingRepository"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":modules:data:dao")
+            .load(UnitKind.IMPL, unitPath = ":modules:data:dao")
 
         assertEquals(emptyList(), InMemoryPlacement().check(sources))
     }
@@ -97,7 +97,7 @@ internal class InMemoryPlacementTest {
                 "class InMemoryRatingRepository : RatingRepository"
             )
             .loadSourceSets(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 mainSourceSet = "main",
                 testSourceSet = "testFixtures"
             )
@@ -116,7 +116,7 @@ internal class InMemoryPlacementTest {
                 "x.data.dao.rating.fake/InMemoryRatingRepository.kt",
                 "internal class InMemoryRatingRepository : RatingRepository"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":modules:data:dao")
+            .load(UnitKind.IMPL, unitPath = ":modules:data:dao")
 
         assertEquals(
             listOf(
@@ -140,7 +140,7 @@ internal class InMemoryPlacementTest {
                 "class InMemoryRatingRepository : RatingRepository"
             )
             .loadSourceSets(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 mainSourceSet = "main",
                 testSourceSet = "testFixtures"
             )
@@ -162,7 +162,7 @@ internal class InMemoryPlacementTest {
             .main("x.data.dao.rating.api/RatingRepository.kt", "interface RatingRepository")
             .test("x.data.dao.rating.fake/InMemoryRatingRepository.kt", "class InMemoryRatingRepository")
         val sources = UnitSources.load(
-            kind = UnitKind.CONTEXT,
+            kind = UnitKind.IMPL,
             rootPackage = "x.data.dao",
             unitPath = null,
             mainDirectories = listOf(tree.mainDirectory),
@@ -192,7 +192,7 @@ internal class InMemoryPlacementTest {
                 "x.data.dao.rating.exposed/InMemoryRatingRepository.kt",
                 "internal class InMemoryRatingRepository : RatingRepository"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":modules:data:dao")
+            .load(UnitKind.IMPL, unitPath = ":modules:data:dao")
 
         assertEquals(
             listOf("Move InMemoryRatingRepository to the memory package of its concept."),
@@ -208,7 +208,7 @@ internal class InMemoryPlacementTest {
         val sources = SourceTree(directory)
             .main("x.data.dao.rating.api/InMemoryRatingCache.kt", "class InMemoryRatingCache")
             .test("x.data.dao.rating.fake/InMemoryShop.kt", "class InMemoryShop")
-            .load(UnitKind.CONTEXT, unitPath = ":modules:data:dao")
+            .load(UnitKind.IMPL, unitPath = ":modules:data:dao")
 
         val messages = InMemoryPlacement().check(sources).map(Violation::message)
 

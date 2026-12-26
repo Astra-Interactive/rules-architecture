@@ -37,7 +37,7 @@ internal class ContractUnitShapeTest {
                 }
                 """
             )
-            .load(UnitKind.CONTRACT, rootPackage = "x.dictionary.contract")
+            .load(UnitKind.API, rootPackage = "x.dictionary.contract", unitPath = ":dictionary:contract")
 
         assertEquals(
             listOf(
@@ -75,7 +75,41 @@ internal class ContractUnitShapeTest {
                 }
                 """
             )
-            .load(UnitKind.CONTRACT, rootPackage = "x.dictionary.contract")
+            .load(UnitKind.API, rootPackage = "x.dictionary.contract", unitPath = ":dictionary:contract")
+
+        assertEquals(emptyList(), ContractUnitShape().check(sources))
+    }
+
+    @Test
+    fun GIVEN_ordinary_api_unit_WHEN_checked_THEN_skips_contract_wire_type_restrictions(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .main(
+                "x.dictionary.api.word.api/WordRepository.kt",
+                """
+                interface WordRepository
+                """
+            )
+            .load(UnitKind.API, rootPackage = "x.dictionary.api", unitPath = ":dictionary:api")
+
+        assertEquals(emptyList(), ContractUnitShape().check(sources))
+    }
+
+    @Test
+    fun GIVEN_api_unit_without_path_WHEN_checked_THEN_skips_contract_wire_type_restrictions(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .main(
+                "x.dictionary.api.word.api/WordRepository.kt",
+                """
+                interface WordRepository
+                """
+            )
+            .load(UnitKind.API, rootPackage = "x.dictionary.api", unitPath = null)
 
         assertEquals(emptyList(), ContractUnitShape().check(sources))
     }

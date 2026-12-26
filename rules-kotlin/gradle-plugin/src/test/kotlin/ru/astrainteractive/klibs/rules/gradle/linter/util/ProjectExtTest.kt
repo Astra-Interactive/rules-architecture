@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.core.unit.util.toUnitContext
@@ -37,7 +36,6 @@ internal class ProjectExtTest {
 
         val context = project.readUnitContext(
             extension,
-            ProductKind.APP,
             resolveCompose = false
         )
         val main = context.compilations.single { compilation -> compilation.name.endsWith(":main") }
@@ -69,7 +67,6 @@ internal class ProjectExtTest {
 
         val context = project.readUnitContext(
             extension,
-            ProductKind.APP,
             resolveCompose = false
         )
         val main = context.compilations.single { compilation -> compilation.name.endsWith(":desktop:main") }
@@ -80,6 +77,43 @@ internal class ProjectExtTest {
         assertTrue("mainOnly" in test.sourceSets)
         assertTrue("mainOnly" !in test.compiledSourceSets)
         assertTrue("sharedWithTest" in test.compiledSourceSets)
+    }
+
+    @Test
+    fun GIVEN_unresolved_kmp_and_jvm_projects_WHEN_context_read_THEN_compose_follows_each_compilations_dependencies(
+        @TempDir
+        rootDirectory: File
+    ) {
+        val kmp = ProjectBuilder.builder().withProjectDir(File(rootDirectory, "kmp").apply(File::mkdirs)).build()
+        kmp.pluginManager.apply("org.jetbrains.kotlin.multiplatform")
+        val kotlin = kmp.extensions.getByType(KotlinMultiplatformExtension::class.java)
+        kotlin.jvm("desktop")
+        kotlin.jvm("server")
+        kotlin.sourceSets.getByName("desktopMain").dependencies {
+            implementation("org.jetbrains.compose.runtime:runtime:1.8.2")
+        }
+        val kmpExt = kmp.objects.newInstance(LinterExtension::class.java)
+        kmpExt.technologyWords.set(emptySet())
+
+        val kmpContext = kmp.readUnitContext(kmpExt, resolveCompose = false)
+        val desktopMain = kmpContext.compilations.single { compilation -> compilation.name.endsWith(":desktop:main") }
+        val serverMain = kmpContext.compilations.single { compilation -> compilation.name.endsWith(":server:main") }
+
+        assertEquals(true, desktopMain.compose)
+        assertEquals(null, serverMain.compose)
+
+        val jvm = ProjectBuilder.builder().withProjectDir(File(rootDirectory, "jvm").apply(File::mkdirs)).build()
+        jvm.pluginManager.apply("org.jetbrains.kotlin.jvm")
+        jvm.dependencies.add("testImplementation", "org.jetbrains.compose.runtime:runtime:1.8.2")
+        val jvmExt = jvm.objects.newInstance(LinterExtension::class.java)
+        jvmExt.technologyWords.set(emptySet())
+
+        val jvmContext = jvm.readUnitContext(jvmExt, resolveCompose = false)
+        val jvmMain = jvmContext.compilations.single { compilation -> compilation.name.endsWith(":main") }
+        val jvmTest = jvmContext.compilations.single { compilation -> compilation.name.endsWith(":test") }
+
+        assertEquals(null, jvmMain.compose)
+        assertEquals(true, jvmTest.compose)
     }
 
     @Test
@@ -150,7 +184,9 @@ internal class ProjectExtTest {
         project.dependencies.add(common.implementationConfigurationName, "androidx.core:core-splashscreen:1.0")
         project.dependencies.add(test.implementationConfigurationName, "androidx.core:core-ktx:1.0")
 
-        val declarations = project.readUnitBuild(UnitKind.CORE, ProductKind.APP).externalDependencies
+        val declarations = project.readUnitBuild(
+            UnitContext(UnitKind.CORE, false, emptySet(), emptyList())
+        ).externalDependencies
 
         val custom = declarations.single { declaration -> declaration.sourceSet == "sharedMain" }
         assertEquals("sharedMainImplementation", custom.configuration)
@@ -179,18 +215,18 @@ internal class ProjectExtTest {
     }
 
     @Test
-    fun GIVEN_conflicting_enum_roles_WHEN_configured_THEN_reports_both_declarations(
+    fun GIVEN_conflicting_unit_roles_WHEN_configured_THEN_reports_both_declarations(
         @TempDir
         rootDirectory: File
     ) {
         val script = """
-            import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
+            import ru.astrainteractive.klibs.rules.core.unit.model.UnitRole
 
             $JAVA_MODULE_SCRIPT
 
             linter {
-                unitKind(UnitKind.API)
-                unitKind(UnitKind.CONTEXT)
+                unit(UnitRole.Api())
+                unit(UnitRole.Impl())
             }
         """.trimIndent()
         val build = IsolatedProjectsBuild(rootDirectory)
@@ -199,62 +235,34 @@ internal class ProjectExtTest {
 
         val result = build.runAndFail("help")
 
-        assertTrue(result.output.contains("Conflicting linter.unitKind declarations: API and CONTEXT"), result.output)
+        assertTrue(result.output.contains("Conflicting linter unit roles: API and IMPL"), result.output)
     }
 
     @Test
-    fun GIVEN_conflicting_product_kinds_WHEN_configured_THEN_reports_the_conflict(
-        @TempDir
-        rootDirectory: File
-    ) {
-        val script = """
-            import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
-
-            $JAVA_MODULE_SCRIPT
-
-            linter {
-                productKind(ProductKind.APP)
-                productKind(ProductKind.PLATFORM_PLUGIN)
-            }
-        """.trimIndent()
-        val build = IsolatedProjectsBuild(rootDirectory)
-            .withRootBuildScript("")
-            .withModule(name = "modules:offer", buildScript = script)
-
-        val result = build.runAndFail("help")
-
-        assertTrue(result.output.contains("Conflicting linter.productKind declarations"), result.output)
-    }
-
-    @Test
-    fun GIVEN_app_product_on_root_WHEN_api_checked_twice_THEN_inherits_it_and_reuses_configuration_cache(
+    fun GIVEN_api_usecase_interface_WHEN_checked_twice_THEN_accepts_it_and_reuses_configuration_cache(
         @TempDir
         rootDirectory: File
     ) {
         val rootScript = """
-            import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
-
             plugins {
                 base
                 id("ru.astrainteractive.klibs.rules.gradle.linter")
             }
-            linter { productKind(ProductKind.APP) }
         """.trimIndent()
         val apiScript = """
-            import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
+            import ru.astrainteractive.klibs.rules.core.unit.model.UnitRole
 
             $JAVA_MODULE_SCRIPT
 
             linter {
-                unitKind(UnitKind.API)
-                unitKind(UnitKind.API)
+                unit(UnitRole.Api())
+                unit(UnitRole.Api())
             }
         """.trimIndent()
         val build = IsolatedProjectsBuild(rootDirectory)
             .online()
             .withRootBuildScript(rootScript)
             .withModule(name = "modules:offer:api", buildScript = apiScript)
-            .withSourceFile("modules/offer/api/README.md", "Declares the offer capability used by other units.")
             .withSourceFile(
                 "modules/offer/api/src/main/kotlin/x/offer/api/offer/usecase/BuyOfferUseCase.kt",
                 """
@@ -273,26 +281,6 @@ internal class ProjectExtTest {
     }
 
     @Test
-    fun GIVEN_api_usecase_without_product_kind_WHEN_checked_THEN_requests_the_required_enum(
-        @TempDir
-        rootDirectory: File
-    ) {
-        val build = IsolatedProjectsBuild(rootDirectory)
-            .online()
-            .withRootBuildScript("")
-            .withModule(name = "modules:offer:api", buildScript = JAVA_MODULE_SCRIPT)
-            .withSourceFile("modules/offer/api/README.md", "Declares the offer capability used by other units.")
-            .withSourceFile(
-                "modules/offer/api/src/main/kotlin/x/offer/api/offer/usecase/BuyOfferUseCase.kt",
-                "package x.offer.api.offer.usecase\ninterface BuyOfferUseCase { operator fun invoke() }"
-            )
-
-        val result = build.runAndFail(":modules:offer:api:architectureCheck")
-
-        assertTrue(result.output.contains("Set linter.productKind"), result.output)
-    }
-
-    @Test
     fun GIVEN_entry_point_conventions_and_explicit_roles_WHEN_configured_THEN_explicit_roles_win(
         @TempDir
         rootDirectory: File
@@ -300,11 +288,11 @@ internal class ProjectExtTest {
         val inferred = unitKindScript("`java-library`")
         val explicitTechnology = inferred + """
 
-            linter { unitKind(ru.astrainteractive.klibs.rules.core.unit.model.UnitKind.TECHNOLOGY) }
+            linter { unit(ru.astrainteractive.klibs.rules.core.unit.model.UnitRole.Technology()) }
         """.trimIndent()
         val explicitEntryPoint = inferred + """
 
-            linter { unitKind(ru.astrainteractive.klibs.rules.core.unit.model.UnitKind.ENTRY_POINT) }
+            linter { unit(ru.astrainteractive.klibs.rules.core.unit.model.UnitRole.EntryPoint()) }
         """.trimIndent()
         val build = IsolatedProjectsBuild(rootDirectory)
             .withRootBuildScript("")
@@ -368,22 +356,23 @@ internal class ProjectExtTest {
 
         build.run(*modules.map { module -> ":$module:reportUnitKind" }.toTypedArray())
 
-        val kinds = modules.map { module ->
-            readContext(build, module).kind.cliName
+        val detected = modules.map { module ->
+            val context = readContext(build, module)
+            "${context.kind.cliName}:${context.platform}"
         }
         assertEquals(
             listOf(
-                "api",
-                "contract",
-                "entry-point",
-                "technology",
-                "technology",
-                "context",
-                "platform",
-                "core-platform",
-                "entry-point"
+                "api:false",
+                "api:false",
+                "entry-point:false",
+                "technology:false",
+                "technology:false",
+                "impl:false",
+                "impl:true",
+                "core:true",
+                "entry-point:false"
             ),
-            kinds
+            detected
         )
     }
 
@@ -412,10 +401,10 @@ internal class ProjectExtTest {
 
         build.run(":published:reportUnitKind", ":jail:reportUnitKind")
 
-        assertEquals("context", readContext(build, "published").kind.cliName)
+        assertEquals("impl", readContext(build, "published").kind.cliName)
         assertEquals(true, readContext(build, "published").publishedLibrary)
         assertEquals(false, readContext(build, "jail").publishedLibrary)
-        assertEquals("context", readContext(build, "jail").kind.cliName)
+        assertEquals("impl", readContext(build, "jail").kind.cliName)
     }
 
     @Test

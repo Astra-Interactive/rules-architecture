@@ -3,7 +3,6 @@
 package ru.astrainteractive.klibs.rules.structure.graph.structure
 
 import org.junit.jupiter.api.Test
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.structure.unit.model.BuildUnit
@@ -39,7 +38,6 @@ internal class UnitDependencyCycleTest {
     ): BuildUnit {
         val context = UnitContext(
             kind,
-            ProductKind.APP,
             false,
             emptySet(),
             compilations.toList()
@@ -158,17 +156,17 @@ internal class UnitDependencyCycleTest {
         val settings = compiledUnit(
             ":services:settings",
             compilation("jvm:jvm:main"),
-            kind = UnitKind.CORE_API
+            kind = UnitKind.CORE
         )
         val theme = compiledUnit(
             ":design:tokens",
             compilation("jvm:jvm:main", ":services:settings"),
-            kind = UnitKind.CORE_UI
+            kind = UnitKind.CORE
         )
         val components = compiledUnit(
             ":design:components",
             compilation("jvm:jvm:main", ":design:tokens"),
-            kind = UnitKind.CORE_UI
+            kind = UnitKind.CORE
         )
         val sheet = compiledUnit(
             ":design:sheet",
@@ -177,7 +175,7 @@ internal class UnitDependencyCycleTest {
                 ":design:components",
                 ":design:tokens"
             ),
-            kind = UnitKind.CORE_UI
+            kind = UnitKind.CORE
         )
 
         assertEquals(
@@ -195,7 +193,7 @@ internal class UnitDependencyCycleTest {
         val cyclicTheme = compiledUnit(
             ":design:tokens",
             compilation("jvm:jvm:main", ":design:components"),
-            kind = UnitKind.CORE_UI
+            kind = UnitKind.CORE
         )
         assertEquals(
             listOf(":design:components -> :design:tokens -> :design:components"),

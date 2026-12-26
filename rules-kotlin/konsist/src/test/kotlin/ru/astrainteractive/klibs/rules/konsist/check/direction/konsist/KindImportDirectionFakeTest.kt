@@ -72,7 +72,7 @@ internal class KindImportDirectionFakeTest {
                 }
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         assertEquals(emptyList(), KindImportDirection().check(sources))
     }
@@ -96,7 +96,7 @@ internal class KindImportDirectionFakeTest {
                 }
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.offer")
+            .load(UnitKind.IMPL, rootPackage = "x.offer")
 
         assertEquals(
             listOf("x.offer.di.DefaultOfferModule"),

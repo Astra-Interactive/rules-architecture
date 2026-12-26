@@ -8,16 +8,6 @@ import ru.astrainteractive.klibs.rules.konsist.layout.model.Kind
 import ru.astrainteractive.klibs.rules.konsist.layout.model.Vocabulary
 import java.io.File
 
-/**
- * The options of the command line, each written as `--name value`; `--main` and `--test` may repeat and accept
- * either a directory or `sourceSet=directory`; `--entry-point-word`, `--technology-word`, `--plural-concept`,
- * `--platform-class`, `--extension-kind` and `--role-kind` may repeat and add the project's own words to the defaults;
- * `--dependency` may repeat and names a main source directory of a unit this one depends on, whose models the checks
- * compare with this unit's types; `--android-namespace` is the `namespace` of an Android unit.
- *
- * @property unitPath the Gradle path of the unit (`:modules:event-bukkit`), which finds the root package when
- * [rootPackage] is not given
- */
 internal data class CliArguments(
     val projectDirectory: File,
     val unitKind: UnitKind,
@@ -43,8 +33,6 @@ internal data class CliArguments(
         const val REPORT = "--report"
         const val ENTRY_POINT_WORD = "--entry-point-word"
         const val TECHNOLOGY_WORD = "--technology-word"
-        const val PLURAL_CONCEPT = "--plural-concept"
-        const val PLATFORM_CLASS = "--platform-class"
         const val EXTENSION_KIND = "--extension-kind"
         const val ROLE_KIND = "--role-kind"
         const val DEPENDENCY = "--dependency"
@@ -61,8 +49,6 @@ internal data class CliArguments(
             REPORT,
             ENTRY_POINT_WORD,
             TECHNOLOGY_WORD,
-            PLURAL_CONCEPT,
-            PLATFORM_CLASS,
             EXTENSION_KIND,
             ROLE_KIND,
             DEPENDENCY,
@@ -70,15 +56,11 @@ internal data class CliArguments(
             UNIT_CONTEXT
         )
 
-        /**
-         * `database` is a fixed kind of `unit-dependencies.md`, Fixed kinds, that [Kind] leaves to the placement of a
-         * technology unit.
-         */
-        private val FIXED_KIND_WORDS = Kind.entries.flatMap(Kind::words).toSet() + "database"
+        private val FIXED_KIND_WORDS = Kind.entries
+            .filter { kind -> kind != Kind.ROLE }
+            .flatMap(Kind::words)
+            .toSet() + "database"
 
-        /**
-         * The last words of `arch-package.md` that rename a class instead of naming its kind.
-         */
         private val RENAMED_WORDS = setOf(
             "controller",
             "helper",
@@ -86,10 +68,6 @@ internal data class CliArguments(
             "utils"
         )
 
-        /**
-         * The last words whose classes a placement check moves to a fixed kind wherever they sit: `…Module` to `di`
-         * (`DiPlacement`), so a role kind of that word could hold none of them.
-         */
         private val PLACED_WORDS = mapOf("module" to "di")
 
         private fun Map<String, List<String>>.single(name: String): String? {
@@ -156,8 +134,6 @@ internal data class CliArguments(
             val vocabulary = Vocabulary(
                 entryPointWords = options[ENTRY_POINT_WORD].orEmpty().toSet(),
                 technologyWords = options[TECHNOLOGY_WORD].orEmpty().toSet(),
-                pluralConcepts = options[PLURAL_CONCEPT].orEmpty().toSet(),
-                platformClasses = options[PLATFORM_CLASS].orEmpty().toSet(),
                 extensionKinds = options[EXTENSION_KIND].orEmpty().toSet(),
                 roleKinds = options[ROLE_KIND].orEmpty().toSet()
             )

@@ -5,13 +5,8 @@ package ru.astrainteractive.klibs.rules.gradle.linter.task.gradle
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import ru.astrainteractive.klibs.rules.core.unit.model.CheckPolicy
-import ru.astrainteractive.klibs.rules.core.unit.model.ImplementationAccess
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
-import ru.astrainteractive.klibs.rules.core.unit.model.UiComposition
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
-import ru.astrainteractive.klibs.rules.core.unit.model.UnitPolicy
 import ru.astrainteractive.klibs.rules.gradle.fixture.IsolatedProjectsBuild
 import ru.astrainteractive.klibs.rules.gradle.linter.util.findGraphViolations
 import ru.astrainteractive.klibs.rules.structure.unit.model.BuildUnit
@@ -24,20 +19,17 @@ class ArchitectureGraphTaskTest {
         kind: UnitKind,
         dependencies: Set<String> = emptySet(),
         disabled: Map<String, String> = emptyMap(),
-        product: ProductKind = ProductKind.APP,
         published: Boolean = false
     ): BuildUnit {
         val context = UnitContext(
-            kind,
-            product,
-            published,
-            emptySet(),
-            emptyList(),
-            UnitPolicy(
-                UiComposition.LOCAL,
-                ImplementationAccess.NONE,
-                CheckPolicy(disabled, emptyMap())
-            )
+            kind = kind,
+            platform = false,
+            host = false,
+            publishedLibrary = published,
+            technologyWords = emptySet(),
+            compilations = emptyList(),
+            disabledRules = disabled,
+            allowedDependencies = emptyMap()
         )
         return BuildUnit(
             path,
@@ -51,7 +43,7 @@ class ArchitectureGraphTaskTest {
 
     @Test
     fun GIVEN_owner_disables_boundary_WHEN_graph_checked_THEN_other_owner_and_cycle_remain() {
-        val root = graphUnit(":", UnitKind.CONTEXT)
+        val root = graphUnit(":", UnitKind.IMPL)
         val a = graphUnit(
             ":a:impl",
             UnitKind.IMPL,
@@ -82,7 +74,7 @@ class ArchitectureGraphTaskTest {
     fun GIVEN_root_disables_cycle_WHEN_graph_checked_THEN_boundary_still_reports() {
         val root = graphUnit(
             ":",
-            UnitKind.CONTEXT,
+            UnitKind.IMPL,
             disabled = mapOf("UnitDependencyCycle" to "investigating graph migration")
         )
         val a = graphUnit(
@@ -108,7 +100,7 @@ class ArchitectureGraphTaskTest {
 
     @Test
     fun GIVEN_one_owner_disables_entrypoint_graph_check_WHEN_checked_THEN_other_owner_still_reports() {
-        val root = graphUnit(":", UnitKind.CONTEXT)
+        val root = graphUnit(":", UnitKind.IMPL)
         val app = graphUnit(":app", UnitKind.ENTRY_POINT)
         val quiet = graphUnit(
             ":quiet:api",
@@ -136,35 +128,8 @@ class ArchitectureGraphTaskTest {
     }
 
     @Test
-    fun GIVEN_one_plugin_unit_disables_role_check_WHEN_checked_THEN_other_unit_still_reports() {
-        val root = graphUnit(":", UnitKind.CONTEXT)
-        val quiet = graphUnit(
-            ":quiet:impl",
-            UnitKind.IMPL,
-            disabled = mapOf("PluginImplUnit" to "legacy split"),
-            product = ProductKind.PLATFORM_PLUGIN
-        )
-        val active = graphUnit(
-            ":active:impl",
-            UnitKind.IMPL,
-            product = ProductKind.PLATFORM_PLUGIN
-        )
-
-        val subjects = listOf(
-            root,
-            quiet,
-            active
-        )
-            .findGraphViolations()
-            .filter { violation -> violation.rule == "PluginImplUnit" }
-            .map { violation -> violation.subject }
-
-        assertEquals(listOf(":active:impl"), subjects)
-    }
-
-    @Test
     fun GIVEN_published_split_and_one_unit_disables_the_check_WHEN_graph_checked_THEN_other_unit_still_reports() {
-        val root = graphUnit(":", UnitKind.CONTEXT)
+        val root = graphUnit(":", UnitKind.IMPL)
         val api = graphUnit(
             ":lib:feature:api",
             UnitKind.API,
@@ -172,13 +137,13 @@ class ArchitectureGraphTaskTest {
         )
         val quiet = graphUnit(
             ":lib:feature:core",
-            UnitKind.CONTEXT,
+            UnitKind.IMPL,
             disabled = mapOf("PublishedLibrarySplit" to "legacy split"),
             published = true
         )
         val active = graphUnit(
             ":lib:feature:bukkit",
-            UnitKind.CONTEXT,
+            UnitKind.IMPL,
             published = true
         )
 
@@ -203,15 +168,7 @@ class ArchitectureGraphTaskTest {
     ) {
         val build = IsolatedProjectsBuild(rootDirectory)
             .online()
-            .withRootBuildScript(
-                """
-                import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
-
-                $JAVA_MODULE_SCRIPT
-
-                linter { productKind(ProductKind.APP) }
-                """.trimIndent()
-            )
+            .withRootBuildScript(JAVA_MODULE_SCRIPT)
             .withModule(name = "api", buildScript = JAVA_MODULE_SCRIPT)
             .withModule(name = "impl", buildScript = JAVA_MODULE_SCRIPT)
 
@@ -281,11 +238,11 @@ class ArchitectureGraphTaskTest {
         rootDirectory: File
     ) {
         val fake = """
-            import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
+            import ru.astrainteractive.klibs.rules.core.unit.model.UnitRole
 
             $JAVA_MODULE_SCRIPT
 
-            linter { unitKind(UnitKind.FAKE) }
+            linter { unit(UnitRole.Fake()) }
         """.trimIndent()
         val app = """
             $JAVA_MODULE_SCRIPT
@@ -304,10 +261,68 @@ class ArchitectureGraphTaskTest {
         assertTrue(result.output.contains("shared fakes are consumed only by tests"), result.output)
     }
 
+    @Test
+    fun GIVEN_compose_core_units_on_non_ui_paths_WHEN_checked_THEN_blocks_api_and_allows_compose_core_to_core_ui(
+        @TempDir
+        rootDirectory: File
+    ) {
+        val coreComposeScript = """
+            import ru.astrainteractive.klibs.rules.core.unit.model.UnitRole
+
+            $KOTLIN_MODULE_SCRIPT
+
+            linter { unit(UnitRole.Core()) }
+
+            dependencies {
+                implementation("org.jetbrains.compose.runtime:runtime:1.8.2")
+            }
+        """.trimIndent()
+        val componentsScript = """
+            $coreComposeScript
+
+            dependencies {
+                implementation(project(":core:ui"))
+            }
+        """.trimIndent()
+        val featureApiScript = """
+            import ru.astrainteractive.klibs.rules.core.unit.model.UnitRole
+
+            $KOTLIN_MODULE_SCRIPT
+
+            linter { unit(UnitRole.Api()) }
+
+            dependencies {
+                implementation(project(":design:tokens"))
+            }
+        """.trimIndent()
+        val build = IsolatedProjectsBuild(rootDirectory)
+            .online()
+            .withRootBuildScript(JAVA_MODULE_SCRIPT)
+            .withModule(name = "core:ui", buildScript = coreComposeScript)
+            .withModule(name = "design:tokens", buildScript = coreComposeScript)
+            .withModule(name = "design:components", buildScript = componentsScript)
+            .withModule(name = "features:rating:api", buildScript = featureApiScript)
+
+        build.run(":design:components:architectureCheck")
+        val apiFailure = build.runAndFail(":features:rating:api:architectureCheck")
+        val graphFailure = build.runAndFail(":architectureGraphCheck")
+
+        assertTrue(apiFailure.output.contains(":design:tokens"), apiFailure.output)
+        assertTrue(graphFailure.output.contains(":design:tokens"), graphFailure.output)
+        assertTrue(!graphFailure.output.contains(":design:components"), graphFailure.output)
+    }
+
     private companion object {
         val JAVA_MODULE_SCRIPT = """
             plugins {
                 `java-library`
+                id("ru.astrainteractive.klibs.rules.gradle.linter")
+            }
+        """.trimIndent()
+
+        val KOTLIN_MODULE_SCRIPT = """
+            plugins {
+                id("org.jetbrains.kotlin.jvm")
                 id("ru.astrainteractive.klibs.rules.gradle.linter")
             }
         """.trimIndent()
