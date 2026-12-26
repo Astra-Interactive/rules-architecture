@@ -14,7 +14,6 @@ KindImportDirection	modules/sample/src/lib.rs:10	util	This kind may not use `lim
 RootFileShape	modules/sample/src/lib.rs:11	case_sample	a module block in the root file holds only use and mod items
 VisibilityTier	modules/sample/src/lib.rs:11	compute_value	visibility follows the actual workspace users of the item
 ModuleVisibility	modules/sample/src/lib.rs:13	case_sample::limiter	module visibility must be Crate (package-layout.rs.md, Modules and directories)
-KindImportDirection	modules/sample/src/lib.rs:14	limiter	This kind may not use `api` (unit-dependencies.md, Inside a unit)
 KindImportDirection	modules/sample/src/lib.rs:15	limiter	This kind may not use `usecase` (unit-dependencies.md, Inside a unit)
 RootFileShape	modules/sample/src/lib.rs:19	case_sample	a module block in the root file holds only use and mod items
 VisibilityTier	modules/sample/src/lib.rs:19	VoteLimiter	visibility follows the actual workspace users of the item

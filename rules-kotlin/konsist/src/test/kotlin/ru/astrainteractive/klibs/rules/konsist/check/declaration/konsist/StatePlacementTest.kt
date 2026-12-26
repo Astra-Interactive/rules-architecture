@@ -23,7 +23,7 @@ internal class StatePlacementTest {
             .main("x.checkout.component/ReceiptState.kt", "internal data class ReceiptState(val total: Int)")
             .main("x.checkout.feature/PayState.kt", "data class PayState(val busy: Boolean)")
             .main("x.checkout.util/DiscountState.kt", "data class DiscountState(val percent: Int)")
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         val violations = StatePlacement().check(sources)
 
@@ -59,7 +59,7 @@ internal class StatePlacementTest {
             .main("x.checkout.viewmodel/State.kt", "data class State(val a: Int)")
             .main("x.checkout.viewmodel/Checkout.kt", "data class Checkout(val a: Int)")
             .main("x.checkout.viewmodel/CheckoutStateHolder.kt", "data class CheckoutStateHolder(val a: Int)")
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         assertEquals(emptyList(), StatePlacement().check(sources))
     }

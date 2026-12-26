@@ -1,7 +1,6 @@
 package ru.astrainteractive.klibs.rules.structure.graph.structure
 
-import ru.astrainteractive.klibs.rules.core.unit.model.ImplementationAccess
-import ru.astrainteractive.klibs.rules.core.unit.model.UiComposition
+import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.structure.unit.model.BuildUnit
 import ru.astrainteractive.klibs.rules.structure.unit.structure.isPlatformUnitName
 import ru.astrainteractive.klibs.rules.structure.unit.structure.isTechnologyUnitName
@@ -11,111 +10,148 @@ internal object UnitDependencyDirection {
     private const val CORE_NAME = "core"
     private const val DESIGN_SYSTEM_NAME = "ui"
 
-    private fun coreKindOf(segments: List<String>): Kind {
-        val name = segments.last()
-        val isDesignSystem = DESIGN_SYSTEM_NAME in segments.dropWhile { segment -> segment != CORE_NAME }
-        return when {
-            isPlatformUnitName(name) -> Kind.CORE_PLATFORM
-            isDesignSystem -> Kind.CORE_UI
-            isTechnologyUnitName(name) -> Kind.TECHNOLOGY
-            else -> Kind.CORE_API
+    private val API_UNIT_NAMES = setOf(
+        "api",
+        "contract",
+        "dao"
+    )
+
+    private class UnitIdentity(
+        val kind: Kind,
+        val platform: Boolean,
+        val host: Boolean,
+        val uiCore: Boolean
+    ) {
+        private fun isPlatformFreeCore(): Boolean = kind == Kind.CORE && !platform && !uiCore
+
+        private fun allowsCore(target: UnitIdentity): Boolean {
+            return when {
+                platform -> !target.uiCore
+                uiCore -> !target.platform
+                else -> !target.platform && !target.uiCore
+            }
+        }
+
+        private fun allowsImpl(target: UnitIdentity): Boolean {
+            return target.kind == Kind.API ||
+                (target.kind == Kind.CORE && !target.uiCore && (platform || !target.platform))
+        }
+
+        private fun allowsUi(target: UnitIdentity, sameParent: Boolean): Boolean {
+            return target.kind == Kind.API ||
+                target.kind == Kind.CORE ||
+                (target.kind == Kind.IMPL && sameParent) ||
+                (host && target.kind == Kind.UI)
+        }
+
+        fun allows(target: UnitIdentity, sameParent: Boolean): Boolean {
+            return when (kind) {
+                Kind.ENTRY_POINT -> target.kind != Kind.FAKE && target.kind != Kind.ENTRY_POINT
+                Kind.API, Kind.TECHNOLOGY -> target.kind == Kind.API || target.isPlatformFreeCore()
+                Kind.IMPL -> allowsImpl(target)
+                Kind.UI -> allowsUi(target, sameParent)
+                Kind.CORE -> target.kind == Kind.CORE && allowsCore(target)
+                Kind.FAKE -> target.kind == Kind.API && sameParent
+            }
+        }
+
+        fun implDependencyMessage(dependency: String): String {
+            return if (kind == Kind.API) {
+                "An api unit never depends on an impl unit: depend on the api unit next to $dependency."
+            } else {
+                "Only the entry point depends on $dependency: depend on the api unit next to it."
+            }
+        }
+
+        companion object {
+            fun isUiCorePath(segments: List<String>): Boolean {
+                return DESIGN_SYSTEM_NAME in segments.dropWhile { segment -> segment != CORE_NAME } ||
+                    segments.last() == DESIGN_SYSTEM_NAME
+            }
         }
     }
 
-    private fun kindOf(path: String, isEntryPoint: Boolean): Kind {
+    private fun detectIdentity(path: String, isEntryPoint: Boolean): UnitIdentity {
         val segments = path.split(':')
         val name = segments.last()
-        val isCore = CORE_NAME in segments
-        if (isEntryPoint || "instances" in segments) return Kind.ENTRY_POINT
-        if (isCore) return coreKindOf(segments)
+        if (isEntryPoint || "instances" in segments) {
+            return UnitIdentity(
+                Kind.ENTRY_POINT,
+                platform = false,
+                host = false,
+                uiCore = false
+            )
+        }
+        if (CORE_NAME in segments) {
+            val platform = isPlatformUnitName(name)
+            return UnitIdentity(
+                Kind.CORE,
+                platform = platform,
+                host = false,
+                uiCore = !platform && UnitIdentity.isUiCorePath(segments)
+            )
+        }
         return when {
-            name == "api" -> Kind.API
-            name == "impl" -> Kind.IMPL
-            name == "contract" -> Kind.CONTRACT
-            name == "dao" -> Kind.STORAGE_CONTRACT
-            name == "fake" -> Kind.FAKE
-            isPlatformUnitName(name) -> Kind.PLATFORM
-            isTechnologyUnitName(name) -> Kind.TECHNOLOGY
-            else -> Kind.CONTEXT
+            name in API_UNIT_NAMES -> UnitIdentity(
+                Kind.API,
+                platform = false,
+                host = false,
+                uiCore = false
+            )
+            name == "fake" -> UnitIdentity(
+                Kind.FAKE,
+                platform = false,
+                host = false,
+                uiCore = false
+            )
+            isTechnologyUnitName(name) -> UnitIdentity(
+                Kind.TECHNOLOGY,
+                platform = false,
+                host = false,
+                uiCore = false
+            )
+            isPlatformUnitName(name) -> UnitIdentity(
+                Kind.IMPL,
+                platform = true,
+                host = false,
+                uiCore = false
+            )
+            else -> UnitIdentity(
+                Kind.IMPL,
+                platform = false,
+                host = false,
+                uiCore = false
+            )
         }
     }
 
-    fun kindOf(unit: BuildUnit): Kind = unit.context?.kind ?: kindOf(unit.path, unit.isEntryPoint)
+    private fun resolveIdentity(
+        path: String,
+        context: UnitContext?,
+        isEntryPoint: Boolean = false
+    ): UnitIdentity {
+        if (context == null) return detectIdentity(path, isEntryPoint)
+        val hasCompose = context.compilations.any { compilation ->
+            !compilation.test && compilation.compose == true
+        }
+        val isUiPath = UnitIdentity.isUiCorePath(path.split(':'))
+        val uiCore = context.kind == Kind.CORE && !context.platform && (hasCompose || isUiPath)
+        return UnitIdentity(
+            kind = context.kind,
+            platform = context.platform,
+            host = context.host,
+            uiCore = uiCore
+        )
+    }
+
+    fun kindOf(unit: BuildUnit): Kind = resolveIdentity(unit.path, unit.context, unit.isEntryPoint).kind
 
     fun targetKind(unit: BuildUnit, dependency: String): Kind {
-        return unit.dependencyContexts[dependency]?.kind ?: kindOf(dependency, isEntryPoint = false)
-    }
-
-    private fun allowedTargets(source: Kind): Set<Kind> {
-        return when (source) {
-            Kind.ENTRY_POINT -> Kind.entries.toSet() - Kind.FAKE - Kind.ENTRY_POINT
-            Kind.PLATFORM, Kind.CONTEXT -> setOf(
-                Kind.API,
-                Kind.CORE,
-                Kind.CORE_API,
-                Kind.CORE_PLATFORM,
-                Kind.CORE_UI,
-                Kind.STORAGE_CONTRACT,
-                Kind.CONTRACT
-            )
-            Kind.API -> setOf(
-                Kind.API,
-                Kind.CORE,
-                Kind.CORE_API,
-                Kind.STORAGE_CONTRACT,
-                Kind.CONTRACT
-            )
-            Kind.IMPL -> setOf(
-                Kind.API,
-                Kind.CORE,
-                Kind.CORE_API,
-                Kind.CORE_UI,
-                Kind.CONTRACT
-            )
-            Kind.TECHNOLOGY -> setOf(
-                Kind.STORAGE_CONTRACT,
-                Kind.CONTRACT,
-                Kind.CORE,
-                Kind.CORE_API
-            )
-            Kind.STORAGE_CONTRACT -> setOf(Kind.CORE_API)
-            Kind.CORE_API, Kind.CONTRACT -> emptySet()
-            Kind.CORE_PLATFORM -> setOf(Kind.CORE_API)
-            Kind.CORE_UI -> setOf(
-                Kind.CORE,
-                Kind.CORE_API,
-                Kind.CORE_UI
-            )
-            Kind.FAKE -> setOf(Kind.API)
-            Kind.IMPL_UI -> setOf(
-                Kind.API,
-                Kind.CORE,
-                Kind.CORE_API,
-                Kind.CORE_PLATFORM,
-                Kind.CORE_UI,
-                Kind.STORAGE_CONTRACT,
-                Kind.CONTRACT
-            )
-            Kind.CORE -> emptySet()
-        }
-    }
-
-    private fun isSameImmediateParent(source: String, target: String): Boolean {
-        return source.substringBeforeLast(':') == target.substringBeforeLast(':')
-    }
-
-    private fun isAllowedByUiPolicy(unit: BuildUnit, dependency: String, target: Kind): Boolean {
-        val policy = unit.context?.policy ?: return false
-        if (kindOf(unit) != Kind.IMPL_UI) return false
-        if (target == Kind.IMPL && policy.implementationAccess == ImplementationAccess.SIBLINGS) {
-            return isSameImmediateParent(unit.path, dependency)
-        }
-        return target == Kind.IMPL_UI && policy.composition == UiComposition.HOST
+        return resolveIdentity(dependency, unit.dependencyContexts[dependency]).kind
     }
 
     fun validateExceptions(unit: BuildUnit) {
-        unit.context?.policy?.checks?.allowedDependencies.orEmpty().forEach { (dependency, reason) ->
-            require(reason.isNotBlank()) { "Dependency exception for $dependency in ${unit.path} needs a reason" }
+        unit.context?.allowedDependencies.orEmpty().keys.forEach { dependency ->
             require(kindOf(unit) != Kind.FAKE) {
                 "Fake unit ${unit.path} cannot declare dependency exceptions: it depends only on its own api unit"
             }
@@ -138,10 +174,6 @@ internal object UnitDependencyDirection {
         )
     }
 
-    /**
-     * Test-only edges: the unit's production row plus shared fakes. An edge that is also a production edge is judged
-     * by [findForbidden] alone.
-     */
     fun findForbiddenInTests(unit: BuildUnit): List<String> {
         return findForbiddenAmong(
             unit,
@@ -155,48 +187,22 @@ internal object UnitDependencyDirection {
         dependencies: Set<String>,
         isTestSourceSet: Boolean
     ): List<String> {
-        val source = kindOf(unit)
+        val source = resolveIdentity(unit.path, unit.context, unit.isEntryPoint)
         val published = unit.context?.publishedLibrary ?: unit.isLibrary
-        val core = source in setOf(
-            Kind.CORE,
-            Kind.CORE_API,
-            Kind.CORE_PLATFORM,
-            Kind.CORE_UI
-        )
-        val productionRow = if (published && !core) {
-            Kind.entries.toSet() - Kind.FAKE - Kind.ENTRY_POINT
-        } else {
-            allowedTargets(source)
-        }
-        val allowed = if (isTestSourceSet) productionRow + Kind.FAKE else productionRow
-        val ownContext = unit.path.substringBeforeLast(':')
+        val allowedDependencies = unit.context?.allowedDependencies.orEmpty()
         return dependencies
             .filter { dependency ->
-                val target = targetKind(unit, dependency)
-                if (source == Kind.FAKE) {
-                    val ownApi = target == Kind.API && dependency.substringBeforeLast(':') == ownContext
-                    !ownApi && !(isTestSourceSet && target == Kind.FAKE)
-                } else {
-                    val explicitlyAllowed = dependency in unit.context?.policy?.checks?.allowedDependencies.orEmpty()
-                    val uiPolicyAllows = isAllowedByUiPolicy(
-                        unit,
-                        dependency,
-                        target
-                    )
-                    val technologyApi = source == Kind.TECHNOLOGY && target == Kind.API
-                    val ownApiAllows = technologyApi && isSameImmediateParent(unit.path, dependency)
-                    target !in allowed && !uiPolicyAllows && !ownApiAllows && !explicitlyAllowed
+                val target = resolveIdentity(dependency, unit.dependencyContexts[dependency])
+                val sameParent = unit.path.substringBeforeLast(':') == dependency.substringBeforeLast(':')
+                when {
+                    isTestSourceSet && target.kind == Kind.FAKE -> false
+                    source.kind == Kind.FAKE -> !source.allows(target, sameParent)
+                    published && source.kind != Kind.CORE ->
+                        target.kind == Kind.FAKE || target.kind == Kind.ENTRY_POINT
+                    else -> !source.allows(target, sameParent) && dependency !in allowedDependencies
                 }
             }
             .sorted()
-    }
-
-    private fun implementationDependencyMessage(source: Kind, dependency: String): String {
-        return if (source == Kind.API) {
-            "An api unit never depends on an impl unit: depend on the api unit next to $dependency."
-        } else {
-            "Only the entry point depends on $dependency: depend on the api unit next to it."
-        }
     }
 
     fun testMessage(unit: BuildUnit, dependency: String): String {
@@ -209,35 +215,27 @@ internal object UnitDependencyDirection {
     }
 
     fun message(unit: BuildUnit, dependency: String): String {
-        val source = kindOf(unit)
-        val target = targetKind(unit, dependency)
-        val coreKinds = setOf(
-            Kind.CORE,
-            Kind.CORE_API,
-            Kind.CORE_PLATFORM,
-            Kind.CORE_UI
-        )
-        val isCoreDependency = target in coreKinds
+        val source = resolveIdentity(unit.path, unit.context, unit.isEntryPoint)
+        val target = resolveIdentity(dependency, unit.dependencyContexts[dependency])
         return when {
-            target == Kind.FAKE ->
+            target.kind == Kind.FAKE ->
                 "Drop the production dependency on $dependency: shared fakes are consumed only by tests."
-            target == Kind.ENTRY_POINT -> "Drop $dependency: nothing depends on an entry-point unit."
-            source == Kind.CONTRACT -> "A contract unit depends on nothing of the project: drop $dependency."
-            source in coreKinds && !isCoreDependency -> "core depends on no feature unit: drop $dependency."
-            source == Kind.TECHNOLOGY ->
-                "Drop $dependency: a technology unit may depend only on its own api unit with the same immediate " +
-                    "parent, platform-free core, storage contracts or a context's contract unit."
-            target == Kind.IMPL && source == Kind.IMPL_UI ->
-                "${unit.path} may depend on an impl unit only when sibling implementation access is enabled " +
-                    "and both Gradle paths have the same immediate parent: drop $dependency or declare an exact exception."
-            target == Kind.IMPL_UI && source == Kind.IMPL_UI ->
-                "${unit.path} may depend on another UI implementation only in HOST composition mode: drop $dependency."
-            target == Kind.IMPL -> implementationDependencyMessage(source, dependency)
-            target == Kind.PLATFORM ->
+            target.kind == Kind.ENTRY_POINT -> "Drop $dependency: nothing depends on an entry-point unit."
+            source.kind == Kind.CORE && target.kind != Kind.CORE ->
+                "core depends on no feature unit: drop $dependency."
+            source.kind == Kind.TECHNOLOGY ->
+                "Drop $dependency: a technology unit may depend only on api units and platform-free core."
+            source.kind == Kind.UI && target.kind == Kind.IMPL ->
+                "${unit.path} may depend on an impl unit only when both Gradle paths have the same immediate " +
+                    "parent: drop $dependency or declare an exact exception."
+            source.kind == Kind.UI && target.kind == Kind.UI ->
+                "${unit.path} may depend on another UI unit only when host = true: drop $dependency."
+            target.kind == Kind.IMPL && target.platform ->
                 "Only the entry point depends on the platform unit $dependency: depend on the api unit next to it."
+            target.kind == Kind.IMPL -> source.implDependencyMessage(dependency)
             else ->
                 "The dependency $dependency is not allowed for ${unit.path} by the unit direction table: depend " +
-                    "on an api unit, platform-free core or a storage contracts unit instead."
+                    "on an api unit or platform-free core instead."
         }
     }
 }

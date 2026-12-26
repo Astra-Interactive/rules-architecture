@@ -10,7 +10,6 @@ publish = false
 thiserror = "=2.0.21"
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
 prefix = "worked"
 
 [workspace.lints.rust]

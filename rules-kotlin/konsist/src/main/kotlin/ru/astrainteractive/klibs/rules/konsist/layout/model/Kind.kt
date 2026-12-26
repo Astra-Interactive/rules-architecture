@@ -2,12 +2,6 @@ package ru.astrainteractive.klibs.rules.konsist.layout.model
 
 import ru.astrainteractive.klibs.rules.core.technology.util.TECHNOLOGY_NAMES
 
-/**
- * A kind package, grouped by the row of the direction table of `unit-dependencies.md`, Inside a unit, it falls under.
- *
- * Entry-point and technology words are open vocabularies; the sets hold the words the rules and the projects
- * use. Role kinds have no default words. A segment in no set is not a known kind.
- */
 internal enum class Kind(val words: Set<String>) {
     MODEL(setOf("model")),
     CONTRACT(setOf("api")),
@@ -15,13 +9,10 @@ internal enum class Kind(val words: Set<String>) {
     UTIL(setOf("util")),
     DI(setOf("di")),
     FAKE(setOf("fake")),
-
-    /**
-     * Compose only: the values several composables of a level share, and in the design-system unit the theme.
-     */
     THEME(setOf("theme")),
     IMPLEMENTATION(
         TECHNOLOGY_NAMES + setOf(
+            "decorator",
             "entity",
             "stub",
             "table",
@@ -49,21 +40,24 @@ internal enum class Kind(val words: Set<String>) {
             "warmup",
         )
     ),
-
-    /**
-     * A class no other kind fits, in a kind named by the last word of its name; the words are the project's only.
-     */
-    ROLE(emptySet());
+    ROLE(
+        setOf(
+            "policy",
+            "strategy",
+            "builder",
+            "pipeline",
+            "codec",
+            "parser",
+            "formatter",
+            "resolver",
+            "paginator",
+            "spec",
+        )
+    );
 
     companion object {
-        /**
-         * Compose's `composable`, the one kind that may hold sub-packages.
-         */
         const val COMPOSABLE_WORD = "composable"
 
-        /**
-         * The words `package-layout.md` (Concepts and kinds 10) forbids as the name of a package inside a unit.
-         */
         val FORBIDDEN_WORDS: Set<String> = setOf(
             "adapter",
             "aggregate",
@@ -97,10 +91,6 @@ internal enum class Kind(val words: Set<String>) {
             "valueobject",
         )
 
-        /**
-         * The kind a package segment names, from the project's own words in [vocabulary] first, then from the
-         * defaults.
-         */
         fun fromSegment(segment: String, vocabulary: Vocabulary): Kind? {
             return when (segment) {
                 in vocabulary.entryPointWords -> ENTRY_POINT

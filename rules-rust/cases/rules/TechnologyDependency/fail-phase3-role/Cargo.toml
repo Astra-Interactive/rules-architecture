@@ -3,7 +3,6 @@ resolver = "3"
 members = ["modules/sample","modules/data/sqlx"]
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
 prefix = "case"
 
 

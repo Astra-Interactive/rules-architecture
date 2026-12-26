@@ -2,13 +2,11 @@ package ru.astrainteractive.klibs.rules.konsist.layout.model
 
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 
-/**
- * The package layout of one build unit: its root package, its kind and the project's own kind words.
- */
 internal class UnitLayout(
     val rootPackage: String,
     val unitKind: UnitKind,
-    val vocabulary: Vocabulary
+    val vocabulary: Vocabulary,
+    val platform: Boolean = false
 ) {
     fun segmentsBelowRoot(packageName: String): List<String>? {
         if (packageName == rootPackage) return emptyList()
@@ -17,12 +15,6 @@ internal class UnitLayout(
         return packageName.removePrefix("$rootPackage.").split('.')
     }
 
-    /**
-     * The kind is the last kind word of the package, except Compose's `composable`, which is the kind whenever it
-     * appears: the segment below it is its sub-kind, even when that segment is a kind word too (`screen`).
-     *
-     * @return `null` for a package outside the unit's root package
-     */
     fun placementOf(packageName: String): Placement? {
         val segments = segmentsBelowRoot(packageName) ?: return null
         val composableIndex = segments.indexOf(Kind.COMPOSABLE_WORD)
@@ -32,8 +24,8 @@ internal class UnitLayout(
             segments.indexOfLast { segment -> Kind.fromSegment(segment, vocabulary) != null }
         }
         if (kindIndex < 0) {
-            val platformUnit = unitKind == UnitKind.PLATFORM || unitKind == UnitKind.CORE_PLATFORM
-            val allowsConceptImplementations = unitKind == UnitKind.TECHNOLOGY || platformUnit
+            val isPlatformUnit = platform && (unitKind == UnitKind.IMPL || unitKind == UnitKind.CORE)
+            val allowsConceptImplementations = unitKind == UnitKind.TECHNOLOGY || isPlatformUnit
             val kind = Kind.IMPLEMENTATION.takeIf { allowsConceptImplementations && segments.isNotEmpty() }
             return Placement(
                 concepts = segments,

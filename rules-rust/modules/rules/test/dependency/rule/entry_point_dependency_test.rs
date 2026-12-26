@@ -23,7 +23,7 @@ fn given_entry_point_and_host_targets_when_depended_on_then_all_dependency_kinds
         ]
     );
     for config in &mut context.project_config.crates {
-        config.role = Some(Role::Context);
+        config.role = Some(Role::Impl);
     }
     assert_eq!(EntryPointDependency.check(&context).len(), 3);
     for member in &mut context.workspace.members {

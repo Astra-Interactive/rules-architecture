@@ -2,7 +2,6 @@
 
 package ru.astrainteractive.klibs.rules.gradle.linter.util
 
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.gradle.linter.model.ArchitectureFinding
 import ru.astrainteractive.klibs.rules.gradle.linter.model.UnitBuild
@@ -21,10 +20,10 @@ class UnitBuildExtTest {
     )
 
     @Test
-    fun GIVEN_core_android_dependency_declared_in_android_source_set_WHEN_checked_THEN_allowed() {
+    fun GIVEN_kmp_core_android_dependency_in_android_source_set_WHEN_checked_THEN_allowed() {
         val build = cleanBuild.copy(
             unitKind = UnitKind.CORE,
-            productKind = ProductKind.APP,
+            isMultiplatform = true,
             externalDependencies = listOf(
                 UnitBuild.ExternalDependency(
                     coordinate = "androidx.core:core-splashscreen",
@@ -40,10 +39,10 @@ class UnitBuildExtTest {
     }
 
     @Test
-    fun GIVEN_core_common_and_unknown_android_dependencies_WHEN_checked_THEN_reports_both_origins() {
+    fun GIVEN_kmp_core_common_and_unknown_android_dependencies_WHEN_checked_THEN_reports_both_origins() {
         val build = cleanBuild.copy(
             unitKind = UnitKind.CORE,
-            productKind = ProductKind.APP,
+            isMultiplatform = true,
             externalDependencies = listOf(
                 UnitBuild.ExternalDependency(
                     "androidx.core:core-splashscreen",
@@ -83,76 +82,76 @@ class UnitBuildExtTest {
     }
 
     @Test
-    fun GIVEN_app_api_android_dependency_WHEN_checked_THEN_platform_origin_is_allowed() {
-        val build = cleanBuild.copy(
-            productKind = ProductKind.APP,
-            externalDependencies = listOf(
-                UnitBuild.ExternalDependency(
-                    "androidx.core:core-splashscreen",
-                    "androidMainImplementation",
-                    "androidMain",
-                    true,
-                    setOf("androidJvm")
-                )
-            )
-        )
-
-        assertEquals(emptyList(), build.findBuildFindings())
-        assertEquals(emptyList(), build.copy(unitKind = UnitKind.CORE_API).findBuildFindings())
-    }
-
-    @Test
-    fun GIVEN_android_entry_point_platform_dependencies_WHEN_checked_THEN_no_api_boundary_is_applied() {
-        val build = cleanBuild.copy(
-            unitKind = UnitKind.ENTRY_POINT,
-            productKind = ProductKind.APP,
-            externalDependencies = listOf(
-                UnitBuild.ExternalDependency(
-                    "androidx.core:core-splashscreen",
-                    "implementation",
-                    "main",
-                    true,
-                    setOf("androidJvm")
-                ),
-                UnitBuild.ExternalDependency(
-                    "androidx.core:core-ktx",
-                    "debugImplementation",
-                    null,
-                    true,
-                    emptySet()
-                )
-            )
-        )
-
-        assertEquals(emptyList(), build.findBuildFindings())
-    }
-
-    @Test
-    fun GIVEN_common_app_api_and_platform_plugin_api_WHEN_checked_THEN_keeps_contract_boundary() {
-        val coordinate = "androidx.core:core-splashscreen"
+    fun GIVEN_kmp_api_android_and_bukkit_dependencies_WHEN_checked_THEN_allows_only_android_in_android_jvm() {
         val android = UnitBuild.ExternalDependency(
-            coordinate,
+            "androidx.core:core-splashscreen",
             "androidMainImplementation",
             "androidMain",
             true,
             setOf("androidJvm")
         )
-        val common = UnitBuild.ExternalDependency(
-            coordinate,
-            "commonMainImplementation",
-            "commonMain",
+        val paper = UnitBuild.ExternalDependency(
+            "io.papermc.paper:paper-api",
+            "jvmMainImplementation",
+            "jvmMain",
             true,
-            setOf("androidJvm")
+            setOf("jvm")
         )
-        val app = cleanBuild.copy(productKind = ProductKind.APP, externalDependencies = listOf(common))
-        val plugin = cleanBuild.copy(
-            productKind = ProductKind.PLATFORM_PLUGIN,
-            externalDependencies = listOf(android)
+        val build = cleanBuild.copy(
+            isMultiplatform = true,
+            externalDependencies = listOf(android, paper)
         )
 
         assertEquals(
-            listOf("commonMainImplementation: $coordinate", "androidMainImplementation: $coordinate"),
-            (app.findBuildFindings() + plugin.findBuildFindings()).map(ArchitectureFinding::subject)
+            listOf("jvmMainImplementation: io.papermc.paper:paper-api"),
+            build.findBuildFindings().map(ArchitectureFinding::subject)
+        )
+    }
+
+    @Test
+    fun GIVEN_platform_core_and_entry_point_platform_dependencies_WHEN_checked_THEN_no_api_boundary_is_applied() {
+        val dependencies = listOf(
+            UnitBuild.ExternalDependency(
+                "androidx.core:core-splashscreen",
+                "implementation",
+                "main",
+                true,
+                setOf("androidJvm")
+            ),
+            UnitBuild.ExternalDependency(
+                "io.papermc.paper:paper-api",
+                "implementation",
+                "main",
+                true,
+                setOf("jvm")
+            )
+        )
+        val entryPoint = cleanBuild.copy(unitKind = UnitKind.ENTRY_POINT, externalDependencies = dependencies)
+        val platformCore = cleanBuild.copy(
+            unitKind = UnitKind.CORE,
+            platform = true,
+            externalDependencies = dependencies
+        )
+
+        assertEquals(emptyList(), entryPoint.findBuildFindings())
+        assertEquals(emptyList(), platformCore.findBuildFindings())
+    }
+
+    @Test
+    fun GIVEN_non_kmp_api_unit_with_android_dependency_WHEN_checked_THEN_rejects_it() {
+        val coordinate = "androidx.core:core-splashscreen"
+        val android = UnitBuild.ExternalDependency(
+            coordinate,
+            "implementation",
+            "main",
+            true,
+            setOf("androidJvm")
+        )
+        val nonKmp = cleanBuild.copy(isMultiplatform = false, externalDependencies = listOf(android))
+
+        assertEquals(
+            listOf("implementation: $coordinate"),
+            nonKmp.findBuildFindings().map(ArchitectureFinding::subject)
         )
     }
 
@@ -161,7 +160,7 @@ class UnitBuildExtTest {
         val coordinate = "androidx.core:core-ktx"
         val build = cleanBuild.copy(
             unitKind = UnitKind.CORE,
-            productKind = ProductKind.APP,
+            isMultiplatform = true,
             externalDependencies = listOf(
                 UnitBuild.ExternalDependency(
                     coordinate,
@@ -253,9 +252,9 @@ class UnitBuildExtTest {
                 "com.android.tools:desugar"
             )
         )
-        val context = build.copy(unitKind = UnitKind.CONTEXT)
+        val impl = build.copy(unitKind = UnitKind.IMPL)
 
-        val findings = build.findBuildFindings() + context.findBuildFindings()
+        val findings = build.findBuildFindings() + impl.findBuildFindings()
 
         assertEquals(
             listOf(

@@ -267,12 +267,7 @@ impl Rule for BareIdentifier {
     fn check(&self, context: &RuleContext) -> Vec<RuleFinding> {
         let mut findings = Vec::new();
         for (ordinal, index) in context.indexes.iter().enumerate() {
-            let contract = context
-                .find_role_config(&index.crate_name)
-                .is_some_and(|config| config.role == Some(crate::config::model::Role::Contract))
-                || context.workspace.members.iter().any(|member| {
-                    member.name == index.crate_name && member.directory.ends_with("/contract")
-                });
+            let contract = context.is_contract_crate(&index.crate_name);
             for item in &index.items {
                 if contract || is_technology(context, index, item.module) {
                     continue;

@@ -70,7 +70,7 @@ internal class UtilShapeContractTest {
                 fun build(factory: VoteRepository.Factory): Int = 0
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         assertEquals(listOf("build"), UtilShape().check(sources).map(Violation::subject))
     }
@@ -100,7 +100,7 @@ internal class UtilShapeContractTest {
                 fun isClosed(session: Session?): Boolean = true
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         assertEquals(emptyList(), UtilShape().check(sources))
     }
@@ -127,7 +127,7 @@ internal class UtilShapeContractTest {
                 fun formatVotes(): String = ""
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         assertEquals(
             listOf("countVotes", "sumVotes"),
@@ -156,7 +156,7 @@ internal class UtilShapeContractTest {
                 fun <T : Comparable<T>> maxVote(votes: List<T>): T = votes.first()
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         assertEquals(
             listOf(
@@ -196,7 +196,7 @@ internal class UtilShapeContractTest {
                 fun isEmpty(count: VoteCount): Boolean = true
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         val violations = UtilShape().check(sources)
 
@@ -239,7 +239,7 @@ internal class UtilShapeContractTest {
                 fun isQualified(source: Any): Boolean = source is x.vote.vote.api.VoteRepository
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         val violations = UtilShape().check(sources)
 
@@ -280,7 +280,7 @@ internal class UtilShapeContractTest {
                 fun formatVotes(): String = "VoteRepository"
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         assertEquals(listOf("countVotes"), UtilShape().check(sources).map(Violation::subject))
     }
@@ -314,9 +314,8 @@ internal class UtilShapeContractTest {
                 fun isOpen(value: Any): Boolean = value is VoteRepository
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.vote")
+            .load(UnitKind.IMPL, rootPackage = "x.vote")
 
         assertEquals(emptyList(), UtilShape().check(sources))
     }
 }
-

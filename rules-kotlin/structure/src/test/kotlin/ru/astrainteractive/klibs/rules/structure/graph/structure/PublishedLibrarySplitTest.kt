@@ -3,7 +3,6 @@
 package ru.astrainteractive.klibs.rules.structure.graph.structure
 
 import org.junit.jupiter.api.Test
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.structure.unit.model.BuildUnit
@@ -21,8 +20,7 @@ internal class PublishedLibrarySplitTest {
             projectDependencies = emptySet(),
             isLibrary = published,
             context = UnitContext(
-                if (path.endsWith(":impl")) UnitKind.IMPL else UnitKind.CONTEXT,
-                ProductKind.APP,
+                UnitKind.IMPL,
                 published,
                 emptySet(),
                 emptyList()

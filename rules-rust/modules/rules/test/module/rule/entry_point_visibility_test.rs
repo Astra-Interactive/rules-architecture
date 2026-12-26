@@ -35,7 +35,7 @@ fn given_state_holder_interface_in_app_api_component_when_checked_then_only_the_
     context.project_config.crates[0].role = Some(crate::config::model::Role::Api);
     context.workspace.root_manifest = crate::workspace::util::parse_toml_file(
         "Cargo.toml",
-        "[workspace.metadata.klibs-rules]\nproduct-kind=\"app\"\nentry-point-words=[\"component\"]\n",
+        "[workspace.metadata.klibs-rules]\nentry-point-words=[\"component\"]\n",
     )
     .expect("manifest");
     let findings = EntryPointVisibility.check(&context);
@@ -93,7 +93,8 @@ fn given_public_event_with_host_mark_when_checked_then_only_other_public_types_r
     let mut context = crate::test::declaration::util::read_code_context(
         "mod event {\n#[derive(vendor::Event)] pub struct PlayerJoinEvent(u32);\npub struct PlayerQuitEvent(u32);\nimpl vendor::HostEvent for PlayerQuitEvent {}\npub struct PlayerMoveEvent(u32);\n}\nmod slot { pub struct InvoiceSlot; }",
     );
-    context.project_config.crates[0].role = Some(crate::config::model::Role::Platform);
+    context.project_config.crates[0].role = Some(crate::config::model::Role::Impl);
+    context.project_config.crates[0].platform = true;
     context.workspace.root_manifest = crate::workspace::util::parse_toml_file(
         "Cargo.toml",
         "[workspace.metadata.klibs-rules]\nentry-point-words=['slot']",
@@ -114,7 +115,8 @@ fn given_platform_words_when_public_event_derives_or_implements_a_non_platform_t
     let mut context = crate::test::declaration::util::read_code_context(
         "mod event {\nuse serde::Serialize;\nuse vendor::Event;\n#[derive(Serialize)] pub struct PlayerJailedEvent(u32);\n#[derive(Event, Serialize)] pub struct PlayerJoinEvent(u32);\npub struct PlayerQuitEvent(u32);\nimpl tokio::Marker for PlayerQuitEvent {}\npub struct PlayerMoveEvent(u32);\nimpl vendor::HostEvent for PlayerMoveEvent {}\n}\nmod slot { pub struct InvoiceSlot; }",
     );
-    context.project_config.crates[0].role = Some(crate::config::model::Role::Platform);
+    context.project_config.crates[0].role = Some(crate::config::model::Role::Impl);
+    context.project_config.crates[0].platform = true;
     context.workspace.root_manifest = crate::workspace::util::parse_toml_file(
         "Cargo.toml",
         "[workspace.metadata.klibs-rules]\nentry-point-words=['slot']",
@@ -179,7 +181,7 @@ fn given_unsplit_unit_that_depends_on_a_platform_crate_when_checked_then_only_it
  {
     let context = read_import_context(
         UNSPLIT_EVENT_SOURCE,
-        crate::config::model::Role::Context,
+        crate::config::model::Role::Impl,
         &["host"],
         &[],
         "platform-plugin",
@@ -194,7 +196,7 @@ fn given_unsplit_unit_that_depends_on_a_platform_crate_when_checked_then_only_it
 fn given_unit_that_holds_no_platform_when_checked_then_its_public_host_event_reports() {
     let context = read_import_context(
         UNSPLIT_EVENT_SOURCE,
-        crate::config::model::Role::Context,
+        crate::config::model::Role::Impl,
         &[],
         &[],
         "platform-plugin",

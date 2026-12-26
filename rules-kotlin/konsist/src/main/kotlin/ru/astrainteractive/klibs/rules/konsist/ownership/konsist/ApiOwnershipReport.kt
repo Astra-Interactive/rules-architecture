@@ -7,7 +7,7 @@ import ru.astrainteractive.klibs.rules.konsist.ownership.model.OwnershipDeclarat
 internal class ApiOwnershipReport {
     private fun isImplementation(kind: UnitKind): Boolean {
         return when (kind) {
-            UnitKind.IMPL, UnitKind.IMPL_UI, UnitKind.PLATFORM, UnitKind.TECHNOLOGY, UnitKind.CONTEXT -> true
+            UnitKind.IMPL, UnitKind.UI, UnitKind.TECHNOLOGY -> true
             else -> false
         }
     }

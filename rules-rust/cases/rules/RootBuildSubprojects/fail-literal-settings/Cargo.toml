@@ -13,7 +13,6 @@ repository = "https://example.com/fixture"
 leaf = { path = "modules/leaf" }
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
 
 [workspace.lints.rust]
 unreachable_pub = "warn"

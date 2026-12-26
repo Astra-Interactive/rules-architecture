@@ -34,7 +34,7 @@ ReExportShape	modules/sample/src/sample/checks.rs:20	unknown	A non-private file-
 UnknownRule	modules/sample/src/sample/checks.rs:20	NoSuchRule	klibs-rules knows no rule `NoSuchRule`
 VisibilityTier	modules/sample/src/sample/checks.rs:20	unknown	visibility follows the actual workspace users of the item
 ReExportShape	modules/sample/src/sample/checks.rs:22	retired	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
-RetiredRule	modules/sample/src/sample/checks.rs:22	KDocFiller	`KDocFiller` is retired in klibs-rules: use `RustdocFiller`
+RetiredRule	modules/sample/src/sample/checks.rs:22	KDocFiller	`KDocFiller` is retired in klibs-rules: it has no successor
 VisibilityTier	modules/sample/src/sample/checks.rs:22	retired	visibility follows the actual workspace users of the item
 ReExportShape	modules/sample/src/sample/checks.rs:24	unfulfilled	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
 UnfulfilledExpectation	modules/sample/src/sample/checks.rs:24	AnonymousTuple	no `AnonymousTuple` finding is anchored in the scope of this exception

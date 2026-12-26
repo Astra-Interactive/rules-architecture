@@ -1,20 +1,13 @@
 package ru.astrainteractive.klibs.rules.core.unit.util
 
-import ru.astrainteractive.klibs.rules.core.unit.model.CheckPolicy
-import ru.astrainteractive.klibs.rules.core.unit.model.ImplementationAccess
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
-import ru.astrainteractive.klibs.rules.core.unit.model.UiComposition
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
-import ru.astrainteractive.klibs.rules.core.unit.model.UnitPolicy
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 import java.io.IOException
 import java.util.Base64
 
 public fun String.toUnitKindOrNull(): UnitKind? = UnitKind.entries.find { kind -> kind.cliName == this }
-
-public fun String.toProductKindOrNull(): ProductKind? = ProductKind.entries.find { kind -> kind.name == this }
 
 private fun readStrings(input: DataInputStream): Set<String> {
     return List(input.readInt()) { input.readUTF() }.toSet()
@@ -34,20 +27,6 @@ private fun readReasons(input: DataInputStream): Map<String, String> {
     }
 }
 
-private fun readPolicy(input: DataInputStream): UnitPolicy {
-    val compositionName = input.readUTF()
-    val composition = UiComposition.entries.find { mode -> mode.name == compositionName }
-    requireNotNull(composition) { "Unknown UI composition '$compositionName'" }
-    val accessName = input.readUTF()
-    val access = ImplementationAccess.entries.find { mode -> mode.name == accessName }
-    requireNotNull(access) { "Unknown implementation access '$accessName'" }
-    return UnitPolicy(
-        composition,
-        access,
-        CheckPolicy(readReasons(input), readReasons(input))
-    )
-}
-
 private fun readSourceSets(input: DataInputStream): Map<String, Set<String>> {
     return buildMap {
         repeat(input.readInt()) {
@@ -56,71 +35,59 @@ private fun readSourceSets(input: DataInputStream): Map<String, Set<String>> {
     }
 }
 
-private fun readCompilations(input: DataInputStream, version: Int): List<UnitContext.Compilation> {
-    return List(input.readInt()) {
-        val name = input.readUTF()
-        val test = input.readBoolean()
-        val compose = when (val capability = input.readUTF()) {
-            "" -> null
-            "true" -> true
-            "false" -> false
-            else -> error("Unknown Compose capability '$capability'")
-        }
-        val dependencies = readStrings(input)
-        val sourceSets = readSourceSets(input)
-        val compiledSourceSets = if (version >= UnitContext.TRANSPORT_VERSION) readSourceSets(input) else sourceSets
-        UnitContext.Compilation(
-            name,
-            sourceSets,
-            test,
-            compose,
-            dependencies,
-            compiledSourceSets
-        )
+private fun readCompilation(input: DataInputStream): UnitContext.Compilation {
+    val name = input.readUTF()
+    val test = input.readBoolean()
+    val compose = when (val capability = input.readUTF()) {
+        "" -> null
+        "true" -> true
+        "false" -> false
+        else -> error("Unknown Compose capability '$capability'")
     }
+    val dependencies = readStrings(input)
+    val sourceSets = readSourceSets(input)
+    val compiledSourceSets = readSourceSets(input)
+    return UnitContext.Compilation(
+        name,
+        sourceSets,
+        test,
+        compose,
+        dependencies,
+        compiledSourceSets
+    )
+}
+
+private fun readUnitContext(input: DataInputStream): UnitContext {
+    val version = input.readInt()
+    require(version == UnitContext.TRANSPORT_VERSION) {
+        "Unsupported unit context transport version $version, expected ${UnitContext.TRANSPORT_VERSION}"
+    }
+    val kindName = input.readUTF()
+    val kind = requireNotNull(kindName.toUnitKindOrNull()) { "Unknown unit kind '$kindName'" }
+    val platform = input.readBoolean()
+    val host = input.readBoolean()
+    val library = input.readBoolean()
+    val technologies = readStrings(input)
+    val compilations = List(input.readInt()) { readCompilation(input) }
+    val disabledRules = readReasons(input)
+    val allowedDependencies = readReasons(input)
+    require(input.available() == 0) { "Trailing data in unit context transport" }
+    return UnitContext(
+        kind = kind,
+        platform = platform,
+        host = host,
+        publishedLibrary = library,
+        technologyWords = technologies,
+        compilations = compilations,
+        disabledRules = disabledRules,
+        allowedDependencies = allowedDependencies
+    )
 }
 
 public fun String.toUnitContext(): UnitContext {
     val bytes = Base64.getDecoder().decode(this)
     return try {
-        DataInputStream(ByteArrayInputStream(bytes)).use { input ->
-            val version = input.readInt()
-            val isLegacy = version == UnitContext.LEGACY_TRANSPORT_VERSION
-            val isPrevious = version == UnitContext.PREVIOUS_TRANSPORT_VERSION
-            val isCurrent = version == UnitContext.TRANSPORT_VERSION
-            require(isLegacy || isPrevious || isCurrent) { "Unsupported unit context transport version $version" }
-            val kindName = input.readUTF()
-            val kind = requireNotNull(kindName.toUnitKindOrNull()) { "Unknown unit kind '$kindName'" }
-            val productName = input.readUTF()
-            val product = if (productName.isEmpty()) {
-                null
-            } else {
-                requireNotNull(productName.toProductKindOrNull()) { "Unknown product kind '$productName'" }
-            }
-            val library = input.readBoolean()
-            val technologies = readStrings(input)
-            val compilations = readCompilations(input, version)
-            val context = if (!isLegacy) {
-                UnitContext(
-                    kind,
-                    product,
-                    library,
-                    technologies,
-                    compilations,
-                    readPolicy(input)
-                )
-            } else {
-                UnitContext(
-                    kind,
-                    product,
-                    library,
-                    technologies,
-                    compilations
-                )
-            }
-            require(input.available() == 0) { "Trailing data in unit context transport" }
-            context
-        }
+        DataInputStream(ByteArrayInputStream(bytes)).use(::readUnitContext)
     } catch (exception: IOException) {
         throw IllegalArgumentException("Corrupt or truncated unit context transport", exception)
     }

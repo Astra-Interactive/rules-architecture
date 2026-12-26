@@ -2,8 +2,18 @@ package ru.astrainteractive.klibs.rules.detekt.util
 
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtClassOrObject
+import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtProperty
+
+private fun KtClassOrObject.isTopLevelPrivateObject(): Boolean {
+    if (this !is KtObjectDeclaration || isCompanion() || isObjectLiteral()) return false
+    return isTopLevel() && hasModifier(KtTokens.PRIVATE_KEYWORD)
+}
+
+private fun KtDeclaration.isStoredProperty(): Boolean {
+    return this is KtProperty && getter == null && setter == null
+}
 
 /**
  * Whether this is the public `<Component>Defaults` object of a design-system component, declared in the file of
@@ -27,9 +37,6 @@ internal fun KtClassOrObject.isComponentDefaults(): Boolean {
  * Files); an object with a function is a namespace of helpers, and an empty one holds no value to place elsewhere.
  */
 internal fun KtClassOrObject.isPrivateConstantsObject(): Boolean {
-    if (this !is KtObjectDeclaration || isCompanion() || isObjectLiteral() || !isTopLevel()) return false
-    if (!hasModifier(KtTokens.PRIVATE_KEYWORD) || superTypeListEntries.isNotEmpty()) return false
-    return declarations.all { member ->
-        member is KtProperty && member.getter == null && member.setter == null
-    }
+    if (!isTopLevelPrivateObject() || superTypeListEntries.isNotEmpty()) return false
+    return declarations.all(KtDeclaration::isStoredProperty)
 }

@@ -1,9 +1,9 @@
-ContractUnitShape	modules/sample/src/model/invoice.rs:1	case_sample::model::Invoice	contract units hold Serialize + Deserialize wire types and route constants, without function bodies
-ModelDerives	modules/sample/src/model/invoice.rs:1	case_sample::model::invoice::Invoice	Derive Debug, Clone, PartialEq, Eq, Hash on this model struct (domain-shape.rs.md, Model shape)
-ReExportShape	modules/sample/src/model/invoice.rs:1	Invoice	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
-VisibilityTier	modules/sample/src/model/invoice.rs:1	Invoice	visibility follows the actual workspace users of the item
-ContractUnitShape	modules/sample/src/model/invoice.rs:2	case_sample::model::compute_value	contract units hold Serialize + Deserialize wire types and route constants, without function bodies
-KindContent	modules/sample/src/model/invoice.rs:2	case_sample::model::compute_value	api holds contracts, model the level's types, usecase its operations; functions live in util (arch-package.md)
-OneTypeFamilyPerFile	modules/sample/src/model/invoice.rs:2	case_sample::model::invoice::compute_value	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
-ReExportShape	modules/sample/src/model/invoice.rs:2	compute_value	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
-VisibilityTier	modules/sample/src/model/invoice.rs:2	compute_value	visibility follows the actual workspace users of the item
+ContractUnitShape	modules/contract/src/model/invoice.rs:1	case_contract::model::Invoice	contract units hold Serialize + Deserialize wire types and route constants, without function bodies
+ModelDerives	modules/contract/src/model/invoice.rs:1	case_contract::model::invoice::Invoice	Derive Debug, Clone, PartialEq, Eq, Hash on this model struct (domain-shape.rs.md, Model shape)
+ReExportShape	modules/contract/src/model/invoice.rs:1	Invoice	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
+VisibilityTier	modules/contract/src/model/invoice.rs:1	Invoice	visibility follows the actual workspace users of the item
+ContractUnitShape	modules/contract/src/model/invoice.rs:2	case_contract::model::compute_value	contract units hold Serialize + Deserialize wire types and route constants, without function bodies
+KindContent	modules/contract/src/model/invoice.rs:2	case_contract::model::compute_value	api holds contracts, model the level's types, usecase its operations; functions live in util (arch-package.md)
+OneTypeFamilyPerFile	modules/contract/src/model/invoice.rs:2	case_contract::model::invoice::compute_value	A function beside a type family: a step of the type → a private associated fn in the type's impl; a general operation → util/<type>_ext.rs or a function file of the level (arch-package.rs.md)
+ReExportShape	modules/contract/src/model/invoice.rs:2	compute_value	A non-private file-module item needs exactly one by-name re-export without `as` or a glob in its kind block
+VisibilityTier	modules/contract/src/model/invoice.rs:2	compute_value	visibility follows the actual workspace users of the item

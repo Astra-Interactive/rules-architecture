@@ -1,2 +1,2 @@
 UnfulfilledExpectation	Cargo.toml:9	RootSources "case-listed"	no `RootSources` finding is anchored in the scope of this exception
-UnitReadme	modules/unlisted	case-unlisted	Add a README.md of one sentence that states the responsibility of modules/unlisted.
+RootPackagePath	modules/unlisted/Cargo.toml:2	case-unlisted	name this crate `other-unlisted` to match its unit path

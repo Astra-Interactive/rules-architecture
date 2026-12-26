@@ -1,55 +1,43 @@
 use crate::config::model::Role;
-use crate::config::util::format_role_name;
 
 impl Role {
-    fn describe_role_crate(self) -> String {
-        let name = format_role_name(self);
-        let article = if name.starts_with(['a', 'e', 'i', 'o', 'u']) {
-            "an"
-        } else {
-            "a"
-        };
-        format!("{article} {name} crate")
-    }
-
-    fn describe_row(self) -> &'static str {
+    fn describe_row(self, platform: bool, host: bool, ui_core: bool) -> &'static str {
         match self {
-            Role::EntryPoint => "every crate except another entry-point crate",
-            Role::Platform | Role::Context => {
-                "api, core-api, core, core-platform and storage-contract crates"
+            Role::EntryPoint => {
+                "an entry-point crate depends on every crate except another entry-point crate"
             }
-            Role::Api => "api, core-api, core and storage-contract crates",
-            Role::Impl => "api, core-api and core crates",
-            Role::ImplUi => "api, core-api, core and core-ui crates",
+            Role::Api => "an api crate depends on api and non-platform, non-ui core crates",
             Role::Technology => {
-                "storage-contract, core-api and core crates, and the api crate beside it"
+                "a technology crate depends on api and non-platform, non-ui core crates"
             }
-            Role::StorageContract => "core-api and core crates",
-            Role::CorePlatform | Role::CoreUi => "core-api crates",
-            Role::ProcMacro | Role::Core | Role::CoreApi | Role::Contract => {
-                "no crate of the project"
+            Role::Impl if platform => "a platform impl crate depends on api and non-ui core crates",
+            Role::Impl => "an impl crate depends on api and non-platform, non-ui core crates",
+            Role::Ui if host => {
+                "a host ui crate depends on api, core, its sibling impl and other ui crates"
             }
+            Role::Ui => "a ui crate depends on api, core and its sibling impl crates",
+            Role::Core if platform => "a platform core crate depends on other non-ui core crates",
+            Role::Core if ui_core => "a ui core crate depends on other non-platform core crates",
+            Role::Core => "a core crate depends on other non-platform, non-ui core crates",
+            Role::ProcMacro => "a proc-macro crate depends on no crate of the project",
         }
     }
 
-    pub(crate) fn describe_requirement(self, to: Option<Role>, has_sibling_access: bool) -> String {
+    pub(crate) fn describe_requirement(
+        self,
+        to: Option<Role>,
+        platform: bool,
+        host: bool,
+        ui_core: bool,
+    ) -> String {
         match (self, to) {
-            (Role::Technology, Some(Role::Api)) => {
-                "a technology crate depends on the api crate beside it only".to_owned()
+            (Role::Ui, Some(Role::Impl)) => {
+                "a ui crate depends on an impl crate only when it is a sibling, in the same parent directory".to_owned()
             }
-            (Role::ImplUi, Some(Role::Impl)) if has_sibling_access => {
-                "an impl-ui crate depends on an impl only when it is a sibling, in the same parent directory".to_owned()
+            (Role::Ui, Some(Role::Ui)) if !host => {
+                "a ui crate depends on another ui crate only with host = true".to_owned()
             }
-            (Role::ImplUi, Some(Role::Impl)) => {
-                "an impl-ui crate depends on its sibling impl only with implementation-access = \"siblings\"".to_owned()
-            }
-            (Role::ImplUi, Some(Role::ImplUi)) => {
-                "an impl-ui crate depends on another impl-ui only with composition = \"host\"".to_owned()
-            }
-            (_, Some(Role::Contract)) => {
-                "a contract crate is reached from a route or a technology module".to_owned()
-            }
-            _ => format!("{} depends on {}", self.describe_role_crate(), self.describe_row()),
+            _ => self.describe_row(platform, host, ui_core).to_owned(),
         }
     }
 }

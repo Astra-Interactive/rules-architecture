@@ -3,7 +3,6 @@ resolver = "2"
 members = ["modules/sample", "modules/nested"]
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
 
 [workspace.lints.rust]
 dead_code = "allow"

@@ -59,7 +59,7 @@ internal class ForbiddenPackageNameTest {
                 "Database.kt",
                 "class Database"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":modules:data:dao")
+            .load(UnitKind.IMPL, unitPath = ":modules:data:dao")
 
         val violations = ForbiddenPackageName().check(sources)
 

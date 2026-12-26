@@ -43,7 +43,7 @@ internal class ErrorPlacementTest {
                 "RatingApi.kt",
                 "interface RatingApi : AutoCloseable"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":modules:command")
+            .load(UnitKind.IMPL, unitPath = ":modules:command")
 
         val subjects = ErrorPlacement().check(sources).map(Violation::subject).sorted()
 

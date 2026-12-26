@@ -1,26 +1,17 @@
 package ru.astrainteractive.klibs.rules.gradle.linter.model
 
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 
-/**
- * What a unit's own build declares, read at configuration time for the build findings.
- *
- * @property apiDependencies `<configuration>: <dependency>` of the directly declared `api` dependencies
- * @property exportedDependencies `group:name` or project paths exported through a Multiplatform framework
- * @property explicitApiMode `strict`, `warning`, or `null` when off or the unit has no Kotlin plugin
- * @property platformDependencies Legacy `group:name` values for callers without origin data
- * @property externalDependencies Direct declarations with their Gradle configuration and Kotlin source-set origin
- */
 internal data class UnitBuild(
     val unitKind: UnitKind,
+    val platform: Boolean,
+    val isMultiplatform: Boolean,
     val apiDependencies: List<String>,
     val exportedDependencies: Set<String>,
     val isPublished: Boolean,
     val isKotlin: Boolean,
     val explicitApiMode: String?,
     val platformDependencies: List<String>,
-    val productKind: ProductKind?,
     val externalDependencies: List<ExternalDependency>
 ) {
     internal data class ExternalDependency(
@@ -75,15 +66,16 @@ internal data class UnitBuild(
         explicitApiMode: String?,
         platformDependencies: List<String>
     ) : this(
-        unitKind,
-        apiDependencies,
-        exportedDependencies,
-        isPublished,
-        isKotlin,
-        explicitApiMode,
-        platformDependencies,
-        null,
-        emptyList()
+        unitKind = unitKind,
+        platform = false,
+        isMultiplatform = false,
+        apiDependencies = apiDependencies,
+        exportedDependencies = exportedDependencies,
+        isPublished = isPublished,
+        isKotlin = isKotlin,
+        explicitApiMode = explicitApiMode,
+        platformDependencies = platformDependencies,
+        externalDependencies = emptyList()
     )
 
     companion object {

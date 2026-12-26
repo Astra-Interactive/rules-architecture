@@ -38,7 +38,7 @@ internal class UnitPolicyIntegrationTest {
             module + """
 
                 linter {
-                    unit(UnitRole.Context(checks = Checks(
+                    unit(UnitRole.Impl(checks = Checks(
                         disabled = mapOf(RuleId.ANONYMOUS_TUPLE to "compatibility fixture")
                     )))
                 }
@@ -64,7 +64,7 @@ internal class UnitPolicyIntegrationTest {
                     dependencies { implementation(projects.modules.offer.impl) }
                     linter {
                         unit(UnitRole.Api(checks = Checks(
-                            disabled = mapOf(RuleId.UNIT_README to "fixture module"),
+                            disabled = mapOf(RuleId.KIND_SHAPE to "fixture module"),
                             allowedDependencies = mapOf(projects.modules.offer.impl.toUnitReference() to "migration")
                         )))
                     }
@@ -77,7 +77,7 @@ internal class UnitPolicyIntegrationTest {
         assertTrue(repeated.output.contains("Configuration cache entry reused"), repeated.output)
         assertEquals("", build.file("modules/consumer/build/reports/architecture/violations.txt").readText())
         val report = build.file("modules/consumer/build/reports/architecture/policy.txt").readText()
-        assertTrue(report.contains("SKIPPED UnitReadme: fixture module"), report)
+        assertTrue(report.contains("SKIPPED KindShape: fixture module"), report)
         assertTrue(report.contains("ALLOWED :modules:consumer -> :modules:offer:impl: migration"), report)
     }
 
@@ -94,12 +94,12 @@ internal class UnitPolicyIntegrationTest {
                 MODULE_SCRIPT + """
 
                     dependencies { implementation(project(":modules:offer:impl")) }
-                    linter { unit(UnitRole.ImplUi()) }
+                    linter { unit(UnitRole.Ui()) }
                 """.trimIndent()
             )
         build.run(":architectureGraphCheck", ":modules:offer:ui:architectureDetektSettings")
         val encoded = build.file("modules/offer/ui/build/detekt/unit-context.txt").readText()
-        assertEquals(UnitKind.IMPL_UI, encoded.toUnitContext().kind)
+        assertEquals(UnitKind.UI, encoded.toUnitContext().kind)
 
         build.file("modules/offer/impl/build.gradle.kts")
             .writeText(MODULE_SCRIPT + "\nlinter { unit(UnitRole.Technology()) }")
@@ -124,8 +124,8 @@ internal class UnitPolicyIntegrationTest {
 
                     dependencies { implementation(project(":modules:offer:impl")) }
                     linter {
-                        unit(UnitRole.ImplUi(checks = Checks(
-                            disabled = mapOf(RuleId.UNIT_README to "fixture module")
+                        unit(UnitRole.Ui(checks = Checks(
+                            disabled = mapOf(RuleId.KIND_SHAPE to "fixture module")
                         )))
                     }
                 """.trimIndent()
@@ -142,9 +142,9 @@ internal class UnitPolicyIntegrationTest {
         assertEquals(
             """
                 SKIPPED ApiUnitDependency: Turned off by klibs.rules.unitDependencyChecks=false
+                SKIPPED KindShape: fixture module
                 SKIPPED TechnologyDependency: Turned off by klibs.rules.unitDependencyChecks=false
                 SKIPPED UnitDependency: Turned off by klibs.rules.unitDependencyChecks=false
-                SKIPPED UnitReadme: fixture module
 
             """.trimIndent(),
             report
@@ -156,9 +156,7 @@ internal class UnitPolicyIntegrationTest {
 
     private companion object {
         val ROOT_SCRIPT = """
-            import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
             plugins { id("ru.astrainteractive.klibs.rules.gradle.linter") }
-            linter { productKind(ProductKind.APP) }
         """.trimIndent()
 
         val MODULE_SCRIPT = """

@@ -3,7 +3,6 @@
 package ru.astrainteractive.klibs.rules.core.unit.util
 
 import org.junit.jupiter.api.Test
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import java.io.ByteArrayOutputStream
@@ -12,19 +11,19 @@ import java.util.Base64
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class StringExtTest {
     private fun policyWire(disabledCount: Int, vararg fields: String): String {
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { output ->
             output.writeInt(UnitContext.TRANSPORT_VERSION)
-            output.writeUTF("impl-ui")
-            output.writeUTF("APP")
+            output.writeUTF("ui")
+            output.writeBoolean(false)
+            output.writeBoolean(false)
             output.writeBoolean(false)
             output.writeInt(0)
             output.writeInt(0)
-            output.writeUTF("LOCAL")
-            output.writeUTF("NONE")
             output.writeInt(disabledCount)
             fields.toList().chunked(2).forEach { entry ->
                 output.writeUTF(entry[0])
@@ -48,66 +47,56 @@ internal class StringExtTest {
     @Test
     fun GIVEN_command_line_names_WHEN_parsed_THEN_maps_known_names_and_rejects_unknown_ones() {
         val names = listOf(
-            "context",
-            "api",
-            "contract",
             "entry-point",
+            "api",
+            "impl",
             "technology",
+            "ui",
+            "core",
             "fake"
         )
-        val kinds = listOf(
-            UnitKind.CONTEXT,
-            UnitKind.API,
-            UnitKind.CONTRACT,
-            UnitKind.ENTRY_POINT,
-            UnitKind.TECHNOLOGY,
-            UnitKind.FAKE
-        )
 
-        assertEquals(kinds, names.map(String::toUnitKindOrNull))
+        assertEquals(UnitKind.entries, names.map(String::toUnitKindOrNull))
         assertNull("library".toUnitKindOrNull())
-        assertEquals(ProductKind.APP, "APP".toProductKindOrNull())
-        assertEquals(ProductKind.PLATFORM_PLUGIN, "PLATFORM_PLUGIN".toProductKindOrNull())
-        assertNull("server".toProductKindOrNull())
+        assertNull("context".toUnitKindOrNull())
     }
 
     @Test
-    fun GIVEN_missing_optional_product_context_WHEN_decoded_THEN_preserves_its_absence() {
-        val context = UnitContext(
-            UnitKind.CONTEXT,
-            null,
-            false,
-            emptySet(),
-            emptyList()
-        )
-
-        assertEquals(context, context.encode().toUnitContext())
+    fun GIVEN_stale_transport_versions_WHEN_decoded_THEN_rejects_with_version_mismatch() {
+        listOf(2, 3, 4, 6).forEach { version ->
+            val bytes = ByteArrayOutputStream()
+            DataOutputStream(bytes).use { output ->
+                output.writeInt(version)
+                output.writeUTF("api")
+            }
+            val encoded = Base64.getEncoder().encodeToString(bytes.toByteArray())
+            val error = assertFailsWith<IllegalArgumentException> { encoded.toUnitContext() }
+            assertTrue(error.message.orEmpty().contains("transport version $version"))
+            assertTrue(error.message.orEmpty().contains("expected ${UnitContext.TRANSPORT_VERSION}"))
+        }
     }
 
     @Test
     fun GIVEN_corrupt_or_incompatible_context_WHEN_decoded_THEN_fails_instead_of_guessing() {
         val encoded = UnitContext(
-            UnitKind.CONTEXT,
-            ProductKind.APP,
+            UnitKind.TECHNOLOGY,
             false,
             emptySet(),
             emptyList()
         ).encode()
 
         assertFailsWith<IllegalArgumentException> { "not base64!".toUnitContext() }
-        assertFailsWith<IllegalArgumentException> { "AAAAAw==".toUnitContext() }
+        val truncated = ByteArrayOutputStream().also { stream ->
+            DataOutputStream(stream).use { output -> output.writeInt(UnitContext.TRANSPORT_VERSION) }
+        }
         assertFailsWith<IllegalArgumentException> {
-            replaceWireText(
-                encoded,
-                "context",
-                "invalid"
-            ).toUnitContext()
+            Base64.getEncoder().encodeToString(truncated.toByteArray()).toUnitContext()
         }
         assertFailsWith<IllegalArgumentException> {
             replaceWireText(
                 encoded,
-                "APP",
-                "BAD"
+                "technology",
+                "invalidxxx"
             ).toUnitContext()
         }
         val trailing = Base64.getDecoder().decode(encoded) + byteArrayOf(0)
@@ -119,8 +108,7 @@ internal class StringExtTest {
     @Test
     fun GIVEN_invalid_compose_capability_WHEN_decoded_THEN_rejects_corrupt_context() {
         val context = UnitContext(
-            UnitKind.CONTEXT,
-            ProductKind.APP,
+            UnitKind.IMPL,
             false,
             emptySet(),
             listOf(
@@ -141,35 +129,6 @@ internal class StringExtTest {
                 "bogus"
             ).toUnitContext()
         }
-    }
-
-    @Test
-    fun GIVEN_unknown_ui_policy_values_WHEN_decoded_THEN_reports_the_corrupt_field() {
-        val encoded = UnitContext(
-            UnitKind.IMPL_UI,
-            ProductKind.APP,
-            false,
-            emptySet(),
-            emptyList()
-        ).encode()
-
-        val composition = assertFailsWith<IllegalArgumentException> {
-            replaceWireText(
-                encoded,
-                "LOCAL",
-                "OTHER"
-            ).toUnitContext()
-        }
-        val access = assertFailsWith<IllegalArgumentException> {
-            replaceWireText(
-                encoded,
-                "SIBLINGS",
-                "INVALIDX"
-            ).toUnitContext()
-        }
-
-        assertEquals(true, composition.message?.contains("UI composition"))
-        assertEquals(true, access.message?.contains("implementation access"))
     }
 
     @Test

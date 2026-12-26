@@ -13,28 +13,24 @@ internal class UnitLayoutTest {
     @Test
     fun GIVEN_platform_and_technology_roles_WHEN_placing_concepts_THEN_accepts_implementations_but_not_root_files() {
         listOf(
-            UnitKind.CORE_PLATFORM,
-            UnitKind.PLATFORM,
-            UnitKind.TECHNOLOGY
-        ).forEach { role ->
-            val layout = UnitLayout(
-                "x.core",
-                role,
-                SourceTree.NO_PROJECT_WORDS
-            )
+            UnitLayout("x.core", UnitKind.CORE, SourceTree.NO_PROJECT_WORDS, platform = true),
+            UnitLayout("x.core", UnitKind.IMPL, SourceTree.NO_PROJECT_WORDS, platform = true),
+            UnitLayout("x.core", UnitKind.TECHNOLOGY, SourceTree.NO_PROJECT_WORDS)
+        ).forEach { layout ->
+            val label = "${layout.unitKind.name}(platform=${layout.platform})"
 
             assertEquals(
                 Kind.IMPLEMENTATION,
                 layout.placementOf("x.core.item")?.kind,
-                role.name
+                label
             )
             assertEquals(
                 Kind.IMPLEMENTATION,
                 layout.placementOf("x.core.economy.currency")?.kind,
-                role.name
+                label
             )
-            assertNull(layout.placementOf("x.core")?.kind, role.name)
-            assertNull(layout.placementOf("x.other.item"), role.name)
+            assertNull(layout.placementOf("x.core")?.kind, label)
+            assertNull(layout.placementOf("x.other.item"), label)
         }
     }
 
@@ -42,8 +38,9 @@ internal class UnitLayoutTest {
     fun GIVEN_platform_core_WHEN_placing_explicit_kinds_THEN_keeps_their_restrictions() {
         val layout = UnitLayout(
             "x.core",
-            UnitKind.CORE_PLATFORM,
-            SourceTree.NO_PROJECT_WORDS
+            UnitKind.CORE,
+            SourceTree.NO_PROJECT_WORDS,
+            platform = true
         )
         val kinds = mapOf(
             "item.api" to Kind.CONTRACT,
@@ -65,21 +62,26 @@ internal class UnitLayoutTest {
 
     @Test
     fun GIVEN_other_unit_roles_WHEN_placing_loose_concepts_THEN_still_requires_a_kind() {
-        val roles = UnitKind.entries - setOf(
-            UnitKind.CORE_PLATFORM,
-            UnitKind.PLATFORM,
-            UnitKind.TECHNOLOGY
-        )
+        val roles = UnitKind.entries - UnitKind.TECHNOLOGY
 
         roles.forEach { role ->
             val layout = UnitLayout(
                 "x.core",
                 role,
-                SourceTree.NO_PROJECT_WORDS
+                SourceTree.NO_PROJECT_WORDS,
+                platform = false
             )
 
             assertNull(layout.placementOf("x.core.item")?.kind, role.name)
         }
+
+        val apiWithPlatform = UnitLayout(
+            "x.core",
+            UnitKind.API,
+            SourceTree.NO_PROJECT_WORDS,
+            platform = true
+        )
+        assertNull(apiWithPlatform.placementOf("x.core.item")?.kind)
     }
 
     @Test
@@ -167,7 +169,7 @@ internal class UnitLayoutTest {
     fun GIVEN_default_root_package_WHEN_placed_THEN_every_package_is_below_it() {
         val layout = UnitLayout(
             "",
-            UnitKind.CONTEXT,
+            UnitKind.IMPL,
             SourceTree.NO_PROJECT_WORDS
         )
 
@@ -187,7 +189,7 @@ internal class UnitLayoutTest {
     fun GIVEN_composable_sub_packages_WHEN_placed_THEN_composable_is_the_kind_and_the_segment_below_its_sub_kind() {
         val layout = UnitLayout(
             "x.paywall.impl",
-            UnitKind.CONTEXT,
+            UnitKind.IMPL,
             SourceTree.NO_PROJECT_WORDS
         )
 
@@ -227,7 +229,7 @@ internal class UnitLayoutTest {
     fun GIVEN_role_kind_word_WHEN_placed_under_a_concept_or_at_the_unit_root_THEN_it_is_the_role_kind() {
         val layout = UnitLayout(
             "x.vote",
-            UnitKind.CONTEXT,
+            UnitKind.IMPL,
             SourceTree.NO_PROJECT_WORDS.copy(roleKinds = setOf("limiter"))
         )
 

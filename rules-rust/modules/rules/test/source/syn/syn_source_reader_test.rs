@@ -19,7 +19,7 @@ fn given_cdylib_crate_with_external_item_macro_when_read_then_it_is_neither_unan
     let root = directory.path();
     fs::write(
         root.join("Cargo.toml"),
-        "[workspace]\nresolver = \"3\"\nmembers = [\"plugin\"]\n[workspace.metadata.klibs-rules]\nproduct-kind = \"platform-plugin\"\n",
+        "[workspace]\nresolver = \"3\"\nmembers = [\"plugin\"]\n",
     )
     .expect("workspace manifest");
     fs::create_dir_all(root.join("plugin/src")).expect("source directory");

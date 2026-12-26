@@ -1,1 +1,1 @@
-modules/sample/Cargo.toml:6: `disabled.UnitReadme` must be a table of "<subject>" = "<reason>"
+modules/sample/Cargo.toml:6: `disabled.RootPackagePath` must be a table of "<subject>" = "<reason>"

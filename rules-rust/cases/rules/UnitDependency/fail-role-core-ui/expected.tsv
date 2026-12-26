@@ -1,1 +1,0 @@
-UnitDependency	modules/billing/consumer/Cargo.toml:12	case-billing-consumer -> case-billing-provider	case-billing-consumer (core-ui) may not depend on case-billing-provider (context): a core-ui crate depends on core-api crates (unit-dependencies.md, Between units)

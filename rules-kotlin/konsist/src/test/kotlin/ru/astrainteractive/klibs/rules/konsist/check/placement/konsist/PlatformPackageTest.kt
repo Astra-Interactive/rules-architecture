@@ -27,7 +27,7 @@ internal class PlatformPackageTest {
     ) {
         val tree = writeTree(directory)
         val sources = UnitSources.load(
-            kind = UnitKind.CONTEXT,
+            kind = UnitKind.IMPL,
             rootPackage = "x.clipboard",
             unitPath = null,
             mainDirectories = listOf(tree.mainDirectory, File(directory, "src/androidMain/kotlin")),
@@ -54,7 +54,7 @@ internal class PlatformPackageTest {
         @TempDir
         directory: File
     ) {
-        val sources = writeTree(directory).load(UnitKind.CONTEXT, rootPackage = "x.clipboard")
+        val sources = writeTree(directory).load(UnitKind.IMPL, rootPackage = "x.clipboard")
 
         assertEquals(emptyList(), PlatformPackage().check(sources))
     }

@@ -1,7 +1,6 @@
 use crate::check::api::Rule;
 use crate::check::model::{RuleContext, RuleFinding};
 use crate::check::util::{build_node_finding, format_module_path};
-use crate::config::model::Role;
 use crate::declaration::util::is_technology;
 use crate::module::util::find_kind_name;
 use crate::runtime::util::names_format_argument;
@@ -187,11 +186,8 @@ impl TimeVisitor<'_> {
 
     fn is_wire_boundary(&self) -> bool {
         let index = &self.context.indexes[self.ordinal];
-        let is_contract = self
-            .context
-            .find_role_config(&index.crate_name)
-            .is_some_and(|config| config.role == Some(Role::Contract));
-        is_contract || is_technology(self.context, index, self.module)
+        self.context.is_contract_crate(&index.crate_name)
+            || is_technology(self.context, index, self.module)
     }
 
     fn derives_serde(&self, attributes: &[syn::Attribute]) -> bool {

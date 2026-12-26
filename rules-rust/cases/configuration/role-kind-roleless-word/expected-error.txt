@@ -1,1 +1,1 @@
-Cargo.toml:7: `role-kinds` word "manager" is a roleless word that renames the class (package-layout.rs.md, Units and Cargo); a role kind is a word of its own
+Cargo.toml:6: `role-kinds` word "manager" is a roleless word that renames the class (package-layout.rs.md, Units and Cargo); a role kind is a word of its own

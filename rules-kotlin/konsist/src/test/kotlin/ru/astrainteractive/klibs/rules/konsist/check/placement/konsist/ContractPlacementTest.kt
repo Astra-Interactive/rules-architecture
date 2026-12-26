@@ -23,9 +23,10 @@ internal class ContractPlacementTest {
             .main("x.core.item/SpigotTitleItemStack.kt", "sealed interface SpigotTitleItemStack")
             .main("x.core.item.api/ShopItemStack.kt", "interface ShopItemStack")
             .load(
-                UnitKind.CORE_PLATFORM,
+                UnitKind.CORE,
                 rootPackage = "x.core",
-                unitPath = ":modules:core:bukkit"
+                unitPath = ":modules:core:bukkit",
+                platform = true
             )
 
         assertEquals(listOf("ItemProvider"), ContractPlacement().check(sources).map(Violation::subject))
@@ -67,7 +68,7 @@ internal class ContractPlacementTest {
                 "HttpUser.kt",
                 "class HttpUser"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":modules:data:dao")
+            .load(UnitKind.IMPL, unitPath = ":modules:data:dao")
 
         val subjects = ContractPlacement().check(sources).map(Violation::subject).sorted()
 
@@ -96,7 +97,7 @@ internal class ContractPlacementTest {
             .main("x.offer.model/Priced.kt", "interface Priced")
             .main("x.offer.ktor/Http.kt", "fun interface HttpEngine")
             .main("x.offer.feature/OfferFeature.kt", "interface OfferFeature")
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         val messages = ContractPlacement().check(sources).map(Violation::message).sorted()
 
@@ -129,7 +130,7 @@ internal class ContractPlacementTest {
                 "x.coroutine.model/WorkScope.kt",
                 "import kotlinx.coroutines.CoroutineScope\n\ninterface WorkScope : CoroutineScope"
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         val messages = ContractPlacement().check(sources).map(Violation::message).map { message ->
             message.substringBefore(':')
@@ -166,7 +167,7 @@ internal class ContractPlacementTest {
             )
             .main("x.page.model/Named.kt", "interface Named { val name: String }")
             .main("x.page.model/Labelled.kt", "interface Labelled : Named { val label: String }")
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         assertEquals(emptyList(), ContractPlacement().check(sources))
     }
@@ -183,7 +184,7 @@ internal class ContractPlacementTest {
             .main("x.page.model/Child.kt", "interface Child : Operation { val id: Int }")
             .main("x.page.model/Unknown.kt", "interface Unknown : Missing { val id: Int }")
             .main("x.page.model/Empty.kt", "interface Empty")
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         assertEquals(
             listOf(
@@ -326,7 +327,7 @@ internal class ContractPlacementTest {
                 "import x.other.api.Parent\ninterface Child : Parent { val id: Int }"
             )
             .dependency("x.other.api/Parent.kt", "interface Parent { val name: String }")
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         assertEquals(
             listOf(
@@ -364,7 +365,7 @@ internal class ContractPlacementTest {
             """
             )
             .dependency("x.other.model/Parent.kt", "interface Parent { val name: String }")
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         assertEquals(
             listOf(
@@ -524,7 +525,7 @@ internal class ContractPlacementTest {
                 interface JailDao { fun load(): Int }
             """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
         val buildFileWordSources = SourceTree(File(directory, "room3"))
             .main(
                 "x.data.store.database/WordDao.kt",

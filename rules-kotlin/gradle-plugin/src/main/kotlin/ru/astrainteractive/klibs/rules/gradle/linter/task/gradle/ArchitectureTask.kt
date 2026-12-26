@@ -24,7 +24,6 @@ import ru.astrainteractive.klibs.rules.gradle.linter.model.ArchitectureFinding
 import ru.astrainteractive.klibs.rules.structure.buildfile.structure.RootBuildSubprojects
 import ru.astrainteractive.klibs.rules.structure.graph.structure.ApiUnitDependency
 import ru.astrainteractive.klibs.rules.structure.graph.structure.EntryPointDependency
-import ru.astrainteractive.klibs.rules.structure.graph.structure.PluginImplUnit
 import ru.astrainteractive.klibs.rules.structure.graph.structure.TechnologyDependency
 import ru.astrainteractive.klibs.rules.structure.graph.structure.UnitDependency
 import ru.astrainteractive.klibs.rules.structure.nesting.structure.ContainerSources
@@ -33,7 +32,6 @@ import ru.astrainteractive.klibs.rules.structure.nesting.structure.PlatformSourc
 import ru.astrainteractive.klibs.rules.structure.nesting.structure.ProjectDirMatchesPath
 import ru.astrainteractive.klibs.rules.structure.nesting.structure.RootSources
 import ru.astrainteractive.klibs.rules.structure.nesting.structure.UnitPath
-import ru.astrainteractive.klibs.rules.structure.readme.structure.UnitReadme
 import ru.astrainteractive.klibs.rules.structure.unit.model.BuildUnit
 import ru.astrainteractive.klibs.rules.structure.unit.structure.StructureChecker
 import java.io.File
@@ -92,12 +90,6 @@ internal abstract class ArchitectureTask : DefaultTask() {
 
     @get:Input
     abstract val technologyWords: SetProperty<String>
-
-    @get:Input
-    abstract val pluralConcepts: SetProperty<String>
-
-    @get:Input
-    abstract val platformClasses: SetProperty<String>
 
     @get:Input
     abstract val extensionKinds: SetProperty<String>
@@ -169,8 +161,6 @@ internal abstract class ArchitectureTask : DefaultTask() {
         val words = mapOf(
             "--entry-point-word" to entryPointWords.get(),
             "--technology-word" to technologyWords.get(),
-            "--plural-concept" to pluralConcepts.get(),
-            "--platform-class" to platformClasses.get(),
             "--extension-kind" to extensionKinds.get(),
             "--role-kind" to roleKinds.get()
         )
@@ -265,11 +255,10 @@ internal abstract class ArchitectureTask : DefaultTask() {
                 RootSources(),
                 TechnologyDependency(),
                 UnitDependency(),
-                UnitPath(),
-                UnitReadme()
+                UnitPath()
             )
         )
-        return checker.check(unit).plus(PluginImplUnit().check(listOf(unit))).map { violation ->
+        return checker.check(unit).map { violation ->
             ArchitectureFinding(
                 violation.rule,
                 violation.path,
@@ -283,7 +272,7 @@ internal abstract class ArchitectureTask : DefaultTask() {
         val context = unitContext.get().toUnitContext()
         val buildFindings = buildFindings.get().map(ArchitectureFinding::parse)
         return (runKonsist(context) + runStructureChecks(context) + buildFindings)
-            .filterNot { finding -> finding.rule in context.policy.checks.disabledRules }
+            .filterNot { finding -> finding.rule in context.disabledRules }
     }
 
     private companion object {

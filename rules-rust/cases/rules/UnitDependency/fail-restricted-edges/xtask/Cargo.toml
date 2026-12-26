@@ -9,4 +9,5 @@ workspace = true
 case-owner = { path = "../modules/owner" }
 
 [package.metadata.klibs-rules]
-role = "contract"
+role = "core"
+platform = true

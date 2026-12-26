@@ -7,16 +7,16 @@ import com.lemonappdev.konsist.api.declaration.KoInterfaceDeclaration
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.konsist.check.konsist.ArchitectureCheck
 import ru.astrainteractive.klibs.rules.konsist.check.konsist.UnitSources
+import ru.astrainteractive.klibs.rules.konsist.check.model.ReceiverType
 import ru.astrainteractive.klibs.rules.konsist.check.model.Violation
-import ru.astrainteractive.klibs.rules.konsist.check.model.util.findSubjectName
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.nestedDataTypeNames
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.packageName
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.signatureTypeTexts
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.simpleName
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.topLevelClasses
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.topLevelTypeNames
-import ru.astrainteractive.klibs.rules.konsist.check.model.util.typeParameterBounds
 import ru.astrainteractive.klibs.rules.konsist.check.model.util.withoutNonCode
+import ru.astrainteractive.klibs.rules.konsist.check.resolver.SubjectNameResolver
 import ru.astrainteractive.klibs.rules.konsist.layout.model.Kind
 
 /**
@@ -203,12 +203,26 @@ internal class UtilShape : ArchitectureCheck {
         }
     }
 
+    private fun findTypeParameterBounds(function: KoFunctionDeclaration): Map<String, String> {
+        val parameters = function.typeParameters.associateBy { parameter ->
+            parameter.name.substringBefore(':').trim().substringAfterLast(' ')
+        }
+        val unbounded = parameters.mapValues { ReceiverType.UNBOUNDED_SUBJECT }
+        val resolver = SubjectNameResolver()
+        return parameters.mapValues { entry ->
+            entry.value.upperBounds.firstOrNull()
+                ?.let { bound -> resolver.resolve(bound.text, unbounded) }
+                ?: ReceiverType.UNBOUNDED_SUBJECT
+        }
+    }
+
     private fun extensionsOutsideUtil(
         sources: UnitSources,
         file: KoFileDeclaration,
         projectTypes: Set<String>
     ): List<Violation> {
         val allowsPrivateExtensions = isComposableFile(file)
+        val resolver = SubjectNameResolver()
         return file.functions(includeNested = false, includeLocal = false).mapNotNull { function ->
             val receiverType = function.receiverType ?: return@mapNotNull null
             val declaredReceiver = receiverType.text.substringBefore('<').removeSuffix("?")
@@ -220,7 +234,7 @@ internal class UtilShape : ArchitectureCheck {
             val isPrivateInComposableFile = allowsPrivateExtensions && function.hasPrivateModifier
             if (isPrivateInComposableFile && origin == ReceiverOrigin.UI) return@mapNotNull null
             val receiver = receiverType.simpleName
-            val subject = receiverType.findSubjectName(function.typeParameterBounds)
+            val subject = resolver.resolve(receiverType.text, findTypeParameterBounds(function))
             val destination = if (subject == null) "util of the level" else "util/${subject}Ext.kt of the level"
             val naming = if (subject == null) {
                 ""
@@ -259,7 +273,11 @@ internal class UtilShape : ArchitectureCheck {
                     file,
                     contracts
                 )
-                else -> if (placement.kindWord in sources.layout.vocabulary.extensionKinds) {
+                else -> if (
+                    sources.context.publishedLibrary ||
+                    placement.kindWord == DECORATOR_WORD ||
+                    placement.kindWord in sources.layout.vocabulary.extensionKinds
+                ) {
                     emptyList()
                 } else {
                     extensionsOutsideUtil(
@@ -276,6 +294,7 @@ internal class UtilShape : ArchitectureCheck {
 
     private companion object {
         const val RULE = "UtilShape"
+        const val DECORATOR_WORD = "decorator"
         const val FLOW_HINT = "a flow over a contract is a use case, a single call is made by the caller " +
             "(arch-package.md, Concepts and kinds 3)."
         const val COMPOSABLE = "Composable"

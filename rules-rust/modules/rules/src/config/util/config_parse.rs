@@ -10,10 +10,12 @@ use crate::config::util::FIXED_KIND_WORDS;
 use crate::config::util::RESERVED_KIND_WORDS;
 use crate::config::util::build_configuration_error;
 use crate::config::util::check_known_keys;
+use crate::config::util::detect_platform;
 use crate::config::util::detect_role;
 use crate::config::util::format_role_name;
 use crate::config::util::list_role_names;
 use crate::config::util::parse_allowed_dependencies;
+use crate::config::util::parse_bool;
 use crate::config::util::parse_disabled_checks;
 use crate::config::util::parse_role;
 use crate::config::util::parse_string;
@@ -24,35 +26,31 @@ use crate::workspace::model::TomlValue;
 use crate::workspace::model::Workspace;
 use syn::ext::IdentExt;
 
-const WORKSPACE_KEYS: [&str; 11] = [
-    "product-kind",
+const WORKSPACE_KEYS: [&str; 9] = [
     "platform-words",
     "prefix",
     "entry-point-words",
     "technology-words",
-    "plural-concepts",
     "extension-kinds",
     "role-kinds",
     "lifecycle-traits",
     "root-module",
     "checks",
 ];
-const PACKAGE_KEYS: [&str; 10] = [
+const PACKAGE_KEYS: [&str; 9] = [
     "role",
+    "platform",
+    "host",
     "entry-point-words",
     "technology-words",
-    "plural-concepts",
     "extension-kinds",
     "role-kinds",
-    "composition",
-    "implementation-access",
     "host-items",
     "checks",
 ];
-const WORD_LIST_KEYS: [&str; 5] = [
+const WORD_LIST_KEYS: [&str; 4] = [
     "entry-point-words",
     "technology-words",
-    "plural-concepts",
     "extension-kinds",
     "role-kinds",
 ];
@@ -92,29 +90,6 @@ fn parse_optional_list(
     }
 }
 
-fn check_choice(
-    table: Option<&TomlValue>,
-    key: &str,
-    choices: &[&str],
-    path: &str,
-) -> Result<(), CheckError> {
-    let Some(entry) = table.and_then(|table| table.find_entry(key)) else {
-        return Ok(());
-    };
-    let value = parse_string(&entry.value, path, key)?;
-    if choices.contains(&value.as_str()) {
-        return Ok(());
-    }
-    Err(build_configuration_error(
-        path,
-        entry.line,
-        format!(
-            "`{key}` is \"{value}\": expected one of {}",
-            choices.join(", ")
-        ),
-    ))
-}
-
 fn check_word_lists(table: Option<&TomlValue>, path: &str) -> Result<(), CheckError> {
     for key in WORD_LIST_KEYS {
         parse_optional_list(table, key, path)?;
@@ -122,27 +97,78 @@ fn check_word_lists(table: Option<&TomlValue>, path: &str) -> Result<(), CheckEr
     Ok(())
 }
 
-fn check_product_kind(table: &TomlValue, path: &str) -> Result<(), CheckError> {
-    if table.find_entry("product-kind").is_none() {
-        let message = "`product-kind` is required: \"app\" or \"platform-plugin\"".to_owned();
-        return Err(build_configuration_error(path, table.line, message));
+fn check_removed_workspace_keys(table: &TomlValue, path: &str) -> Result<(), CheckError> {
+    for (key, replacement) in [
+        (
+            "product-kind",
+            "`product-kind` was removed: delete it from [workspace.metadata.klibs-rules]",
+        ),
+        (
+            "plural-concepts",
+            "`plural-concepts` was removed with the retired PluralPackageName rule: delete it from [workspace.metadata.klibs-rules]",
+        ),
+    ] {
+        if let Some(entry) = table.find_entry(key) {
+            return Err(build_configuration_error(
+                path,
+                entry.line,
+                replacement.to_owned(),
+            ));
+        }
     }
-    check_choice(
-        Some(table),
-        "product-kind",
-        &["app", "platform-plugin"],
-        path,
-    )
+    Ok(())
+}
+
+fn check_removed_package_keys(table: &TomlValue, path: &str) -> Result<(), CheckError> {
+    for (key, replacement) in [
+        (
+            "plural-concepts",
+            "`plural-concepts` was removed with the retired PluralPackageName rule: delete it from [package.metadata.klibs-rules]",
+        ),
+        (
+            "composition",
+            "`composition` was removed: use `role = \"ui\"` with `host = true` instead of `composition = \"host\"`",
+        ),
+        (
+            "implementation-access",
+            "`implementation-access` was removed: a `ui` crate may always depend on its sibling `impl` crate",
+        ),
+    ] {
+        if let Some(entry) = table.find_entry(key) {
+            return Err(build_configuration_error(
+                path,
+                entry.line,
+                replacement.to_owned(),
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn describe_unknown_role(name: &str) -> String {
-    if name == "tooling" {
-        return "the `tooling` role is retired: a binary is an `entry-point` crate".to_owned();
+    match name {
+        "tooling" => "the `tooling` role is retired: a binary is an `entry-point` crate".to_owned(),
+        "core-api" => "the `core-api` role was removed: use `role = \"core\"`".to_owned(),
+        "core-platform" => {
+            "the `core-platform` role was removed: use `role = \"core\"` with `platform = true`"
+                .to_owned()
+        }
+        "core-ui" => "the `core-ui` role was removed: use `role = \"core\"`".to_owned(),
+        "contract" => "the `contract` role was removed: use `role = \"api\"`".to_owned(),
+        "storage-contract" => {
+            "the `storage-contract` role was removed: use `role = \"api\"`".to_owned()
+        }
+        "impl-ui" => "the `impl-ui` role was removed: use `role = \"ui\"`".to_owned(),
+        "platform" => {
+            "the `platform` role was removed: use `role = \"impl\"` with `platform = true`"
+                .to_owned()
+        }
+        "context" => "the `context` role was removed: use `role = \"impl\"`".to_owned(),
+        _ => format!(
+            "unknown role \"{name}\"; roles: {}",
+            list_role_names().join(", ")
+        ),
     }
-    format!(
-        "unknown role \"{name}\"; roles: {}",
-        list_role_names().join(", ")
-    )
 }
 
 fn parse_declared_role(table: Option<&TomlValue>, path: &str) -> Result<Option<Role>, CheckError> {
@@ -159,23 +185,35 @@ fn check_role_key(
     table: Option<&TomlValue>,
     key: &str,
     role: Option<Role>,
-    expected: Role,
+    allowed: &[Role],
     path: &str,
 ) -> Result<(), CheckError> {
     let Some(entry) = table.and_then(|table| table.find_entry(key)) else {
         return Ok(());
     };
-    if role == Some(expected) {
+    if role.is_some_and(|role| allowed.contains(&role)) {
         return Ok(());
     }
+    let names: Vec<&str> = allowed.iter().copied().map(format_role_name).collect();
     Err(build_configuration_error(
         path,
         entry.line,
         format!(
             "`{key}` is taken only by a crate whose role is {}",
-            format_role_name(expected)
+            names.join(" or ")
         ),
     ))
+}
+
+fn parse_optional_bool(
+    table: Option<&TomlValue>,
+    key: &str,
+    path: &str,
+) -> Result<Option<bool>, CheckError> {
+    match table.and_then(|table| table.find_entry(key)) {
+        Some(entry) => parse_bool(&entry.value, path, key).map(Some),
+        None => Ok(None),
+    }
 }
 
 fn parse_crate_config(
@@ -187,27 +225,19 @@ fn parse_crate_config(
     let path = member.manifest.path.as_str();
     let table = member.manifest.root.find(&PACKAGE_TABLE);
     if let Some(table) = table {
+        check_removed_package_keys(table, path)?;
         check_known_keys(table, &PACKAGE_KEYS, path, "[package.metadata.klibs-rules]")?;
     }
     let dependency_words = list_technology_words(member, members);
     let role = parse_declared_role(table, path)?
         .or_else(|| detect_role(member, platform_words, &dependency_words));
-    check_role_key(table, "composition", role, Role::ImplUi, path)?;
-    check_role_key(table, "implementation-access", role, Role::ImplUi, path)?;
-    check_role_key(table, "host-items", role, Role::EntryPoint, path)?;
-    check_choice(table, "composition", &["local", "host"], path)?;
-    check_choice(table, "implementation-access", &["siblings", "none"], path)?;
+    check_role_key(table, "platform", role, &[Role::Core, Role::Impl], path)?;
+    check_role_key(table, "host", role, &[Role::Ui], path)?;
+    check_role_key(table, "host-items", role, &[Role::EntryPoint], path)?;
+    let platform = parse_optional_bool(table, "platform", path)?
+        .unwrap_or_else(|| detect_platform(member, role, platform_words));
+    let host = parse_optional_bool(table, "host", path)?.unwrap_or(false);
     let host_items = parse_optional_list(table, "host-items", path)?;
-    let composition = table
-        .and_then(|table| table.find(&["composition"]))
-        .and_then(TomlValue::as_str)
-        .unwrap_or("local")
-        .to_owned();
-    let implementation_access = table
-        .and_then(|table| table.find(&["implementation-access"]))
-        .and_then(TomlValue::as_str)
-        .unwrap_or("siblings")
-        .to_owned();
     check_word_lists(table, path)?;
     let mut technology_words: Vec<String> = ["file", "memory", "system"]
         .into_iter()
@@ -223,10 +253,10 @@ fn parse_crate_config(
     Ok(CrateConfig {
         name: member.name.clone(),
         role,
+        platform,
+        host,
         host_items,
         technology_words,
-        composition,
-        implementation_access,
     })
 }
 
@@ -256,7 +286,6 @@ fn parse_package_allowed_dependencies(
 }
 
 fn check_workspace_scalars(table: &TomlValue, path: &str) -> Result<(), CheckError> {
-    check_product_kind(table, path)?;
     check_word_lists(Some(table), path)?;
     parse_optional_list(Some(table), "lifecycle-traits", path)?;
     for key in ["prefix", "root-module"] {
@@ -325,7 +354,7 @@ fn check_role_kind_table(
 }
 
 fn check_role_kinds(
-    workspace_table: &TomlValue,
+    workspace_table: Option<&TomlValue>,
     workspace_path: &str,
     member: &Member,
     technology_words: &[String],
@@ -333,14 +362,14 @@ fn check_role_kinds(
     let package_table = member.manifest.root.find(&PACKAGE_TABLE);
     let package_path = member.manifest.path.as_str();
     let mut entry_words =
-        parse_optional_list(Some(workspace_table), "entry-point-words", workspace_path)?;
+        parse_optional_list(workspace_table, "entry-point-words", workspace_path)?;
     entry_words.extend(parse_optional_list(
         package_table,
         "entry-point-words",
         package_path,
     )?);
     check_role_kind_table(
-        Some(workspace_table),
+        workspace_table,
         workspace_path,
         &entry_words,
         technology_words,
@@ -350,26 +379,23 @@ fn check_role_kinds(
 
 pub(crate) fn parse_project_config(workspace: &Workspace) -> Result<ProjectConfig, CheckError> {
     let path = workspace.root_manifest.path.as_str();
-    let Some(table) = workspace.root_manifest.root.find(&WORKSPACE_TABLE) else {
-        return Err(CheckError::Configuration {
-            path: path.to_owned(),
-            line: None,
-            message: "[workspace.metadata.klibs-rules] with `product-kind` is required".to_owned(),
-        });
-    };
-    check_known_keys(
-        table,
-        &WORKSPACE_KEYS,
-        path,
-        "[workspace.metadata.klibs-rules]",
-    )?;
-    check_workspace_scalars(table, path)?;
-    let mut manifest_exceptions = match table.find_entry("checks") {
+    let table = workspace.root_manifest.root.find(&WORKSPACE_TABLE);
+    if let Some(table) = table {
+        check_removed_workspace_keys(table, path)?;
+        check_known_keys(
+            table,
+            &WORKSPACE_KEYS,
+            path,
+            "[workspace.metadata.klibs-rules]",
+        )?;
+        check_workspace_scalars(table, path)?;
+    }
+    let mut manifest_exceptions = match table.and_then(|table| table.find_entry("checks")) {
         Some(checks) => parse_disabled_checks(&checks.value, &ManifestScope::Workspace, path)?,
         None => Vec::new(),
     };
-    let technology_words = parse_optional_list(Some(table), "technology-words", path)?;
-    let platform_words = parse_optional_list(Some(table), "platform-words", path)?;
+    let technology_words = parse_optional_list(table, "technology-words", path)?;
+    let platform_words = parse_optional_list(table, "platform-words", path)?;
     let mut allowed_dependencies = Vec::new();
     let mut crates = Vec::new();
     for member in &workspace.members {

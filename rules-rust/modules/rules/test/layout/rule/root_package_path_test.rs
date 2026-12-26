@@ -17,7 +17,7 @@ fn given_crate_named_xtask_when_checked_then_it_carries_the_prefix_like_every_me
     let mut context = read_case_context("RootFileShape", "pass-tree");
     context.workspace.root_manifest = parse_toml_file(
         "Cargo.toml",
-        "[workspace.metadata.klibs-rules]\nproduct-kind='app'\nprefix='case'",
+        "[workspace.metadata.klibs-rules]\nprefix='case'",
     )
     .expect("manifest");
     context.workspace.members[0].name = "xtask".to_owned();

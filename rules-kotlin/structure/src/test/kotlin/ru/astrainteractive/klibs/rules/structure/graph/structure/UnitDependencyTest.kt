@@ -42,7 +42,7 @@ internal class UnitDependencyTest {
     }
 
     @Test
-    fun GIVEN_context_depending_on_impl_WHEN_checked_THEN_reports_it() {
+    fun GIVEN_impl_depending_on_impl_WHEN_checked_THEN_reports_it() {
         val context = unit(
             ":jail:impl",
             isEntryPoint = false,
@@ -67,15 +67,19 @@ internal class UnitDependencyTest {
     }
 
     @Test
-    fun GIVEN_contract_unit_with_project_dependencies_WHEN_checked_THEN_reports_each() {
+    fun GIVEN_contract_unit_depending_on_api_and_core_WHEN_checked_THEN_uses_api_row() {
         val contract = unit(
             ":dictionary:contract",
             isEntryPoint = false,
-            dependencies = setOf(":core", ":kernel")
+            dependencies = setOf(
+                ":core",
+                ":shared:api",
+                ":kernel:impl"
+            )
         )
 
         assertEquals(
-            listOf(":core", ":kernel"),
+            listOf(":kernel:impl"),
             UnitDependency().check(contract).map(StructureViolation::subject)
         )
     }
@@ -110,6 +114,23 @@ internal class UnitDependencyTest {
         assertEquals(
             listOf("core depends on no feature unit: drop :modules:gui:api."),
             UnitDependency().check(core).map(StructureViolation::message)
+        )
+    }
+
+    @Test
+    fun GIVEN_api_depending_on_core_ui_WHEN_checked_THEN_reports_direction_table_message() {
+        val api = unit(
+            ":modules:gui:api",
+            isEntryPoint = false,
+            dependencies = setOf(":modules:core:ui")
+        )
+
+        assertEquals(
+            listOf(
+                "The dependency :modules:core:ui is not allowed for :modules:gui:api by the unit direction table: " +
+                    "depend on an api unit or platform-free core instead."
+            ),
+            UnitDependency().check(api).map(StructureViolation::message)
         )
     }
 

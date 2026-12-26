@@ -2,8 +2,8 @@ use crate::check::api::Rule;
 use crate::module::rule::{
     ContractPlacement, ContractUnitShape, CoreShape, DiPlacement, EntryPointShape,
     EntryPointVisibility, ForbiddenPackageName, ForeignErrorType, ImplementationPlacement,
-    ImplementationVisibility, KindContent, KindShape, PluralPackageName, RootModulePlacement,
-    UseCaseAbstraction, UseCaseShape, UtilFunctionAsExtension, UtilShape,
+    ImplementationVisibility, KindContent, KindShape, RootModulePlacement, UseCaseAbstraction,
+    UseCaseShape, UtilComplexity, UtilShape,
 };
 use std::sync::Arc;
 
@@ -19,8 +19,7 @@ impl ModuleShapeRuleModule {
             Arc::new(ContractPlacement),
             Arc::new(UseCaseShape),
             Arc::new(UtilShape),
-            Arc::new(UtilFunctionAsExtension),
-            Arc::new(PluralPackageName),
+            Arc::new(UtilComplexity),
             Arc::new(DiPlacement),
             Arc::new(RootModulePlacement),
             Arc::new(EntryPointShape),
@@ -39,8 +38,7 @@ impl ModuleShapeRuleModule {
             "ContractPlacement",
             "UseCaseShape",
             "UtilShape",
-            "UtilFunctionAsExtension",
-            "PluralPackageName",
+            "UtilComplexity",
             "DiPlacement",
             "RootModulePlacement",
             "EntryPointShape",

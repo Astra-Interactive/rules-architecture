@@ -7,10 +7,19 @@ plugins {
     alias(libs.plugins.kover) apply false
 }
 
+val selfCheckModules = listOf("core", "detekt", "gradle-plugin", "konsist", "structure")
+
+val architectureSelfCheckSourceTasks = selfCheckModules.map { module ->
+    tasks.register<Sync>("syncSelfCheck${module.replace("-", "").replaceFirstChar(Char::uppercase)}Sources") {
+        from("$module/src")
+        into(rootProject.file("self-check/$module/src"))
+    }
+}
+
 val architectureSelfCheckSources = tasks.register<Copy>("architectureSelfCheckSources") {
+    dependsOn(architectureSelfCheckSourceTasks)
     destinationDir = rootProject.file("self-check")
-    listOf("core", "detekt", "gradle-plugin", "konsist", "structure").forEach { module ->
-        from("$module/src") { into("$module/src") }
+    selfCheckModules.forEach { module ->
         from("$module/README.md") { into(module) }
     }
 }

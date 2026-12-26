@@ -30,7 +30,6 @@ class KonsistOwnershipReportTest {
         val test = mapOf("test" to setOf(File(directory, "src/test/kotlin").absolutePath))
         val context = UnitContext(
             kind,
-            null,
             published,
             emptySet(),
             listOf(
@@ -66,7 +65,7 @@ class KonsistOwnershipReportTest {
     @Test
     fun GIVEN_alias_wildcard_fully_qualified_nested_and_same_package_uses_WHEN_scanned_THEN_reports_evidence() {
         val api = unit(":voice:api", UnitKind.API)
-        val impl = unit(":voice:jda", UnitKind.PLATFORM)
+        val impl = unit(":voice:jda", UnitKind.IMPL)
         api.write(
             "Models",
             """
@@ -111,7 +110,7 @@ class KonsistOwnershipReportTest {
     @Test
     fun GIVEN_comments_literals_tests_and_di_WHEN_scanned_THEN_does_not_claim_production_consumers() {
         val api = unit(":voice:api", UnitKind.API)
-        val impl = unit(":voice:jda", UnitKind.PLATFORM)
+        val impl = unit(":voice:jda", UnitKind.IMPL)
         api.write("Local", "package x\nclass Local")
         impl.write(
             "Noise",
@@ -146,7 +145,7 @@ class KonsistOwnershipReportTest {
     @Test
     fun GIVEN_repository_signature_generics_aliases_defaults_and_nested_types_WHEN_shared_THEN_retains_closure() {
         val api = unit(":voice:api", UnitKind.API)
-        val jda = unit(":voice:jda", UnitKind.PLATFORM)
+        val jda = unit(":voice:jda", UnitKind.IMPL)
         val exposed = unit(":voice:exposed", UnitKind.TECHNOLOGY)
         api.write(
             "Repository",
@@ -245,8 +244,7 @@ class KonsistOwnershipReportTest {
             ":unknown",
             root,
             UnitContext(
-                UnitKind.CONTEXT,
-                null,
+                UnitKind.IMPL,
                 false,
                 emptySet(),
                 emptyList()

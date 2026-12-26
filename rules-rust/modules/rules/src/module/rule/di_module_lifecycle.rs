@@ -1,6 +1,5 @@
 use crate::check::api::Rule;
 use crate::check::model::{RuleContext, RuleFinding};
-use crate::config::model::Role;
 use crate::module::model::LifecycleFacts;
 use crate::module::rule::{
     LifecycleBodyVisitor, LifecycleFields, ScopeCallVisitor, ScopeOwnership,
@@ -434,13 +433,7 @@ impl DiModuleLifecycle {
 
     fn is_technology_module(context: &RuleContext, ordinal: usize, identity: usize) -> bool {
         let index = &context.indexes[ordinal];
-        let is_technology_crate = matches!(
-            context
-                .find_role_config(&index.crate_name)
-                .and_then(|config| config.role),
-            Some(Role::Technology | Role::Platform | Role::CorePlatform)
-        );
-        is_technology_crate
+        context.has_technology_implementation_role(&index.crate_name)
             || index.modules[index.items[identity].module]
                 .module
                 .path

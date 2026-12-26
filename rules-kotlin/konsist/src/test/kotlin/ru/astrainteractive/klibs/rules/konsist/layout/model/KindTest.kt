@@ -12,8 +12,6 @@ internal class KindTest {
         val vocabulary = Vocabulary(
             entryPointWords = setOf("slot"),
             technologyWords = setOf("mongo"),
-            pluralConcepts = emptySet(),
-            platformClasses = emptySet(),
             extensionKinds = emptySet(),
             roleKinds = emptySet()
         )
@@ -21,6 +19,7 @@ internal class KindTest {
         assertEquals(
             listOf(
                 Kind.ENTRY_POINT,
+                Kind.IMPLEMENTATION,
                 Kind.IMPLEMENTATION,
                 Kind.ENTRY_POINT,
                 Kind.MODEL,
@@ -31,6 +30,7 @@ internal class KindTest {
             listOf(
                 "slot",
                 "mongo",
+                "decorator",
                 "command",
                 "model",
                 "rating",
@@ -41,12 +41,41 @@ internal class KindTest {
     }
 
     @Test
-    fun GIVEN_configured_role_kind_words_WHEN_segments_looked_up_THEN_only_those_words_are_role_kinds() {
+    fun GIVEN_default_vocabulary_WHEN_builtin_role_kind_segments_looked_up_THEN_all_ten_are_roles_and_state_is_not() {
         val vocabulary = Vocabulary(
             entryPointWords = emptySet(),
             technologyWords = emptySet(),
-            pluralConcepts = emptySet(),
-            platformClasses = emptySet(),
+            extensionKinds = emptySet(),
+            roleKinds = emptySet()
+        )
+        val builtInRoleKinds = listOf(
+            "policy",
+            "strategy",
+            "builder",
+            "pipeline",
+            "codec",
+            "parser",
+            "formatter",
+            "resolver",
+            "paginator",
+            "spec"
+        )
+
+        assertEquals(
+            List(builtInRoleKinds.size) { Kind.ROLE },
+            builtInRoleKinds.map { segment -> Kind.fromSegment(segment, vocabulary) }
+        )
+        assertEquals(
+            listOf(null, null),
+            listOf("state", "registry").map { segment -> Kind.fromSegment(segment, vocabulary) }
+        )
+    }
+
+    @Test
+    fun GIVEN_configured_role_kind_words_WHEN_segments_looked_up_THEN_they_join_builtin_role_kinds() {
+        val vocabulary = Vocabulary(
+            entryPointWords = emptySet(),
+            technologyWords = emptySet(),
             extensionKinds = emptySet(),
             roleKinds = setOf("limiter", "codec")
         )
@@ -72,8 +101,6 @@ internal class KindTest {
         val vocabulary = Vocabulary(
             entryPointWords = emptySet(),
             technologyWords = emptySet(),
-            pluralConcepts = emptySet(),
-            platformClasses = emptySet(),
             extensionKinds = emptySet(),
             roleKinds = emptySet()
         )

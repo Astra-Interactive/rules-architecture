@@ -19,10 +19,11 @@ import ru.astrainteractive.klibs.rules.konsist.layout.model.Kind
  * the project's configured `technologyWords`. The words derived from the unit's libraries name technology packages
  * only: an ordinary library is no platform because the unit depends on it.
  *
- * Mixed app core admits common Ktor client wiring in `di` and Android types in Android-only `util` source sets. Platform and technology units keep their explicit model, contract and use-case
- * boundaries; their implementation packages may import their platform. In a Compose UI unit, `model` and the UI kinds
- * may import Compose: an `api` unit whose state holder declares `Render()` is such a unit. The UI kinds of an `api`
- * unit may import Decompose, whose `ComponentContext` and `Value` a component's interface uses.
+ * Mixed app core admits common Ktor client wiring in `di` and Android types in Android-only `util` source sets.
+ * Platform and technology units keep their explicit model, contract and use-case boundaries; their implementation
+ * packages may import their platform. In a Compose UI unit, `model` and the UI kinds may import Compose: an `api`
+ * unit whose state holder declares `Render()` is such a unit. The UI kinds of an `api` unit may import Decompose,
+ * whose `ComponentContext` and `Value` a component's interface uses.
  *
  * A state holder (`viewmodel`, `feature`) imports no Compose UI type in any unit, whatever the Compose allowance of
  * the UI kinds: `androidx.compose` and `org.jetbrains.compose` `ui`, `foundation`, `material`,
@@ -36,10 +37,20 @@ import ru.astrainteractive.klibs.rules.konsist.layout.model.Kind
 internal class PlatformImport : ArchitectureCheck {
     override val unitKinds: Set<UnitKind> = UnitKind.entries.toSet()
 
-    private fun isChecked(sources: UnitSources, file: KoFileDeclaration): Boolean {
-        if (sources.kind == UnitKind.API || sources.kind == UnitKind.CORE_API || sources.kind == UnitKind.CORE) {
-            return true
+    private fun isUiCore(sources: UnitSources): Boolean {
+        if (sources.kind != UnitKind.CORE || sources.context.platform) return false
+        val hasCompose = sources.context.compilations.any { compilation ->
+            !compilation.test && compilation.compose == true
         }
+        val segments = sources.unitPath.orEmpty().split(':')
+        val isUiPath = DESIGN_SYSTEM_NAME in segments.dropWhile { segment -> segment != CORE_NAME } ||
+            segments.last() == DESIGN_SYSTEM_NAME
+        return hasCompose || isUiPath
+    }
+
+    private fun isChecked(sources: UnitSources, file: KoFileDeclaration): Boolean {
+        val isPlatformFreeCore = sources.kind == UnitKind.CORE && !sources.context.platform && !isUiCore(sources)
+        if (sources.kind == UnitKind.API || isPlatformFreeCore) return true
         return sources.placementOf(file)?.kind in CHECKED_KINDS
     }
 
@@ -56,7 +67,7 @@ internal class PlatformImport : ArchitectureCheck {
     }
 
     private fun isAllowedCoreIntegration(sources: UnitSources, file: KoFileDeclaration, reference: String): Boolean {
-        if (sources.kind != UnitKind.CORE) return false
+        if (sources.kind != UnitKind.CORE || sources.context.platform) return false
         val sourceSet = sources.mainSourceSetOf(file) ?: return false
         val kind = sources.placementOf(file)?.kind
         val clientImport = reference.startsWith("io.ktor.client.")
@@ -90,21 +101,13 @@ internal class PlatformImport : ArchitectureCheck {
         }
     }
 
-    private fun isStateHolder(sources: UnitSources, file: KoFileDeclaration): Boolean {
-        return sources.placementOf(file)?.kindWord in STATE_HOLDER_WORDS
-    }
-
-    private fun isComposeUiImport(reference: String): Boolean {
-        return COMPOSE_UI_PREFIXES.any(reference::startsWith)
-    }
-
-    private fun isAllowedCompose(sources: UnitSources, file: KoFileDeclaration, importedName: String): Boolean {
-        val isUiKind = sources.placementOf(file)?.kind in COMPOSE_KINDS
-        return sources.isComposeFile(file) == true && isUiKind && UnitSources.isComposeImport(importedName)
-    }
-
-    private fun isAllowedDecompose(sources: UnitSources, file: KoFileDeclaration, reference: String): Boolean {
-        return reference.startsWith(DECOMPOSE_PREFIX) && sources.placementOf(file)?.kind == Kind.ENTRY_POINT
+    private fun isAllowedUiFramework(sources: UnitSources, file: KoFileDeclaration, reference: String): Boolean {
+        val kind = sources.placementOf(file)?.kind
+        val isAllowedCompose = sources.isComposeFile(file) == true &&
+            kind in COMPOSE_KINDS &&
+            UnitSources.isComposeImport(reference)
+        val isAllowedDecompose = reference.startsWith(DECOMPOSE_PREFIX) && kind == Kind.ENTRY_POINT
+        return isAllowedCompose || isAllowedDecompose
     }
 
     private fun isFrameworkExceptionBase(
@@ -112,7 +115,9 @@ internal class PlatformImport : ArchitectureCheck {
         file: KoFileDeclaration,
         reference: String
     ): Boolean {
-        if (sources.kind !in EXCEPTION_UNIT_KINDS || sources.placementOf(file)?.kind != Kind.MODEL) return false
+        val isExceptionUnit = sources.kind == UnitKind.ENTRY_POINT ||
+            (sources.context.platform && (sources.kind == UnitKind.IMPL || sources.kind == UnitKind.CORE))
+        if (!isExceptionUnit || sources.placementOf(file)?.kind != Kind.MODEL) return false
         val name = reference.substringAfterLast('.')
         if (!EXCEPTION_NAME.matches(name)) return false
         val importDeclaration = file.imports.firstOrNull { declaration -> declaration.name == reference }
@@ -124,10 +129,10 @@ internal class PlatformImport : ArchitectureCheck {
 
     private fun findPlatformViolations(sources: UnitSources, file: KoFileDeclaration): List<Violation> {
         if (!isChecked(sources, file)) return emptyList()
-        val stateHolder = isStateHolder(sources, file)
+        val stateHolder = sources.placementOf(file)?.kindWord in STATE_HOLDER_WORDS
         return file.sourceReferences()
             .filter { importedName -> isPlatformReference(sources, importedName) }
-            .filterNot { reference -> stateHolder && isComposeUiImport(reference) }
+            .filterNot { reference -> stateHolder && COMPOSE_UI_PREFIXES.any(reference::startsWith) }
             .filterNot { reference ->
                 isRegistrationSignature(
                     sources,
@@ -135,15 +140,8 @@ internal class PlatformImport : ArchitectureCheck {
                     reference
                 )
             }
-            .filterNot { importedName ->
-                isAllowedCompose(
-                    sources,
-                    file,
-                    importedName
-                )
-            }
             .filterNot { reference ->
-                isAllowedDecompose(
+                isAllowedUiFramework(
                     sources,
                     file,
                     reference
@@ -178,9 +176,9 @@ internal class PlatformImport : ArchitectureCheck {
     }
 
     private fun findStateHolderViolations(sources: UnitSources, file: KoFileDeclaration): List<Violation> {
-        if (!isStateHolder(sources, file)) return emptyList()
+        if (sources.placementOf(file)?.kindWord !in STATE_HOLDER_WORDS) return emptyList()
         return file.sourceReferences()
-            .filter(::isComposeUiImport)
+            .filter { reference -> COMPOSE_UI_PREFIXES.any(reference::startsWith) }
             .map { importedName ->
                 val message = "$importedName is a Compose UI type: a state holder imports no UI framework type; " +
                     "keep it in a composable and pass the state holder's state to it " +
@@ -208,7 +206,8 @@ internal class PlatformImport : ArchitectureCheck {
 
     private companion object {
         const val RULE = "PlatformImport"
-
+        const val CORE_NAME = "core"
+        const val DESIGN_SYSTEM_NAME = "ui"
         const val DECOMPOSE_PREFIX = "com.arkivanov."
 
         @JvmField
@@ -237,10 +236,7 @@ internal class PlatformImport : ArchitectureCheck {
         }
 
         @JvmField
-        val EXCEPTION_UNIT_KINDS = setOf(UnitKind.ENTRY_POINT, UnitKind.PLATFORM)
-
-        @JvmField
-        val EXCEPTION_NAME =Regex("""\w*(Exception|Error|Throwable)""")
+        val EXCEPTION_NAME = Regex("""\w*(Exception|Error|Throwable)""")
 
         @JvmField
         val CHECKED_KINDS = setOf(

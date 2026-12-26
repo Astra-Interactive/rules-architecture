@@ -7,7 +7,6 @@ import org.junit.jupiter.api.io.TempDir
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.konsist.check.model.SourceTree
 import ru.astrainteractive.klibs.rules.konsist.check.model.Violation
-import ru.astrainteractive.klibs.rules.konsist.layout.model.Vocabulary
 import java.io.File
 import kotlin.test.assertEquals
 
@@ -41,24 +40,14 @@ internal class EntryPointShapeTest {
         @TempDir
         directory: File
     ) {
-        val vocabulary = Vocabulary(
-            entryPointWords = emptySet(),
-            technologyWords = emptySet(),
-            pluralConcepts = emptySet(),
-            platformClasses = setOf("WatchFaceService"),
-            extensionKinds = emptySet(),
-            roleKinds = emptySet()
-        )
         val sources = SourceTree(directory)
             .main("x.mobile/MainActivity.kt", "class MainActivity : ComponentActivity()")
             .main("x.mobile.application/App.kt", "class App : Application()")
             .main("x.mobile.work/PingWorker.kt", "class PingWorker(c: Context, p: P) : CoroutineWorker(c, p)")
-            .main("x.mobile.face/Face.kt", "class Face : WatchFaceService()")
             .main("x.mobile.service/StatusNotificationFactory.kt", "class StatusNotificationFactory")
             .load(
                 UnitKind.ENTRY_POINT,
-                rootPackage = "x.mobile",
-                vocabulary = vocabulary
+                rootPackage = "x.mobile"
             )
 
         val messages = EntryPointShape().check(sources).map { violation -> violation.message.substringBefore(':') }
@@ -66,7 +55,6 @@ internal class EntryPointShapeTest {
         assertEquals(
             listOf(
                 "Move App to the root package of the entry point",
-                "Move Face to the root package of the entry point",
                 "Move PingWorker to the root package of the entry point",
                 "Move StatusNotificationFactory out of the entry point"
             ),

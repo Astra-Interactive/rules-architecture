@@ -216,6 +216,15 @@ fn given_out_of_file_inherent_impl_outside_util_when_checked_then_message_names_
 }
 
 #[test]
+fn given_out_of_file_inherent_impl_in_decorator_when_checked_then_decorator_is_exempt() {
+    let context = read_shape_context(
+        "mod model { pub(crate) use invoice::Invoice; mod invoice; } mod decorator { impl crate::model::Invoice {} }",
+        &[("model/invoice.rs", "pub struct Invoice;")],
+    );
+    assert!(UtilShape.check(&context).is_empty());
+}
+
+#[test]
 fn given_async_functions_and_methods_in_util_when_checked_then_each_site_reports_once() {
     let context = read_shape_context(
         "mod model { pub(crate) use invoice::Invoice; mod invoice; } mod util { mod fetch_rate; mod invoice_ext; mod slug_ext; }",
@@ -331,7 +340,7 @@ fn given_util_functions_with_nested_and_aliased_trait_parameters_when_checked_th
 fn given_util_functions_over_model_host_and_library_types_when_checked_then_none_reports() {
     let context = read_import_context(
         "mod api {\npub trait Repository {}\n}\nmod model {\npub struct Invoice;\n}\nmod usecase {\nuse crate::api::Repository;\nfn invoke(repository: &dyn Repository) {}\n}\nmod fake {\nuse crate::api::Repository;\nfn invoke(repository: &dyn Repository) {}\n}\nmod util {\nuse crate::model::Invoice;\nuse host_api::Player;\nuse std::sync::{Arc, Mutex};\nuse std::time::SystemTime;\nfn compute_total(invoice: &Invoice, rate: u32) -> u64 { 0 }\nfn kick_player(player: &Player) {}\nfn read_moment(moment: SystemTime) {}\nfn count_all(items: &[Invoice], cache: Arc<Mutex<u32>>) {}\nfn apply_step(step: impl Fn(u32) -> u32) {}\nfn run_step<F: Fn(u32) -> u32>(step: F) {}\nfn show_all<T>(value: T) where T: std::fmt::Debug {}\n}",
-        Role::Context,
+        Role::Impl,
         &["host"],
         &[],
         "app",

@@ -18,7 +18,8 @@ use std::path::PathBuf;
 use toml::Table;
 use toml::Value;
 
-const SAMPLE_WORKSPACE_MANIFEST: &str = "[workspace]\nresolver = \"3\"\nmembers = [\"modules/sample\"]\n\n[workspace.metadata.klibs-rules]\nproduct-kind = \"app\"\n";
+const SAMPLE_WORKSPACE_MANIFEST: &str =
+    "[workspace]\nresolver = \"3\"\nmembers = [\"modules/sample\"]\n";
 
 pub(crate) fn read_case_context(rule: &str, case: &str) -> RuleContext {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -370,7 +371,7 @@ fn given_source_finding_taken_by_an_exception_when_its_test_twin_exists_then_the
     let directory = build_rust_files_workspace(&[
         WorkspaceFile {
             path: "Cargo.toml",
-            text: "[workspace]\nresolver = \"3\"\nmembers = [\"modules/sample\"]\n\n[workspace.metadata.klibs-rules]\nproduct-kind = \"app\"\n",
+            text: SAMPLE_WORKSPACE_MANIFEST,
         },
         WorkspaceFile {
             path: "modules/sample/Cargo.toml",
@@ -378,7 +379,7 @@ fn given_source_finding_taken_by_an_exception_when_its_test_twin_exists_then_the
         },
         WorkspaceFile {
             path: "modules/sample/src/lib.rs",
-            text: "#[cfg_attr(klibs_rules, expect(PluralPackageName, reason = \"suspected false positive, reported as #42\"))]\nmod options {}\n#[cfg(test)]\n#[path = \"../test\"]\nmod test {\n    mod options {}\n}\n",
+            text: "mod order {\n    #[cfg_attr(klibs_rules, expect(KindShape, reason = \"suspected false positive, reported as #42\"))]\n    mod model {}\n}\n#[cfg(test)]\n#[path = \"../test\"]\nmod test {\n    mod order {\n        mod model {}\n    }\n}\n",
         },
     ]);
     let report = check_workspace(directory.path()).expect("the workspace is checked");
@@ -387,7 +388,7 @@ fn given_source_finding_taken_by_an_exception_when_its_test_twin_exists_then_the
         .lines()
         .filter(|line| {
             [
-                "PluralPackageName",
+                "KindShape",
                 "UnfulfilledExpectation",
                 "MalformedExpectation",
             ]
@@ -400,7 +401,7 @@ fn given_source_finding_taken_by_an_exception_when_its_test_twin_exists_then_the
     let accepted: Vec<String> = report
         .to_policy_lines()
         .lines()
-        .filter(|line| line.starts_with("PluralPackageName\t"))
+        .filter(|line| line.starts_with("KindShape\t"))
         .map(str::to_owned)
         .collect();
     assert_eq!(1, accepted.len(), "{accepted:#?}");

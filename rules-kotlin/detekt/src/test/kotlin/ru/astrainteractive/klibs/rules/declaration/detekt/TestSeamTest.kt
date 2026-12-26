@@ -4,10 +4,14 @@ package ru.astrainteractive.klibs.rules.declaration.detekt
 
 import dev.detekt.api.Config
 import dev.detekt.api.Finding
+import dev.detekt.test.TestConfig
 import dev.detekt.test.lint
 import dev.detekt.test.utils.compileForTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
+import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
+import ru.astrainteractive.klibs.rules.core.unit.util.encode
 import java.io.File
 import kotlin.test.assertEquals
 
@@ -166,5 +170,34 @@ internal class TestSeamTest {
         )
 
         assertEquals(0, rule.lint(compileForTest(testFile.toPath())).map(Finding::message).size)
+    }
+
+    @Test
+    @Suppress("AnonymousTuple")
+    fun GIVEN_published_library_WHEN_linted_THEN_allows_constructor_lambdas_but_still_reports_visible_for_testing() {
+        val published = UnitContext(
+            kind = UnitKind.IMPL,
+            publishedLibrary = true,
+            technologyWords = emptySet(),
+            compilations = emptyList()
+        )
+        val unpublished = published.copy(publishedLibrary = false)
+        val code = """
+            class Clockwork(private val now: () -> Long) {
+                @VisibleForTesting
+                internal fun reach(): Long = now()
+            }
+        """.trimIndent()
+
+        val publishedFindings = TestSeam(TestConfig("unitContext" to published.encode())).lint(code)
+        val unpublishedFindings = TestSeam(TestConfig("unitContext" to unpublished.encode())).lint(code)
+
+        assertEquals(1, publishedFindings.size)
+        assertEquals(
+            "@VisibleForTesting widens a member only so a test can reach it: keep it private and check " +
+                "the behaviour through the public API, or on the platform that runs the path.",
+            publishedFindings.single().message
+        )
+        assertEquals(2, unpublishedFindings.size)
     }
 }

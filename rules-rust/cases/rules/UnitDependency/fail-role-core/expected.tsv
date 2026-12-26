@@ -1,1 +1,1 @@
-UnitDependency	modules/billing/consumer/Cargo.toml:12	case-billing-consumer -> case-billing-provider	case-billing-consumer (core) depends on no crate of the project (proc-macro, core, core-api, contract)
+UnitDependency	modules/billing/consumer/Cargo.toml:12	case-billing-consumer -> case-billing-provider	case-billing-consumer (core) may not depend on case-billing-provider (impl): a core crate depends on other non-platform, non-ui core crates (unit-dependencies.md, Between units)

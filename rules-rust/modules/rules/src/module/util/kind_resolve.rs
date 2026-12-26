@@ -1,18 +1,13 @@
 use crate::check::model::RuleContext;
-use crate::config::util::{FIXED_ENTRY_WORDS, FIXED_KIND_WORDS};
+use crate::config::model::Role;
+use crate::config::util::{DEFAULT_ROLE_KINDS, FIXED_ENTRY_WORDS, FIXED_KIND_WORDS};
 use crate::module::util::list_shape_words;
 
 impl RuleContext {
     pub(crate) fn has_technology_implementation_role(&self, name: &str) -> bool {
         self.find_role_config(name).is_some_and(|config| {
-            matches!(
-                config.role,
-                Some(
-                    crate::config::model::Role::Technology
-                        | crate::config::model::Role::Platform
-                        | crate::config::model::Role::CorePlatform
-                )
-            )
+            config.role == Some(Role::Technology)
+                || (config.platform && matches!(config.role, Some(Role::Impl | Role::Core)))
         })
     }
 
@@ -49,9 +44,10 @@ impl RuleContext {
     }
 
     pub(crate) fn is_role_kind(&self, crate_name: &str, name: &str) -> bool {
-        list_shape_words(self, crate_name, "role-kinds")
-            .iter()
-            .any(|word| word == name)
+        DEFAULT_ROLE_KINDS.contains(&name)
+            || list_shape_words(self, crate_name, "role-kinds")
+                .iter()
+                .any(|word| word == name)
     }
 
     pub(crate) fn is_technology_kind(&self, crate_name: &str, name: &str) -> bool {

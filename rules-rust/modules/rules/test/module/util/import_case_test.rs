@@ -17,7 +17,7 @@ pub(crate) fn assert_import_pair(rule: &dyn Rule, id: &str, good_role: Role) {
     let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../cases/code")
         .join(id);
-    for (half, role) in [("bad", Role::Context), ("good", good_role)] {
+    for (half, role) in [("bad", Role::Impl), ("good", good_role)] {
         let source = std::fs::read_to_string(directory.join(format!("phase3-{half}.rs")))
             .expect("persistent source");
         let context = read_import_context(&source, role, &["host"], &["sqlx"], "app");
@@ -88,7 +88,7 @@ pub(crate) fn read_import_context(
     role: Role,
     platforms: &[&str],
     technologies: &[&str],
-    product: &str,
+    _product: &str,
 ) -> RuleContext {
     let mut context = read_code_context(source);
     let words = |words: &[&str]| {
@@ -98,7 +98,15 @@ pub(crate) fn read_import_context(
             .collect::<Vec<_>>()
             .join(",")
     };
-    context.workspace.root_manifest = parse_toml_file("Cargo.toml", &format!("[workspace.metadata.klibs-rules]\nproduct-kind=\"{product}\"\nplatform-words=[{}]\ntechnology-words=[{}]\n", words(platforms), words(technologies))).expect("fixture metadata");
+    context.workspace.root_manifest = parse_toml_file(
+        "Cargo.toml",
+        &format!(
+            "[workspace.metadata.klibs-rules]\nplatform-words=[{}]\ntechnology-words=[{}]\n",
+            words(platforms),
+            words(technologies)
+        ),
+    )
+    .expect("fixture metadata");
     context.workspace.members[0].dependencies = [
         "host-api",
         "sqlx",

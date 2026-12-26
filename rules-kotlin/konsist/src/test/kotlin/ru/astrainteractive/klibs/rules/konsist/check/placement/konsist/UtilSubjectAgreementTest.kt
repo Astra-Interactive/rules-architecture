@@ -16,7 +16,34 @@ internal class UtilSubjectAgreementTest {
         @TempDir
         directory: File
     ) {
-        val receivers = listOf(
+        RECEIVERS.forEachIndexed { index, receiver ->
+            val extension = "fun $receiver.act(): Int = 0"
+            val outside = SourceTree(File(directory, "outside$index"))
+                .main(
+                    "x.gui.bukkit.placeholder.model",
+                    "Coloring.kt",
+                    "class Coloring\n\n$extension"
+                )
+                .load(UnitKind.IMPL, rootPackage = "x.gui.bukkit")
+            val fileName = UtilShape().check(outside)
+                .single()
+                .message
+                .substringAfterLast("→ util/")
+                .substringBefore(" of the level")
+            val inside = SourceTree(File(directory, "inside$index"))
+                .main(
+                    "x.gui.bukkit.placeholder.util",
+                    fileName,
+                    extension
+                )
+                .load(UnitKind.IMPL, rootPackage = "x.gui.bukkit")
+
+            assertEquals(emptyList(), UtilFileName().check(inside), "$receiver in $fileName")
+        }
+    }
+
+    private companion object {
+        val RECEIVERS = listOf(
             "Coloring",
             "Coloring?",
             "List<Coloring>",
@@ -65,59 +92,6 @@ internal class UtilSubjectAgreementTest {
             "<T : (Int) -> Unit> T",
             "<T : @Foo Bar> T",
             "<T : Map<String, Int>, U : Number> U"
-        )
-
-        receivers.forEachIndexed { index, receiver ->
-            val extension = "fun $receiver.act(): Int = 0"
-            val outside = SourceTree(File(directory, "outside$index"))
-                .main(
-                    "x.gui.bukkit.placeholder.model",
-                    "Coloring.kt",
-                    "class Coloring\n\n$extension"
-                )
-                .load(UnitKind.CONTEXT, rootPackage = "x.gui.bukkit")
-            val fileName = UtilShape().check(outside)
-                .single()
-                .message
-                .substringAfterLast("→ util/")
-                .substringBefore(" of the level")
-            val inside = SourceTree(File(directory, "inside$index"))
-                .main(
-                    "x.gui.bukkit.placeholder.util",
-                    fileName,
-                    extension
-                )
-                .load(UnitKind.CONTEXT, rootPackage = "x.gui.bukkit")
-
-            assertEquals(emptyList(), UtilFileName().check(inside), "$receiver in $fileName")
-        }
-    }
-
-    @Test
-    fun GIVEN_function_type_and_map_receivers_WHEN_the_file_has_another_name_THEN_util_file_name_suggests_the_subject(
-        @TempDir
-        directory: File
-    ) {
-        val sources = SourceTree(directory)
-            .main(
-                "x.gui.bukkit.placeholder.util",
-                "OrderExt.kt",
-                "fun ((Coloring) -> Unit).runFor(coloring: Coloring) = invoke(coloring)"
-            )
-            .main(
-                "x.gui.bukkit.price.util",
-                "StringExt.kt",
-                "fun Map<String, Price>.total(): Int = 0"
-            )
-            .load(UnitKind.CONTEXT, rootPackage = "x.gui.bukkit")
-
-        assertEquals(
-            listOf(
-                "Rename OrderExt.kt to ColoringExt.kt: a util file of Coloring extensions is named after its " +
-                    "receiver.",
-                "Rename StringExt.kt to MapExt.kt: a util file of Map extensions is named after its receiver."
-            ),
-            UtilFileName().check(sources).map { violation -> violation.message }.sorted()
         )
     }
 }

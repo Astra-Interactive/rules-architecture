@@ -155,7 +155,6 @@ internal class LinterPlugin : Plugin<Project> {
             tree.include(
                 "src/**/*.kt",
                 "src/**/*.java",
-                "README.md",
                 "**/build.gradle.kts",
                 "**/build.gradle"
             )
@@ -182,8 +181,6 @@ internal class LinterPlugin : Plugin<Project> {
         androidNamespace.set(project.provider { project.androidNamespace() })
         entryPointWords.set(extension.entryPointWords)
         technologyWords.set(extension.technologyWords)
-        pluralConcepts.set(extension.pluralConcepts)
-        platformClasses.set(extension.platformClasses)
         extensionKinds.set(extension.extensionKinds)
         roleKinds.set(extension.roleKinds)
         rootOfBuild.set(project.path == project.isolated.rootProject.path)
@@ -202,26 +199,17 @@ internal class LinterPlugin : Plugin<Project> {
         extension: LinterExtension,
         androidVariants: List<AndroidVariantSources>
     ): Provider<UnitContext> {
-        val rootProduct = graphParameters().productKind
         val context = provider {
             readUnitContext(
                 extension,
-                rootProduct.orNull,
                 androidVariants = androidVariants
             )
-        }
-        afterEvaluate { project ->
-            val parameters = project.graphParameters()
-            if (project.path == project.isolated.rootProject.path) {
-                extension.configuredProductKind?.let(parameters.productKind::set)
-            }
         }
         gradle.projectsEvaluated {
             val parameters = graphParameters()
             // Root graph inputs must not resolve another project's compilation classpath.
             val snapshot = readUnitContext(
                 extension,
-                parameters.productKind.orNull,
                 resolveCompose = false,
                 androidVariants = androidVariants
             )
@@ -314,11 +302,10 @@ internal class LinterPlugin : Plugin<Project> {
         afterEvaluate { project ->
             val unit = project.readUnitContext(
                 extension,
-                project.graphParameters().productKind.orNull,
                 resolveCompose = false,
                 androidVariants = androidVariants
             )
-            val findings = project.readUnitBuild(unit.kind, unit.productKind)
+            val findings = project.readUnitBuild(unit)
                 .findBuildFindings()
                 .plus(project.findCatalogFindings())
                 .map(ArchitectureFinding::toLine)

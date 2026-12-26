@@ -17,8 +17,8 @@ import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
  * Reports a `when` branch of a `@Composable` function that spans more than one line (a layout, a call that wraps, a
  * block of one statement): the branch is one call of its own `@Composable`, so the `when` reads as a dispatch
  * table. Two shapes are not reported: a block of several statements, which the Compose rule allows in braces, and
- * a block whose only statement is a call of three or more arguments, which `ArgumentPerLine` wraps; the same call
- * outside braces is asked to take them.
+ * a block whose only statement is a call of three or more arguments; the same call outside braces is asked to take
+ * them.
  */
 internal class ComposableWhenBranch(config: Config) : Rule(config, DESCRIPTION) {
 

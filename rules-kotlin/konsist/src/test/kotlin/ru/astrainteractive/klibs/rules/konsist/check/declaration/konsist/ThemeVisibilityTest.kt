@@ -21,7 +21,7 @@ internal class ThemeVisibilityTest {
             .main("x.payment.impl.checkout.theme/CheckoutMotion.kt", "object CheckoutMotion")
             .main("x.payment.impl.checkout.theme/CheckoutSpacing.kt", "internal object CheckoutSpacing")
             .main("x.payment.impl.offer.theme/OfferMotion.kt", "private object OfferMotion")
-            .load(UnitKind.CONTEXT, unitPath = ":payment:impl")
+            .load(UnitKind.IMPL, unitPath = ":payment:impl")
 
         assertEquals(
             listOf("CheckoutMotion", "OfferMotion"),
@@ -37,7 +37,7 @@ internal class ThemeVisibilityTest {
         val sources = SourceTree(directory)
             .main("x.core.ui.theme/AppTheme.kt", "object AppTheme")
             .main("x.core.ui.theme/AppSpacing.kt", "internal object AppSpacing")
-            .load(UnitKind.CORE_UI, unitPath = ":core:ui")
+            .load(UnitKind.CORE, unitPath = ":core:ui")
 
         val violation = ThemeVisibility().check(sources).single()
 
@@ -55,8 +55,24 @@ internal class ThemeVisibilityTest {
     ) {
         val sources = SourceTree(directory)
             .main("x.core.ui.colors.theme/AppColors.kt", "object AppColors")
-            .load(UnitKind.CORE_UI, unitPath = ":core:ui:colors")
+            .load(UnitKind.CORE, unitPath = ":core:ui:colors")
 
         assertEquals(emptyList(), ThemeVisibility().check(sources))
+    }
+
+    @Test
+    fun GIVEN_platform_core_theme_object_WHEN_checked_THEN_treats_it_as_non_design_system(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .main("x.core.bukkit.theme/BukkitTheme.kt", "object BukkitTheme")
+            .load(
+                UnitKind.CORE,
+                unitPath = ":core:bukkit",
+                platform = true
+            )
+
+        assertEquals(listOf("BukkitTheme"), ThemeVisibility().check(sources).map(Violation::subject))
     }
 }

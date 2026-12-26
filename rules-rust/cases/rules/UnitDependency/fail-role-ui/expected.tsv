@@ -1,0 +1,1 @@
+UnitDependency	modules/billing/consumer/Cargo.toml:12	case-billing-consumer -> case-billing-provider	case-billing-consumer (ui) may not depend on case-billing-provider (ui): a ui crate depends on another ui crate only with host = true (unit-dependencies.md, Between units)

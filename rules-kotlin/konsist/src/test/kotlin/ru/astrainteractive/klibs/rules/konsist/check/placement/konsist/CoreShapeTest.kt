@@ -25,7 +25,7 @@ internal class CoreShapeTest {
         directory: File
     ) {
         val sources = writeTree(directory).load(
-            UnitKind.CONTEXT,
+            UnitKind.IMPL,
             publishedLibrary = true,
             unitPath = ":modules:core:api"
         )

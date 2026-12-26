@@ -6,7 +6,6 @@ import dev.detekt.api.Config
 import dev.detekt.test.TestConfig
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import ru.astrainteractive.klibs.rules.core.unit.model.ProductKind
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitKind
 import ru.astrainteractive.klibs.rules.core.unit.util.encode
@@ -23,7 +22,6 @@ internal class ConfigExtTest {
     fun GIVEN_generated_context_WHEN_read_by_detekt_THEN_preserves_metadata_and_project_overrides() {
         val context = UnitContext(
             UnitKind.API,
-            ProductKind.APP,
             false,
             setOf("mongo"),
             emptyList()
@@ -56,7 +54,6 @@ internal class ConfigExtTest {
     ) {
         val context = UnitContext(
             UnitKind.ENTRY_POINT,
-            ProductKind.PLATFORM_PLUGIN,
             false,
             setOf("mongo"),
             emptyList()

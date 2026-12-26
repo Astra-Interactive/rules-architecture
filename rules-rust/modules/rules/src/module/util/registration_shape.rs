@@ -83,10 +83,7 @@ impl RuleContext {
         let role = self
             .find_role_config(&index.crate_name)
             .and_then(|config| config.role);
-        if matches!(
-            role,
-            Some(Role::Api | Role::CoreApi | Role::StorageContract | Role::Contract)
-        ) {
+        if role == Some(Role::Api) {
             return false;
         }
         let kind = crate::module::util::find_kind_name(self, ordinal, item.module);

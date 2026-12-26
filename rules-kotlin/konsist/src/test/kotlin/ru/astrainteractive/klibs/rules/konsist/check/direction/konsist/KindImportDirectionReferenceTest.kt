@@ -86,7 +86,7 @@ internal class KindImportDirectionReferenceTest {
                 "fun scrollFade() = Unit"
             )
             .withScreenImporters()
-            .load(UnitKind.CONTEXT, unitPath = ":paywall:impl")
+            .load(UnitKind.IMPL, unitPath = ":paywall:impl")
 
         val reported = formatPaywallReports(sources)
 
@@ -115,7 +115,7 @@ internal class KindImportDirectionReferenceTest {
                 "HeroCopyComposable.kt",
                 "import x.paywall.impl.composable.screen.splashScreen\n\nfun heroCopy() = Unit"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":paywall:impl")
+            .load(UnitKind.IMPL, unitPath = ":paywall:impl")
 
         assertEquals(
             "'composable/component' must not import x.paywall.impl.composable.screen.splashScreen from " +
@@ -141,7 +141,7 @@ internal class KindImportDirectionReferenceTest {
                 "PaywallModule.kt",
                 "class PaywallModule"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":paywall:impl")
+            .load(UnitKind.IMPL, unitPath = ":paywall:impl")
 
         assertEquals(
             listOf("x.paywall.impl.di.PaywallModule"),
@@ -170,7 +170,7 @@ internal class KindImportDirectionReferenceTest {
                 class FakeOfferApi : OfferApi
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.offer")
+            .load(UnitKind.IMPL, rootPackage = "x.offer")
 
         assertEquals(
             listOf("x.offer.usecase.BuyOfferUseCase"),
@@ -213,7 +213,7 @@ internal class KindImportDirectionReferenceTest {
                 }
                 """
             )
-            .load(UnitKind.CONTEXT, rootPackage = "x.check")
+            .load(UnitKind.IMPL, rootPackage = "x.check")
 
         assertEquals(
             listOf("x.check.component.Helper"),
@@ -243,12 +243,12 @@ internal class KindImportDirectionReferenceTest {
             .main("x.app.home.model/Home.kt", "class Home")
             .main("x.app.home.usecase/LoadHomeUseCase.kt", "class LoadHomeUseCase")
             .main("x.app.home.di/HomeModule.kt", "class HomeModule")
-            .load(UnitKind.CONTEXT, rootPackage = "x.app")
+            .load(UnitKind.IMPL, rootPackage = "x.app")
 
         assertEquals(
             listOf(
                 "'home/feature' must not import x.app.home.di.HomeModule from 'home/di': an entry point kind " +
-                    "depends on model, contract, util, usecase, theme only."
+                    "depends on model, contract, util, usecase, theme, role only."
             ),
             KindImportDirection().check(sources).map(Violation::message)
         )

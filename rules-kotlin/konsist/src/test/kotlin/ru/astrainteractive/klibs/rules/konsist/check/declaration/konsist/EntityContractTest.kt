@@ -22,7 +22,7 @@ internal class EntityContractTest {
             .main("x.jail.model/JailInmate.kt", "enum class JailInmate { FREE }")
             .main("x.jail.api/Jail.kt", "interface Jail { fun name(): String }")
             .main("x.jail.api/JailInmate.kt", "interface JailInmate")
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         val violations = EntityContract().check(sources)
 
@@ -52,7 +52,7 @@ internal class EntityContractTest {
             .main("x.jail.api/Named.kt", "interface Named")
             .main("x.prison.api/Jail.kt", "interface Jail")
             .main("x.page.model/Page.kt", "interface Page<T> { val total: Long }")
-            .load(UnitKind.CONTEXT, rootPackage = "x")
+            .load(UnitKind.IMPL, rootPackage = "x")
 
         assertEquals(emptyList(), EntityContract().check(sources))
     }

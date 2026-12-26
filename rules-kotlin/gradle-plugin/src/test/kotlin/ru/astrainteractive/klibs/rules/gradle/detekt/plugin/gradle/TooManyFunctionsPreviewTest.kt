@@ -9,6 +9,8 @@ import ru.astrainteractive.klibs.rules.gradle.fixture.IsolatedProjectsBuild
 import java.io.File
 
 class TooManyFunctionsPreviewTest {
+    private fun lines(vararg entries: String): String = entries.joinToString(separator = "\n")
+
     private fun plainFunctions(count: Int, prefix: String): String {
         return (1..count).joinToString(separator = "\n") { index -> "fun $prefix$index() = Unit" }
     }
@@ -17,66 +19,111 @@ class TooManyFunctionsPreviewTest {
         return (1..count).joinToString(separator = "\n") { index -> "@$annotation\nfun $prefix$index() = Unit" }
     }
 
-    @Test
-    fun GIVEN_previews_and_plain_functions_WHEN_detekt_runs_THEN_counts_only_the_functions_without_preview(
-        @TempDir
-        rootDirectory: File
-    ) {
+    private fun libraryBuild(rootDirectory: File): IsolatedProjectsBuild {
         val moduleScript = """
             plugins {
                 id("org.jetbrains.kotlin.jvm")
                 id("ru.astrainteractive.klibs.rules.gradle.detekt")
             }
         """.trimIndent()
-        val build = IsolatedProjectsBuild(rootDirectory)
+        return IsolatedProjectsBuild(rootDirectory)
             .online()
             .withRootBuildScript("")
             .withModule(name = "library", buildScript = moduleScript)
-            .withSourceFile(
-                "library/src/main/kotlin/com/example/bare/BarePreviews.kt",
-                "package com.example.bare\n\nannotation class Preview\n\n" +
-                    "${plainFunctions(11, "bare")}\n${previewFunctions(4, "barePreview")}\n"
+    }
+
+    private fun IsolatedProjectsBuild.withAllowedPreviewFixtures(): IsolatedProjectsBuild {
+        return withSourceFile(
+            "library/src/main/kotlin/com/example/bare/BarePreviews.kt",
+            lines(
+                "package com.example.bare",
+                "",
+                "annotation class Preview",
+                "",
+                plainFunctions(15, "bare"),
+                previewFunctions(4, "barePreview")
             )
+        )
             .withSourceFile(
                 "library/src/main/kotlin/com/example/tooling/preview/Preview.kt",
-                "package com.example.tooling.preview\n\nannotation class Preview\n"
+                lines("package com.example.tooling.preview", "", "annotation class Preview")
             )
             .withSourceFile(
                 "library/src/main/kotlin/com/example/imported/ImportedPreviews.kt",
-                "package com.example.imported\n\nimport com.example.tooling.preview.Preview\n\n" +
-                    "${plainFunctions(11, "imported")}\n${previewFunctions(4, "importedPreview")}\n"
+                lines(
+                    "package com.example.imported",
+                    "",
+                    "import com.example.tooling.preview.Preview",
+                    "",
+                    plainFunctions(15, "imported"),
+                    previewFunctions(4, "importedPreview")
+                )
             )
             .withSourceFile(
                 "library/src/main/kotlin/com/example/multi/MultiPreviews.kt",
-                "package com.example.multi\n\nannotation class PreviewLightDark\n\n" +
-                    "annotation class PreviewScreenSizes\n\n${plainFunctions(11, "multi")}\n" +
-                    "${previewFunctions(2, "multiPreview", "PreviewLightDark")}\n" +
-                    "${previewFunctions(1, "sizesPreview", "PreviewScreenSizes")}\n"
+                lines(
+                    "package com.example.multi",
+                    "",
+                    "annotation class PreviewLightDark",
+                    "",
+                    "annotation class PreviewScreenSizes",
+                    "",
+                    plainFunctions(15, "multi"),
+                    previewFunctions(2, "multiPreview", "PreviewLightDark"),
+                    previewFunctions(1, "sizesPreview", "PreviewScreenSizes")
+                )
             )
-            .withSourceFile(
-                "library/src/main/kotlin/com/example/custom/CustomPreviews.kt",
-                "package com.example.custom\n\nannotation class DevicesPreview\n\n" +
-                    "${plainFunctions(11, "custom")}\n${previewFunctions(1, "customPreview", "DevicesPreview")}\n"
+    }
+
+    private fun IsolatedProjectsBuild.withRejectedPreviewFixtures(): IsolatedProjectsBuild {
+        return withSourceFile(
+            "library/src/main/kotlin/com/example/custom/CustomPreviews.kt",
+            lines(
+                "package com.example.custom",
+                "",
+                "annotation class DevicesPreview",
+                "",
+                plainFunctions(15, "custom"),
+                previewFunctions(1, "customPreview", "DevicesPreview")
             )
+        )
             .withSourceFile(
                 "library/src/main/kotlin/com/example/over/OverPlain.kt",
-                "package com.example.over\n\n${plainFunctions(12, "over")}\n"
+                lines("package com.example.over", "", plainFunctions(16, "over"))
             )
             .withSourceFile(
                 "library/src/main/kotlin/com/example/helper/HelperWithoutPreview.kt",
-                "package com.example.helper\n\nannotation class Preview\n\n" +
-                    "${plainFunctions(11, "helper")}\nfun OrderSummaryPreviewSheet() = Unit\n" +
-                    previewFunctions(4, "helperPreview") + "\n"
+                lines(
+                    "package com.example.helper",
+                    "",
+                    "annotation class Preview",
+                    "",
+                    plainFunctions(15, "helper"),
+                    "fun OrderSummaryPreviewSheet() = Unit",
+                    previewFunctions(4, "helperPreview")
+                )
             )
+    }
 
-        val result = build.runAndFail(":library:detektMain")
+    private fun previewCountBuild(rootDirectory: File): IsolatedProjectsBuild {
+        return libraryBuild(rootDirectory)
+            .withAllowedPreviewFixtures()
+            .withRejectedPreviewFixtures()
+    }
+
+    @Test
+    fun GIVEN_previews_and_plain_functions_WHEN_detekt_runs_THEN_counts_only_the_functions_without_preview(
+        @TempDir
+        rootDirectory: File
+    ) {
+        val result = previewCountBuild(rootDirectory).runAndFail(":library:detektMain")
 
         assertTrue(
-            result.output.contains("File 'OverPlain.kt' with '12' functions"),
-            "twelve plain functions were not reported:\n${result.output}"
+            result.output.contains("File 'OverPlain.kt' with '16' functions"),
+            "sixteen plain functions were not reported:\n${result.output}"
         )
         assertTrue(
-            result.output.contains("File 'HelperWithoutPreview.kt' with '12' functions"),
+            result.output.contains("File 'HelperWithoutPreview.kt' with '16' functions"),
             "a preview helper without @Preview was not counted:\n${result.output}"
         )
         assertTrue(
@@ -92,7 +139,7 @@ class TooManyFunctionsPreviewTest {
             "a @PreviewLightDark or @PreviewScreenSizes function was counted:\n${result.output}"
         )
         assertTrue(
-            result.output.contains("File 'CustomPreviews.kt' with '12' functions"),
+            result.output.contains("File 'CustomPreviews.kt' with '16' functions"),
             "a project's own preview annotation was excluded without being listed:\n${result.output}"
         )
     }
@@ -102,37 +149,44 @@ class TooManyFunctionsPreviewTest {
         @TempDir
         rootDirectory: File
     ) {
-        val moduleScript = """
-            plugins {
-                id("org.jetbrains.kotlin.jvm")
-                id("ru.astrainteractive.klibs.rules.gradle.detekt")
-            }
-        """.trimIndent()
-        val build = IsolatedProjectsBuild(rootDirectory)
-            .online()
-            .withRootBuildScript("")
-            .withModule(name = "library", buildScript = moduleScript)
+        val build = libraryBuild(rootDirectory)
             .withSourceFile(
                 "library/src/main/kotlin/com/example/tooling/preview/Preview.kt",
-                "package com.example.tooling.preview\n\nannotation class Preview(val showBackground: Boolean = false)\n"
+                lines(
+                    "package com.example.tooling.preview",
+                    "",
+                    "annotation class Preview(val showBackground: Boolean = false)"
+                )
             )
             .withSourceFile(
                 "library/src/main/kotlin/com/example/stacked/StackedPreviews.kt",
-                "package com.example.stacked\n\nimport com.example.tooling.preview.Preview\n\n" +
-                    "annotation class Composable\n\n${plainFunctions(11, "stacked")}\n" +
-                    "@Composable\n@Preview(showBackground = true)\nfun composableFirst() = Unit\n" +
-                    "@Preview(showBackground = true)\n@Composable\nfun previewFirst() = Unit\n" +
-                    "@com.example.tooling.preview.Preview\nfun qualified() = Unit\n"
+                lines(
+                    "package com.example.stacked",
+                    "",
+                    "import com.example.tooling.preview.Preview",
+                    "",
+                    "annotation class Composable",
+                    "",
+                    plainFunctions(15, "stacked"),
+                    "@Composable",
+                    "@Preview(showBackground = true)",
+                    "fun composableFirst() = Unit",
+                    "@Preview(showBackground = true)",
+                    "@Composable",
+                    "fun previewFirst() = Unit",
+                    "@com.example.tooling.preview.Preview",
+                    "fun qualified() = Unit"
+                )
             )
             .withSourceFile(
                 "library/src/main/kotlin/com/example/over/OverPlain.kt",
-                "package com.example.over\n\n${plainFunctions(12, "over")}\n"
+                lines("package com.example.over", "", plainFunctions(16, "over"))
             )
 
         val result = build.runAndFail(":library:detektMain")
 
         assertTrue(
-            result.output.contains("File 'OverPlain.kt' with '12' functions"),
+            result.output.contains("File 'OverPlain.kt' with '16' functions"),
             "the rule was not active:\n${result.output}"
         )
         assertTrue(
@@ -146,34 +200,35 @@ class TooManyFunctionsPreviewTest {
         @TempDir
         rootDirectory: File
     ) {
-        val moduleScript = """
-            plugins {
-                id("org.jetbrains.kotlin.jvm")
-                id("ru.astrainteractive.klibs.rules.gradle.detekt")
-            }
-        """.trimIndent()
-        val build = IsolatedProjectsBuild(rootDirectory)
-            .online()
-            .withRootBuildScript("")
-            .withModule(name = "library", buildScript = moduleScript)
+        val build = libraryBuild(rootDirectory)
             .withSourceFile(
                 "config/detekt/detekt.yml",
-                "complexity:\n  TooManyFunctions:\n    ignoreAnnotatedFunctions: [ 'Preview', 'DevicesPreview' ]\n"
+                """
+                    complexity:
+                      TooManyFunctions:
+                        ignoreAnnotatedFunctions: [ 'Preview', 'DevicesPreview' ]
+                """.trimIndent()
             )
             .withSourceFile(
                 "library/src/main/kotlin/com/example/custom/CustomPreviews.kt",
-                "package com.example.custom\n\nannotation class DevicesPreview\n\n" +
-                    "${plainFunctions(11, "custom")}\n${previewFunctions(2, "customPreview", "DevicesPreview")}\n"
+                lines(
+                    "package com.example.custom",
+                    "",
+                    "annotation class DevicesPreview",
+                    "",
+                    plainFunctions(15, "custom"),
+                    previewFunctions(2, "customPreview", "DevicesPreview")
+                )
             )
             .withSourceFile(
                 "library/src/main/kotlin/com/example/over/OverPlain.kt",
-                "package com.example.over\n\n${plainFunctions(12, "over")}\n"
+                lines("package com.example.over", "", plainFunctions(16, "over"))
             )
 
         val result = build.runAndFail(":library:detektMain")
 
         assertTrue(
-            result.output.contains("File 'OverPlain.kt' with '12' functions"),
+            result.output.contains("File 'OverPlain.kt' with '16' functions"),
             "the project config did not keep the rule active:\n${result.output}"
         )
         assertTrue(

@@ -80,19 +80,17 @@ fn classify(
     }
     if consumers.len() == 1
         && consumers.iter().all(|name| {
-            context
-                .find_role_config(name)
-                .and_then(|config| config.role)
-                == Some(Role::Impl)
-                && context
-                    .workspace
-                    .members
-                    .iter()
-                    .find(|candidate| &candidate.name == name)
-                    .is_some_and(|candidate| {
-                        candidate.directory.rsplit_once('/').map(|pair| pair.0)
-                            == member.directory.rsplit_once('/').map(|pair| pair.0)
-                    })
+            context.find_role_config(name).is_some_and(|config| {
+                matches!(config.role, Some(Role::Impl | Role::Ui | Role::Technology))
+            }) && context
+                .workspace
+                .members
+                .iter()
+                .find(|candidate| &candidate.name == name)
+                .is_some_and(|candidate| {
+                    candidate.directory.rsplit_once('/').map(|pair| pair.0)
+                        == member.directory.rsplit_once('/').map(|pair| pair.0)
+                })
         })
     {
         "CANDIDATE"
@@ -142,12 +140,13 @@ pub(crate) fn build_api_ownership(context: &RuleContext) -> ApiOwnershipReport {
     let mut rows = Vec::new();
     let blind_spots = context.name_index().has_blind_spots;
     for (ordinal, index) in context.indexes.iter().enumerate() {
-        if !matches!(
-            context
-                .find_role_config(&index.crate_name)
-                .and_then(|config| config.role),
-            Some(Role::Api | Role::CoreApi | Role::Contract | Role::StorageContract)
-        ) {
+        let is_api_owner = context
+            .find_role_config(&index.crate_name)
+            .is_some_and(|config| {
+                config.role == Some(Role::Api)
+                    || (config.role == Some(Role::Core) && !config.platform)
+            });
+        if !is_api_owner {
             continue;
         }
         let Some(member) = context

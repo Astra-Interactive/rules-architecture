@@ -3,7 +3,7 @@ resolver = "3"
 members = ["modules/billing/sqlx"]
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
+prefix = "acme"
 
 [workspace.lints.rust]
 unreachable_pub = "warn"

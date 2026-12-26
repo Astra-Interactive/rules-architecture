@@ -115,13 +115,12 @@ internal class KindNameInPackage(config: Config) : Rule(config, DESCRIPTION), Re
                 name = name,
                 segments = segments
             )
-            (
-                platformService ?: serviceWordViolation(
-                    classOrObject = classOrObject,
-                    name = name,
-                    segments = segments
-                )
-            )?.let(::add)
+            val serviceFailure = platformService ?: serviceWordViolation(
+                classOrObject = classOrObject,
+                name = name,
+                segments = segments
+            )
+            serviceFailure?.let(::add)
             repositoryNameViolation(
                 classOrObject = classOrObject,
                 name = name,

@@ -1,1 +1,1 @@
-modules/sample/Cargo.toml:7: `implementation-access` is "all": expected one of siblings, none
+modules/sample/Cargo.toml:7: `implementation-access` was removed: a `ui` crate may always depend on its sibling `impl` crate

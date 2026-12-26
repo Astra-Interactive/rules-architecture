@@ -24,7 +24,7 @@ internal class KindImportDirectionRoleKindTest {
     }
 
     @Test
-    fun GIVEN_role_kind_importing_every_kind_WHEN_checked_THEN_accepts_model_util_and_role_kinds_only(
+    fun GIVEN_role_kind_importing_every_kind_WHEN_checked_THEN_accepts_model_contract_util_and_role_kinds_only(
         @TempDir
         directory: File
     ) {
@@ -46,7 +46,7 @@ internal class KindImportDirectionRoleKindTest {
                 """
             )
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 rootPackage = "x.vote",
                 vocabulary = ROLE_KIND_WORDS
             )
@@ -55,7 +55,6 @@ internal class KindImportDirectionRoleKindTest {
 
         assertEquals(
             listOf(
-                "x.vote.vote.api.VoteRepository",
                 "x.vote.vote.command.VoteCommand",
                 "x.vote.vote.di.VoteModule",
                 "x.vote.vote.file.FileVoteRepository",
@@ -64,9 +63,49 @@ internal class KindImportDirectionRoleKindTest {
             violations.map(Violation::subject).sorted()
         )
         assertEquals(
-            "'vote/limiter' must not import x.vote.vote.api.VoteRepository from 'vote/api': " +
-                "a role kind depends on model, util, role only.",
-            violations.first { violation -> violation.subject == "x.vote.vote.api.VoteRepository" }.message
+            "'vote/limiter' must not import x.vote.vote.usecase.CastVoteUseCase from 'vote/usecase': " +
+                "a role kind depends on model, contract, util, role only.",
+            violations.first { violation -> violation.subject == "x.vote.vote.usecase.CastVoteUseCase" }.message
+        )
+    }
+
+    @Test
+    fun GIVEN_decorator_package_WHEN_checked_THEN_accepts_model_contract_util_role_and_own_decorator_only(
+        @TempDir
+        directory: File
+    ) {
+        val sources = SourceTree(directory)
+            .withVoteKinds()
+            .main(
+                "x.vote.vote.decorator/RetryingVoteRepository.kt",
+                """
+                import x.vote.vote.api.VoteRepository
+                import x.vote.vote.file.FileVoteRepository
+                import x.vote.vote.model.Vote
+                import x.vote.vote.registry.VoteRegistry
+                import x.vote.vote.util.isRecent
+
+                internal class RetryingVoteRepository : VoteRepository
+                """
+            )
+            .main(
+                "x.vote.vote.decorator/VoteRepositoryExt.kt",
+                """
+                import x.vote.vote.api.VoteRepository
+                import x.vote.vote.decorator.RetryingVoteRepository
+
+                fun VoteRepository.withRetry(): VoteRepository = RetryingVoteRepository()
+                """
+            )
+            .load(
+                UnitKind.IMPL,
+                rootPackage = "x.vote",
+                vocabulary = ROLE_KIND_WORDS
+            )
+
+        assertEquals(
+            listOf("x.vote.vote.file.FileVoteRepository"),
+            KindImportDirection().check(sources).map(Violation::subject)
         )
     }
 
@@ -93,7 +132,7 @@ internal class KindImportDirectionRoleKindTest {
             )
         }
         val sources = tree.load(
-            UnitKind.CONTEXT,
+            UnitKind.IMPL,
             rootPackage = "x.vote",
             vocabulary = ROLE_KIND_WORDS
         )
@@ -127,7 +166,7 @@ internal class KindImportDirectionRoleKindTest {
                 "class JailModule"
             )
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 unitPath = ":jail",
                 vocabulary = ROLE_KIND_WORDS
             )

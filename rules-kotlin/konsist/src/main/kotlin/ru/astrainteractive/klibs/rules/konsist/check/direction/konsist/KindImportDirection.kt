@@ -68,6 +68,7 @@ internal class KindImportDirection : ArchitectureCheck {
             Kind.THEME -> setOf(Kind.MODEL, Kind.THEME)
             Kind.ROLE -> setOf(
                 Kind.MODEL,
+                Kind.CONTRACT,
                 Kind.UTIL,
                 Kind.ROLE
             )
@@ -75,56 +76,67 @@ internal class KindImportDirection : ArchitectureCheck {
         }
     }
 
-    private fun isScreen(placement: Placement): Boolean {
-        return placement.kindWord == Kind.COMPOSABLE_WORD && placement.subKind == SCREEN_SUB_KIND
-    }
-
-    private fun isRouterImplementation(from: Placement, fromKind: Kind): Boolean {
-        return fromKind == Kind.IMPLEMENTATION && ROUTER_CONCEPT in from.concepts
-    }
-
-    private fun isUiKind(placement: Placement): Boolean {
-        return placement.kind == Kind.ENTRY_POINT && placement.kindWord !in PLATFORM_INVOKED_WORDS
-    }
-
-    private fun isScreenHost(from: Placement, fromKind: Kind): Boolean {
-        if (fromKind == Kind.DI || isScreen(from) || isRouterImplementation(from, fromKind)) return true
-        return from.subKind == null && from.kindWord == COMPONENT_WORD
-    }
-
-    private fun isAllowedUiImport(from: Placement, fromKind: Kind, to: Placement): Boolean {
-        if (!isUiKind(to)) return false
-        return isUiKind(from) || isRouterImplementation(from, fromKind)
-    }
-
-    private fun isTechnologyStorage(sources: UnitSources, to: Placement): Boolean {
-        if (sources.kind != UnitKind.TECHNOLOGY) return false
-        val segments = to.concepts + listOfNotNull(to.kindWord) + to.below
-        return segments.any { segment -> segment in TECHNOLOGY_STORAGE_WORDS }
-    }
-
-    private fun technologyPackage(sources: UnitSources, placement: Placement): List<String>? {
-        val segments = placement.concepts + listOfNotNull(placement.kindWord) + placement.below
-        val index = segments.indexOfLast { segment ->
-            isTechnologyName(segment) || segment in sources.layout.vocabulary.technologyWords
+    private class DirectionPolicy(private val sources: UnitSources) {
+        fun isScreen(placement: Placement): Boolean {
+            return placement.kindWord == Kind.COMPOSABLE_WORD && placement.subKind == SCREEN_SUB_KIND
         }
-        return if (index < 0) null else segments.take(index + 1)
+
+        private fun isRouterImplementation(from: Placement, fromKind: Kind): Boolean {
+            return fromKind == Kind.IMPLEMENTATION && ROUTER_CONCEPT in from.concepts
+        }
+
+        private fun isUiKind(placement: Placement): Boolean {
+            return placement.kind == Kind.ENTRY_POINT && placement.kindWord !in PLATFORM_INVOKED_WORDS
+        }
+
+        fun isScreenHost(from: Placement, fromKind: Kind): Boolean {
+            if (fromKind == Kind.DI || isScreen(from) || isRouterImplementation(from, fromKind)) return true
+            return from.subKind == null && from.kindWord == COMPONENT_WORD
+        }
+
+        fun isAllowedUiImport(from: Placement, fromKind: Kind, to: Placement): Boolean {
+            if (!isUiKind(to)) return false
+            return isUiKind(from) || isRouterImplementation(from, fromKind)
+        }
+
+        fun isTechnologyStorage(to: Placement): Boolean {
+            if (sources.kind != UnitKind.TECHNOLOGY) return false
+            val segments = to.concepts + listOfNotNull(to.kindWord) + to.below
+            return segments.any { segment -> segment in TECHNOLOGY_STORAGE_WORDS }
+        }
+
+        private fun technologyPackage(placement: Placement): List<String>? {
+            val segments = placement.concepts + listOfNotNull(placement.kindWord) + placement.below
+            val index = segments.indexOfLast { segment ->
+                isTechnologyName(segment) || segment in sources.layout.vocabulary.technologyWords
+            }
+            return if (index < 0) null else segments.take(index + 1)
+        }
+
+        fun isOwnTechnologyImplementation(from: Placement, to: Placement): Boolean {
+            val isPlatformUnit = sources.context.platform &&
+                (sources.kind == UnitKind.IMPL || sources.kind == UnitKind.CORE)
+            if (from == to || sources.kind == UnitKind.TECHNOLOGY || isPlatformUnit) return true
+            val technology = technologyPackage(from) ?: return false
+            return technology == technologyPackage(to)
+        }
     }
 
-    private fun isOwnTechnologyImplementation(sources: UnitSources, from: Placement, to: Placement): Boolean {
-        if (from == to || sources.kind in TECHNOLOGY_ROLE_UNITS) return true
-        val technology = technologyPackage(sources, from) ?: return false
-        return technology == technologyPackage(sources, to)
-    }
-
-    private fun findScreenMessage(from: Placement, fromKind: Kind, to: Placement, importedName: String): String? {
-        if (!isScreen(to) || isScreenHost(from, fromKind)) return null
+    private fun findScreenMessage(
+        policy: DirectionPolicy,
+        from: Placement,
+        fromKind: Kind,
+        to: Placement,
+        importedName: String
+    ): String? {
+        if (!policy.isScreen(to) || policy.isScreenHost(from, fromKind)) return null
         return "${from.describe()} must not import $importedName from ${to.describe()}: a screen is used only by " +
             "what hosts or opens it, another screen, a component's Render(), a router or di."
     }
 
     private fun findKindMessage(
         sources: UnitSources,
+        policy: DirectionPolicy,
         from: Placement,
         fromKind: Kind,
         to: Placement,
@@ -133,23 +145,16 @@ internal class KindImportDirection : ArchitectureCheck {
         val toKind = to.kind ?: return null
         if (toKind in allowedTargets(fromKind)) return null
         val isImplementation = fromKind == Kind.IMPLEMENTATION && toKind == Kind.IMPLEMENTATION
-        if (isImplementation && isOwnTechnologyImplementation(sources, from, to)) return null
-        if (fromKind == Kind.UTIL && isTechnologyStorage(sources, to)) return null
+        if (isImplementation && policy.isOwnTechnologyImplementation(from, to)) return null
+        if (fromKind == Kind.UTIL && policy.isTechnologyStorage(to)) return null
         val isContractData = sources.contractDataTypes.any { name ->
             importedName == name || importedName.startsWith("$name.")
         }
         if (fromKind == Kind.UTIL && isContractData) return null
-        val isUiImport = isAllowedUiImport(
-            from,
-            fromKind,
-            to
-        )
-        if (isUiImport) return null
+        if (policy.isAllowedUiImport(from, fromKind, to)) return null
         val kindName = fromKind.name.lowercase().replace('_', ' ')
         val article = if (kindName.first() in VOWELS) "an" else "a"
-        val hasRoleKinds = sources.layout.vocabulary.roleKinds.isNotEmpty()
-        val listedTargets = if (hasRoleKinds) allowedTargets(fromKind) else allowedTargets(fromKind) - Kind.ROLE
-        val allowed = listedTargets.joinToString { kind -> kind.name.lowercase().replace('_', ' ') }
+        val allowed = allowedTargets(fromKind).joinToString { kind -> kind.name.lowercase().replace('_', ' ') }
         val ownTechnology = if (isImplementation) {
             ", and on the implementations of its own technology package or unit"
         } else {
@@ -157,6 +162,23 @@ internal class KindImportDirection : ArchitectureCheck {
         }
         return "${from.describe()} must not import $importedName from ${to.describe()}: " +
             "$article $kindName kind depends on $allowed only$ownTechnology."
+    }
+
+    private fun resolveTarget(
+        sources: UnitSources,
+        fromKind: Kind,
+        importedName: String,
+        projectInterfaces: Set<String>
+    ): Placement? {
+        val targetPackage = sources.packageOfImport(importedName) ?: return null
+        val placement = sources.layout.placementOf(targetPackage) ?: return null
+        val isContractHome = placement.kindWord in STATE_HOLDER_WORDS || placement.kind == Kind.USECASE
+        val isUsecaseCall = fromKind == Kind.USECASE && placement.kind == Kind.USECASE
+        return if (isContractHome && !isUsecaseCall && importedName in projectInterfaces) {
+            placement.copy(kind = Kind.CONTRACT)
+        } else {
+            placement
+        }
     }
 
     private fun checkFile(
@@ -167,30 +189,30 @@ internal class KindImportDirection : ArchitectureCheck {
     ): List<Violation> {
         val from = sources.placementOf(file) ?: return emptyList()
         val fromKind = from.kind ?: return emptyList()
+        val policy = DirectionPolicy(sources)
         return references.mapNotNull { importedName ->
             if (fromKind == Kind.FAKE && file.isRequiredOverrideReference(importedName, projectInterfaces)) {
                 return@mapNotNull null
             }
-            val targetPackage = sources.packageOfImport(importedName) ?: return@mapNotNull null
-            val placement = sources.layout.placementOf(targetPackage) ?: return@mapNotNull null
-            val isContractHome = placement.kindWord in STATE_HOLDER_WORDS || placement.kind == Kind.USECASE
-            val isUsecaseCall = fromKind == Kind.USECASE && placement.kind == Kind.USECASE
-            val to = if (isContractHome && !isUsecaseCall && importedName in projectInterfaces) {
-                placement.copy(kind = Kind.CONTRACT)
-            } else {
-                placement
-            }
+            val to = resolveTarget(
+                sources,
+                fromKind,
+                importedName,
+                projectInterfaces
+            ) ?: return@mapNotNull null
             val isFactoryParameter = fromKind == Kind.CONTRACT &&
                 to.kind == Kind.CONTRACT &&
                 file.isFactoryParameterOnly(importedName)
             if (isFactoryParameter) return@mapNotNull null
             val message = findScreenMessage(
+                policy,
                 from,
                 fromKind,
                 to,
                 importedName
             ) ?: findKindMessage(
                 sources,
+                policy,
                 from,
                 fromKind,
                 to,
@@ -286,13 +308,6 @@ internal class KindImportDirection : ArchitectureCheck {
             "route",
             "service",
             "warmup"
-        )
-
-        @JvmField
-        val TECHNOLOGY_ROLE_UNITS = setOf(
-            UnitKind.TECHNOLOGY,
-            UnitKind.PLATFORM,
-            UnitKind.CORE_PLATFORM
         )
 
         @JvmField

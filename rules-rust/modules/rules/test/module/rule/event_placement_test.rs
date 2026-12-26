@@ -15,9 +15,10 @@ fn given_external_event_impl_when_checked_then_exempts_only_platform_event_types
     let mut context = read_code_context(
         "mod event { use tokio::HostEvent as External; struct PlayerEvent; type Alias = PlayerEvent; impl External for Alias {} }",
     );
-    context.project_config.crates[0].role = Some(Role::Platform);
+    context.project_config.crates[0].role = Some(Role::Impl);
+    context.project_config.crates[0].platform = true;
     assert_placement_findings(&EventPlacement, "EventPlacement", &context, &[]);
-    context.project_config.crates[0].role = Some(Role::Context);
+    context.project_config.crates[0].platform = false;
     assert_placement_findings(
         &EventPlacement,
         "EventPlacement",
@@ -27,7 +28,8 @@ fn given_external_event_impl_when_checked_then_exempts_only_platform_event_types
     let mut context = read_code_context(
         "mod api { trait HostContract {} } mod event { struct PlayerEvent; impl crate::api::HostContract for PlayerEvent {} }",
     );
-    context.project_config.crates[0].role = Some(Role::Platform);
+    context.project_config.crates[0].role = Some(Role::Impl);
+    context.project_config.crates[0].platform = true;
     assert_placement_findings(
         &EventPlacement,
         "EventPlacement",
@@ -43,7 +45,7 @@ fn given_unsplit_unit_that_depends_on_a_platform_crate_when_checked_then_its_hos
  {
     let context = read_import_context(
         UNSPLIT_EVENT_SOURCE,
-        Role::Context,
+        Role::Impl,
         &["host"],
         &[],
         "platform-plugin",
@@ -60,7 +62,7 @@ fn given_unsplit_unit_that_depends_on_a_platform_crate_when_checked_then_its_hos
 fn given_unit_that_holds_no_platform_when_checked_then_the_host_event_reports() {
     let context = read_import_context(
         UNSPLIT_EVENT_SOURCE,
-        Role::Context,
+        Role::Impl,
         &[],
         &[],
         "platform-plugin",
@@ -86,7 +88,7 @@ fn given_unit_that_holds_no_platform_when_checked_then_the_host_event_reports() 
     );
     let mut context = read_import_context(
         UNSPLIT_EVENT_SOURCE,
-        Role::Context,
+        Role::Impl,
         &["host"],
         &[],
         "platform-plugin",
@@ -107,7 +109,8 @@ fn given_platform_event_whose_host_trait_is_derived_when_checked_then_only_the_p
     let mut context = read_code_context(
         "mod event {\n    use vendor::Event;\n    #[derive(Event)]\n    struct PlayerJoinEvent(u32);\n    #[derive(Debug, Clone)]\n    struct PlayerQuitEvent(u32);\n}",
     );
-    context.project_config.crates[0].role = Some(Role::Platform);
+    context.project_config.crates[0].role = Some(Role::Impl);
+    context.project_config.crates[0].platform = true;
     assert_placement_findings(
         &EventPlacement,
         "EventPlacement",
@@ -121,7 +124,8 @@ fn given_platform_words_when_event_derives_or_implements_a_non_host_trait_then_r
     let mut context = read_code_context(
         "mod event {\n    use serde::Serialize;\n    use vendor::Event;\n    #[derive(Serialize)]\n    struct PlayerJailedEvent(u32);\n    #[derive(Event, Serialize)]\n    struct PlayerJoinEvent(u32);\n    struct PlayerQuitEvent(u32);\n    impl tokio::Marker for PlayerQuitEvent {}\n    struct PlayerMoveEvent(u32);\n    impl vendor::HostEvent for PlayerMoveEvent {}\n}",
     );
-    context.project_config.crates[0].role = Some(Role::Platform);
+    context.project_config.crates[0].role = Some(Role::Impl);
+    context.project_config.crates[0].platform = true;
     context.project_config.platform_words = vec!["vendor".to_owned()];
     assert_placement_findings(
         &EventPlacement,
@@ -145,7 +149,8 @@ fn read_platform_context_with_workspace_provider() -> RuleContext {
         "pub trait HostSignal {}\n#[proc_macro_derive(Event)]\npub fn derive_event() {}",
         "case_provider",
     );
-    context.project_config.crates[0].role = Some(Role::Platform);
+    context.project_config.crates[0].role = Some(Role::Impl);
+    context.project_config.crates[0].platform = true;
     context
 }
 
@@ -181,7 +186,7 @@ fn given_event_named_type_outside_model_when_checked_then_the_message_names_the_
     let mut context = read_code_context(
         "mod packet { pub struct GameEvent { pub event: u8 } }\nmod chat { pub enum ClickEvent { Open } }",
     );
-    context.project_config.crates[0].role = Some(Role::Context);
+    context.project_config.crates[0].role = Some(Role::Impl);
     let findings = EventPlacement.check(&context);
     assert_eq!(2, findings.len(), "{findings:?}");
     for finding in &findings {

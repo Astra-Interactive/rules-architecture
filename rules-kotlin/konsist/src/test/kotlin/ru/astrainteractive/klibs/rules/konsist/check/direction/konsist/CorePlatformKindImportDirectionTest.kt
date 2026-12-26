@@ -36,9 +36,10 @@ internal class CorePlatformKindImportDirectionTest {
             .main("x.core.item.di/ItemModule.kt", "class ItemModule")
             .main("x.core.item.usecase/LoadItemUseCase.kt", "class LoadItemUseCase")
             .load(
-                UnitKind.CORE_PLATFORM,
+                UnitKind.CORE,
                 rootPackage = "x.core",
-                unitPath = ":modules:core:bukkit"
+                unitPath = ":modules:core:bukkit",
+                platform = true
             )
 
         assertEquals(
@@ -67,9 +68,10 @@ internal class CorePlatformKindImportDirectionTest {
             )
         }
         val sources = tree.load(
-            UnitKind.CORE_PLATFORM,
+            UnitKind.CORE,
             rootPackage = "x.core",
-            unitPath = ":modules:core:bukkit"
+            unitPath = ":modules:core:bukkit",
+            platform = true
         )
 
         assertEquals(

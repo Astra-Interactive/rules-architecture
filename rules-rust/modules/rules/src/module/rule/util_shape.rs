@@ -314,7 +314,9 @@ impl Rule for UtilShape {
                     continue;
                 }
                 let kind = find_kind_name(context, ordinal, implementation.module);
-                if kind == "util" || extensions.iter().any(|word| word == kind) {
+                if ["util", "decorator"].contains(&kind)
+                    || extensions.iter().any(|word| word == kind)
+                {
                     continue;
                 }
                 if declares_type_elsewhere(index, implementation) {

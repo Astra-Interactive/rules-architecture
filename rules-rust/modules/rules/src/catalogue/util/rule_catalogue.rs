@@ -1,6 +1,7 @@
 use crate::catalogue::model::AnchorKinds;
 use crate::catalogue::model::CatalogueEntry;
 use crate::catalogue::model::RetiredRule;
+use crate::catalogue::util::list_retired_rules;
 
 const NONE: u8 = 0;
 const NODE: u8 = 1;
@@ -34,25 +35,10 @@ fn build_entry(
     }
 }
 
-fn build_retired_rule(id: &'static str, replacement: &'static str) -> RetiredRule {
-    RetiredRule {
-        id,
-        replacement: Some(replacement),
-    }
-}
-
-fn build_unreplaced_rule(id: &'static str) -> RetiredRule {
-    RetiredRule {
-        id,
-        replacement: None,
-    }
-}
-
 fn build_workspace_entries() -> Vec<CatalogueEntry> {
     vec![
         build_entry("LintConfig", 1, NONE, false),
         build_entry("RootSources", 1, WORKSPACE, false),
-        build_entry("UnitReadme", 1, CRATE, false),
         build_entry("NestedUnit", 1, CRATE, false),
         build_entry("ContainerSources", 1, WORKSPACE, false),
         build_entry("UnitPath", 1, CRATE, false),
@@ -69,7 +55,6 @@ fn build_workspace_entries() -> Vec<CatalogueEntry> {
         build_entry("UnitDependency", 2, EDGE, false),
         build_entry("ApiUnitDependency", 3, EDGE, false),
         build_entry("TechnologyDependency", 3, EDGE, false),
-        build_entry("PluginImplUnit", 3, CRATE, false),
         build_entry("ApiUnitPlatformDependency", 3, EDGE, true),
         build_entry("PlatformDependencyTable", 3, EDGE, false),
         build_entry("DocHiddenUse", 4, NODE, false),
@@ -95,9 +80,8 @@ fn build_module_entries() -> Vec<CatalogueEntry> {
         build_entry("UseCaseShape", 2, NODE, false),
         build_entry("UseCaseAbstraction", 3, NODE, false),
         build_entry("UtilShape", 2, NODE, false),
+        build_entry("UtilComplexity", 2, NODE, false),
         build_entry("UtilFileName", 1, NODE | MODULE, false),
-        build_entry("UtilFunctionAsExtension", 2, NODE, false),
-        build_entry("PluralPackageName", 2, MODULE, false),
         build_entry("DiPlacement", 2, NODE | MODULE, false),
         build_entry("RootModulePlacement", 2, NODE, false),
         build_entry("EntryPointShape", 2, NODE | MODULE, false),
@@ -107,8 +91,6 @@ fn build_module_entries() -> Vec<CatalogueEntry> {
         build_entry("ContractUnitShape", 3, NODE, false),
         build_entry("ErrorPlacement", 2, NODE, false),
         build_entry("EnumFamilyFile", 2, NODE, false),
-        build_entry("NestedDataStruct", 4, NODE, false),
-        build_entry("NestedEnum", 4, NODE, false),
         build_entry("FakePlacement", 1, NODE | CRATE, false),
         build_entry("InMemoryPlacement", 2, NODE, false),
         build_entry("ImplPlacement", 2, NODE, false),
@@ -130,9 +112,6 @@ fn build_module_entries() -> Vec<CatalogueEntry> {
 fn build_code_style_entries() -> Vec<CatalogueEntry> {
     vec![
         build_entry("ForbiddenComment", 1, NONE, false),
-        build_entry("ClosureParameterName", 1, NODE, false),
-        build_entry("ExplicitItName", 1, NODE, false),
-        build_entry("FunctionVerb", 1, NODE, false),
         build_entry("VerbReturnType", 4, NODE, false),
         build_entry("ImplementationName", 1, NODE, false),
         build_entry("RolelessTypeName", 2, NODE, false),
@@ -141,7 +120,6 @@ fn build_code_style_entries() -> Vec<CatalogueEntry> {
         build_entry("TestFunctionName", 1, NODE, false),
         build_entry("CallbackDeclaration", 2, NODE, false),
         build_entry("DeclarationOrder", 1, NODE, false),
-        build_entry("CalleeBeforeCaller", 1, NODE, false),
         build_entry("OneTypeFamilyPerFile", 1, NODE | MODULE, false),
         build_entry("ConstantOutsideImpl", 1, NODE, false),
         build_entry("NamespaceType", 2, NODE, false),
@@ -151,16 +129,6 @@ fn build_code_style_entries() -> Vec<CatalogueEntry> {
         build_entry("WildcardImport", 1, NODE, false),
         build_entry("PlatformFileSuffix", 2, NODE, false),
         build_entry("RustdocHtmlTag", 2, NODE, false),
-        build_entry("RustdocFiller", 2, NODE, false),
-        build_entry("BooleanOperatorWrapping", 2, NODE, false),
-        build_entry("TypeAliasOnOneLine", 2, NODE, false),
-        build_entry("InitializerOnDeclarationLine", 2, NODE, false),
-        build_entry("ClosureSingleIfGuard", 2, NODE, false),
-        build_entry("FunctionSingleIfGuard", 4, NODE, false),
-        build_entry("OperatorBeforeTrailingCall", 2, NODE, false),
-        build_entry("TrivialClosurePath", 4, NODE, false),
-        build_entry("ReassignedLocal", 2, NODE, false),
-        build_entry("SingleUsePrivateFunction", 2, NODE, false),
         build_entry("ImportOrdering", 1, NODE, false),
         build_entry("BlockOnOutsideBoundary", 2, NODE, false),
         build_entry("BlockOnInTest", 2, NODE, false),
@@ -217,37 +185,6 @@ fn build_meta_entries() -> Vec<CatalogueEntry> {
     ]
 }
 
-fn build_retired_rules() -> Vec<RetiredRule> {
-    vec![
-        build_retired_rule("ActualFileSuffix", "PlatformFileSuffix"),
-        build_retired_rule("CallbackFlowShape", "CallbackBridgeShape"),
-        build_retired_rule("ClockSystemOutsideDi", "SystemClockOutsideDi"),
-        build_retired_rule("CompanionFactoryFunction", "AssociatedFactoryFunction"),
-        build_retired_rule("ConstantOutsideCompanion", "ConstantOutsideImpl"),
-        build_retired_rule("DataClassContainsFunctions", "ModelContainsFunctions"),
-        build_retired_rule("DataClassDefaultValue", "StructDefaultValue"),
-        build_retired_rule("DataClassShouldBeImmutable", "ModelShouldBeImmutable"),
-        build_retired_rule("GlobalCoroutineUsage", "DetachedTask"),
-        build_retired_rule("ImplicitItParameter", "ClosureParameterName"),
-        build_retired_rule("ImpureUpdateLambda", "ImpureUpdateClosure"),
-        build_retired_rule("KDocFiller", "RustdocFiller"),
-        build_retired_rule("KDocHtmlTag", "RustdocHtmlTag"),
-        build_retired_rule("LambdaSingleIfGuard", "ClosureSingleIfGuard"),
-        build_retired_rule("LocalOrInnerClass", "LocalItem"),
-        build_retired_rule("NamespaceObject", "NamespaceType"),
-        build_retired_rule("NestedDataClass", "NestedDataStruct"),
-        build_retired_rule("RedundantVisibilityModifier", "VisibilityTier"),
-        build_retired_rule("RolelessClassName", "RolelessTypeName"),
-        build_retired_rule("RunBlockingInTest", "BlockOnInTest"),
-        build_retired_rule("RunBlockingOutsideBoundary", "BlockOnOutsideBoundary"),
-        build_retired_rule("SealedFamilyFile", "EnumFamilyFile"),
-        build_unreplaced_rule("ShellAutomation"),
-        build_retired_rule("StateFlowTimeout", "WatchTimeout"),
-        build_retired_rule("TrivialLambdaReference", "TrivialClosurePath"),
-        build_unreplaced_rule("XtaskAlias"),
-    ]
-}
-
 pub(crate) fn find_catalogue_entry(id: &str) -> Option<CatalogueEntry> {
     [
         build_workspace_entries(),
@@ -262,5 +199,5 @@ pub(crate) fn find_catalogue_entry(id: &str) -> Option<CatalogueEntry> {
 }
 
 pub(crate) fn find_retired_rule(id: &str) -> Option<RetiredRule> {
-    build_retired_rules().into_iter().find(|rule| rule.id == id)
+    list_retired_rules().into_iter().find(|rule| rule.id == id)
 }

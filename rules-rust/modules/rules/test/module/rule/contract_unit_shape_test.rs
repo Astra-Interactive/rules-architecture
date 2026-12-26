@@ -23,8 +23,8 @@ fn given_phase3_role_fixtures_when_checked_then_exact_wrong_sites_report_and_cor
     assert_eq!(
         actual,
         [
-            "modules/sample/src/model/invoice.rs:1 case_sample::model::Invoice",
-            "modules/sample/src/model/invoice.rs:2 case_sample::model::compute_value"
+            "modules/contract/src/model/invoice.rs:1 case_contract::model::Invoice",
+            "modules/contract/src/model/invoice.rs:2 case_contract::model::compute_value"
         ]
     );
     let context =
@@ -40,7 +40,9 @@ fn given_wire_types_and_function_bodies_when_checked_then_derives_and_data_only_
         &[],
     );
     assert!(ContractUnitShape.check(&context).is_empty());
-    context.project_config.crates[0].role = Some(Role::Contract);
+    context.project_config.crates[0].role = Some(Role::Api);
+    assert!(ContractUnitShape.check(&context).is_empty());
+    context.workspace.members[0].directory = "modules/wire/contract".to_owned();
     let mut subjects: Vec<String> = ContractUnitShape
         .check(&context)
         .iter()
@@ -59,7 +61,8 @@ fn given_wire_types_and_function_bodies_when_checked_then_derives_and_data_only_
         "mod model { #[derive(serde::Serialize, serde::Deserialize)] struct Invoice; const ROUTE: &str = \"invoice\"; }",
         &[],
     );
-    context.project_config.crates[0].role = Some(Role::Contract);
+    context.project_config.crates[0].role = Some(Role::Api);
+    context.workspace.members[0].directory = "modules/wire/contract".to_owned();
     assert!(ContractUnitShape.check(&context).is_empty());
 }
 
@@ -69,7 +72,8 @@ fn given_abstract_trait_in_contract_crate_when_checked_then_the_trait_is_reporte
         "mod model { #[derive(serde::Serialize, serde::Deserialize)] struct Invoice; trait Contract { fn invoke(&self); } }",
         &[],
     );
-    context.project_config.crates[0].role = Some(Role::Contract);
+    context.project_config.crates[0].role = Some(Role::Api);
+    context.workspace.members[0].directory = "modules/wire/contract".to_owned();
     let findings = ContractUnitShape.check(&context);
     let subjects: Vec<_> = findings
         .iter()
@@ -84,7 +88,8 @@ fn given_non_serde_derives_in_contract_crate_when_checked_then_the_wire_type_is_
         "mod model { #[derive(serde::Serialize, serde::Deserialize)] struct Invoice; #[derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize)] struct InvoiceDto { id: u64 } }",
         &[],
     );
-    context.project_config.crates[0].role = Some(Role::Contract);
+    context.project_config.crates[0].role = Some(Role::Api);
+    context.workspace.members[0].directory = "modules/wire/contract".to_owned();
     let findings = ContractUnitShape.check(&context);
     let subjects: Vec<_> = findings
         .iter()
@@ -99,7 +104,8 @@ fn given_alias_union_and_static_in_contract_crate_when_checked_then_each_is_repo
         "mod model { #[derive(serde::Serialize, serde::Deserialize)] struct Invoice; pub type WireHook = Box<dyn Fn(u32) -> u32 + Send>; pub union RawWire { pub bits: u32, pub value: f32 } pub static SEQUENCE: u32 = 0; pub const INVOICE_ROUTE: &str = \"/invoice\"; }",
         &[],
     );
-    context.project_config.crates[0].role = Some(Role::Contract);
+    context.project_config.crates[0].role = Some(Role::Api);
+    context.workspace.members[0].directory = "modules/wire/contract".to_owned();
     let findings = ContractUnitShape.check(&context);
     let subjects: Vec<_> = findings
         .iter()

@@ -7,7 +7,7 @@ use crate::workspace::util::parse_toml_file;
 fn given_public_reexport_across_kinds_when_checked_then_only_the_kind_own_file_export_is_exempt() {
     let context = read_import_context(
         "mod model { pub(crate) use crate::api::Contract; } mod api { pub trait Contract {} }",
-        Role::Context,
+        Role::Impl,
         &[],
         &[],
         "app",
@@ -26,7 +26,7 @@ fn given_a_unit_returning_business_contract_when_checked_then_registration_shape
  {
     let context = read_import_context(
         "mod api { pub trait ClearCache { fn clear(&self); } } mod usecase { fn invoke(cache:&dyn crate::api::ClearCache) { cache.clear(); } }",
-        Role::Context,
+        Role::Impl,
         &[],
         &[],
         "app",
@@ -46,11 +46,20 @@ fn given_a_known_framework_registration_trait_in_mixed_core_when_used_from_domai
     let mut context = crate::test::source::util::read_resolution_context();
     context.project_config.platform_words = vec!["framework".to_owned()];
     for config in &mut context.project_config.crates {
-        config.role = Some(match config.name.as_str() {
-            "digest-package" => Role::Core,
-            "framework-context" => Role::Platform,
-            _ => Role::Impl,
-        });
+        match config.name.as_str() {
+            "digest-package" => {
+                config.role = Some(Role::Core);
+                config.platform = false;
+            }
+            "framework-context" => {
+                config.role = Some(Role::Impl);
+                config.platform = true;
+            }
+            _ => {
+                config.role = Some(Role::Impl);
+                config.platform = false;
+            }
+        }
     }
     let findings = KindImportDirection.check(&context);
     assert_eq!(1, findings.len(), "{findings:?}");
@@ -125,7 +134,7 @@ fn given_inside_unit_kind_rows_when_checked_then_each_restricted_row_has_allowed
             let source = format!(
                 "mod left {{ mod {source} {{ fn call() {{ crate::right::{target}::Target; }} }} }} mod right {{ mod {target} {{ pub struct Target; }} }}"
             );
-            let context = read_import_context(&source, Role::Context, &[], &[], "app");
+            let context = read_import_context(&source, Role::Impl, &[], &[], "app");
             assert_eq!(
                 KindImportDirection.check(&context).len(),
                 expected,
@@ -141,13 +150,7 @@ fn given_inside_unit_kind_rows_when_checked_then_each_restricted_row_has_allowed
         );
         assert!(
             KindImportDirection
-                .check(&read_import_context(
-                    &source,
-                    Role::Context,
-                    &[],
-                    &[],
-                    "app"
-                ))
+                .check(&read_import_context(&source, Role::Impl, &[], &[], "app"))
                 .is_empty()
         );
     }
@@ -156,26 +159,24 @@ fn given_inside_unit_kind_rows_when_checked_then_each_restricted_row_has_allowed
 #[test]
 fn given_technology_unit_helpers_when_checked_then_util_can_use_technology_data_but_domain_models_remain_restricted()
  {
-    for role in [Role::Technology, Role::Platform, Role::CorePlatform] {
+    for (role, platform) in [
+        (Role::Technology, false),
+        (Role::Impl, true),
+        (Role::Core, true),
+    ] {
         for target in ["table", "entity", "database"] {
             let source = format!(
                 "mod util {{ fn call() {{ crate::{target}::Target; }} }} mod {target} {{ pub struct Target; }}"
             );
+            let mut allowed = read_import_context(&source, role, &[], &[], "app");
+            allowed.project_config.crates[0].platform = platform;
             assert!(
-                KindImportDirection
-                    .check(&read_import_context(&source, role, &[], &[], "app"))
-                    .is_empty(),
-                "{role:?}/{target}"
+                KindImportDirection.check(&allowed).is_empty(),
+                "{role:?} platform={platform}/{target}"
             );
             assert_eq!(
                 KindImportDirection
-                    .check(&read_import_context(
-                        &source,
-                        Role::Context,
-                        &[],
-                        &[],
-                        "app"
-                    ))
+                    .check(&read_import_context(&source, Role::Impl, &[], &[], "app"))
                     .len(),
                 1
             );
@@ -191,7 +192,7 @@ fn given_technology_unit_helpers_when_checked_then_util_can_use_technology_data_
     assert_eq!(KindImportDirection.check(&context).len(), 1);
     let context = read_import_context(
         "mod file { mod table { pub struct Row; } fn call() { self::table::Row; } }",
-        Role::Context,
+        Role::Impl,
         &[],
         &[],
         "app",
@@ -264,7 +265,8 @@ fn given_restricted_visibility_in_platform_model_when_checked_then_the_scope_wor
         "mod text { pub(crate) mod model { pub(crate) enum HostTextError { Rejected { reason: String } } } }",
         "mod flow { pub(crate) mod model { pub(in crate::flow) struct Scoped; pub(super) struct Parent; } }",
     ] {
-        let context = read_import_context(source, Role::CorePlatform, &[], &[], "platform-plugin");
+        let mut context = read_import_context(source, Role::Core, &[], &[], "platform-plugin");
+        context.project_config.crates[0].platform = true;
         let findings = KindImportDirection.check(&context);
         assert!(findings.is_empty(), "{source}: {findings:?}");
     }
@@ -277,7 +279,8 @@ fn given_real_use_of_a_kindless_module_in_platform_model_when_checked_then_the_e
         "mod flow {\npub(crate) struct HandlerSubscription;\npub(crate) mod model {\nuse crate::flow::HandlerSubscription;\n}\n}",
         "mod flow {\npub(crate) struct HandlerSubscription;\npub(crate) mod model {\nfn call() { crate::flow::HandlerSubscription; }\n}\n}",
     ] {
-        let context = read_import_context(source, Role::CorePlatform, &[], &[], "platform-plugin");
+        let mut context = read_import_context(source, Role::Core, &[], &[], "platform-plugin");
+        context.project_config.crates[0].platform = true;
         let findings = KindImportDirection.check(&context);
         assert_eq!(1, findings.len(), "{source}: {findings:?}");
         assert!(
@@ -290,13 +293,14 @@ fn given_real_use_of_a_kindless_module_in_platform_model_when_checked_then_the_e
 #[test]
 fn given_fake_of_a_di_trait_that_hands_out_other_fakes_when_checked_then_the_replaced_contract_and_the_fakes_are_allowed()
  {
-    let context = read_import_context(
+    let mut context = read_import_context(
         "mod di { pub trait HostModule {} }\n#[cfg(any(test, feature = \"fake\"))]\npub mod fixture {\npub mod scheduling { pub mod fake { pub struct FakeScheduler; } }\npub mod host { pub mod fake {\nuse crate::di::HostModule;\nuse crate::fixture::scheduling::fake::FakeScheduler;\npub struct FakeHostModule { pub scheduler: std::sync::Arc<FakeScheduler> }\nimpl HostModule for FakeHostModule {}\n} }\n}",
-        Role::CorePlatform,
+        Role::Core,
         &[],
         &[],
         "platform-plugin",
     );
+    context.project_config.crates[0].platform = true;
     let findings = KindImportDirection.check(&context);
     assert!(findings.is_empty(), "{findings:?}");
 }
@@ -310,7 +314,8 @@ fn given_fake_that_uses_di_types_it_does_not_implement_or_src_implementations_wh
         "mod lifecycle { pub mod memory { pub struct LifecycleSwitch; } }\n#[cfg(test)]\nmod test { mod other { pub(crate) mod fake {\nuse crate::lifecycle::memory::LifecycleSwitch;\npub(crate) struct FakeUnloadingLifecycle { pub(crate) switch: std::sync::Arc<LifecycleSwitch> }\n} } }",
         "mod di { pub trait HostModule {} }\n#[cfg(any(test, feature = \"fake\"))]\npub mod fixture { pub mod host { pub mod fake {\nuse crate::di::HostModule;\npub struct FakeHost;\n} } }",
     ] {
-        let context = read_import_context(source, Role::CorePlatform, &[], &[], "platform-plugin");
+        let mut context = read_import_context(source, Role::Core, &[], &[], "platform-plugin");
+        context.project_config.crates[0].platform = true;
         let findings = KindImportDirection.check(&context);
         assert!(
             findings
@@ -329,7 +334,8 @@ fn given_test_tree_fake_when_it_uses_the_memory_implementation_of_its_own_concep
         "mod scheduling { pub mod task { pub mod memory { pub struct TaskScope; } } }\n#[cfg(test)]\nmod test { mod scheduling { mod task { pub(crate) mod fake {\nuse crate::scheduling::task::memory::TaskScope;\npub(crate) struct FakeAbortingJob { pub(crate) scope: std::sync::Arc<TaskScope> }\n} } } }",
         "#[cfg(test)]\nmod test { mod task { pub(crate) mod memory { pub(crate) struct InMemoryTaskStore; }\npub(crate) mod fake {\nuse crate::test::task::memory::InMemoryTaskStore;\npub(crate) struct FakeAbortingJob { pub(crate) store: std::sync::Arc<InMemoryTaskStore> }\n} } }",
     ] {
-        let context = read_import_context(source, Role::CorePlatform, &[], &[], "platform-plugin");
+        let mut context = read_import_context(source, Role::Core, &[], &[], "platform-plugin");
+        context.project_config.crates[0].platform = true;
         let findings = KindImportDirection.check(&context);
         assert!(findings.is_empty(), "{source}: {findings:?}");
     }
@@ -346,7 +352,8 @@ fn given_fake_outside_the_test_tree_or_memory_of_another_concept_or_other_implem
         "mod scheduling { pub mod memory { pub struct TaskScope; } pub mod task {} }\n#[cfg(test)]\nmod test { mod scheduling { mod task { pub(crate) mod fake {\nuse crate::scheduling::memory::TaskScope;\npub(crate) struct FakeAbortingJob { pub(crate) scope: std::sync::Arc<TaskScope> }\n} } } }",
         "#[cfg(test)]\nmod test { mod task { pub(crate) mod memory { pub(crate) struct InMemoryTaskStore; } }\nmod other { pub(crate) mod fake {\nuse crate::test::task::memory::InMemoryTaskStore;\npub(crate) struct FakeAbortingJob { pub(crate) store: std::sync::Arc<InMemoryTaskStore> }\n} } }",
     ] {
-        let context = read_import_context(source, Role::CorePlatform, &[], &[], "platform-plugin");
+        let mut context = read_import_context(source, Role::Core, &[], &[], "platform-plugin");
+        context.project_config.crates[0].platform = true;
         let findings = KindImportDirection.check(&context);
         assert!(
             findings.iter().any(|finding| {
@@ -365,7 +372,8 @@ fn given_fake_implementing_another_trait_of_the_same_name_or_a_trait_of_another_
         "mod usecase { pub trait Runner {} }\n#[cfg(any(test, feature = \"fake\"))]\npub mod fixture { pub mod host { pub mod fake {\nuse crate::usecase::Runner;\npub struct FakeRunner;\nimpl Runner for FakeRunner {}\n} } }",
         "mod lifecycle { pub mod memory { pub trait Switch {} } }\n#[cfg(any(test, feature = \"fake\"))]\npub mod fixture { pub mod host { pub mod fake {\nuse crate::lifecycle::memory::Switch;\npub struct FakeSwitch;\nimpl Switch for FakeSwitch {}\n} } }",
     ] {
-        let context = read_import_context(source, Role::CorePlatform, &[], &[], "platform-plugin");
+        let mut context = read_import_context(source, Role::Core, &[], &[], "platform-plugin");
+        context.project_config.crates[0].platform = true;
         let findings = KindImportDirection.check(&context);
         let has_import_row = findings.iter().any(|finding| {
             finding.finding.location.line == Some(5) || finding.finding.location.line == Some(4)
@@ -379,7 +387,7 @@ fn given_fake_in_fixture_tree_when_it_uses_a_file_implementation_then_only_that_
 {
     let context = read_import_context(
         "mod invoice { pub mod api { pub trait InvoiceRepository {} } pub mod file { pub struct FileInvoiceRepository; } }\n#[cfg(any(test, feature = \"fake\"))] pub mod fixture { pub mod invoice { pub mod fake {\nuse crate::invoice::api::InvoiceRepository;\nuse crate::invoice::file::FileInvoiceRepository;\n} } }",
-        Role::Context,
+        Role::Impl,
         &[],
         &[],
         "app",
@@ -395,14 +403,14 @@ fn given_fake_in_fixture_tree_when_it_uses_a_file_implementation_then_only_that_
 fn given_entry_point_kinds_when_checked_then_only_ui_kinds_may_use_each_other() {
     let mut context = read_import_context(
         "mod billing { pub mod job { pub struct InvoiceJob; } pub mod command {\nuse crate::billing::job::InvoiceJob;\n} }\nmod task { pub mod service { pub struct TaskScope; } }\nmod report { pub mod service {\nuse crate::task::service::TaskScope;\n} }\nmod screen { pub mod menu { pub struct Menu; } pub mod slot {\nuse crate::screen::menu::Menu;\n} }",
-        Role::Context,
+        Role::Impl,
         &[],
         &[],
         "app",
     );
     context.workspace.root_manifest = crate::workspace::util::parse_toml_file(
         "Cargo.toml",
-        "[workspace.metadata.klibs-rules]\nproduct-kind=\"app\"\nentry-point-words=[\"menu\",\"slot\"]\n",
+        "[workspace.metadata.klibs-rules]\nentry-point-words=[\"menu\",\"slot\"]\n",
     )
     .expect("fixture metadata");
     let findings = KindImportDirection.check(&context);
@@ -416,14 +424,14 @@ fn given_entry_point_kinds_when_checked_then_only_ui_kinds_may_use_each_other() 
 fn given_ui_entry_kind_importing_fixed_entry_kinds_when_checked_then_reports_each_fixed_kind() {
     let mut context = read_import_context(
         "mod billing { pub mod command { pub struct InvoiceCommand; } pub mod event { pub struct InvoiceListener; } }\nmod screen { pub mod menu { pub struct Menu; } pub mod slot {\nuse crate::billing::command::InvoiceCommand;\nuse crate::billing::event::InvoiceListener;\nuse crate::screen::menu::Menu;\n} }",
-        Role::Context,
+        Role::Impl,
         &[],
         &[],
         "app",
     );
     context.workspace.root_manifest = crate::workspace::util::parse_toml_file(
         "Cargo.toml",
-        "[workspace.metadata.klibs-rules]\nproduct-kind=\"app\"\nentry-point-words=[\"menu\",\"slot\"]\n",
+        "[workspace.metadata.klibs-rules]\nentry-point-words=[\"menu\",\"slot\"]\n",
     )
     .expect("fixture metadata");
     let mut lines: Vec<Option<u32>> = KindImportDirection
@@ -438,7 +446,7 @@ fn given_ui_entry_kind_importing_fixed_entry_kinds_when_checked_then_reports_eac
 fn declare_role_kinds(context: &mut RuleContext, words: &str) {
     context.workspace.root_manifest = parse_toml_file(
         "Cargo.toml",
-        &format!("[workspace.metadata.klibs-rules]\nproduct-kind=\"app\"\nrole-kinds=[{words}]\n"),
+        &format!("[workspace.metadata.klibs-rules]\nrole-kinds=[{words}]\n"),
     )
     .expect("fixture metadata");
 }
@@ -453,12 +461,12 @@ fn count_pair_findings(source: &str, target: &str, role: Role) -> usize {
 }
 
 #[test]
-fn given_a_role_kind_as_source_when_checked_then_only_model_util_and_role_kinds_are_allowed() {
+fn given_a_role_kind_as_source_when_checked_then_only_api_model_util_and_role_kinds_are_allowed() {
     for (target, expected) in [
+        ("api", 0),
         ("model", 0),
         ("util", 0),
         ("registry", 0),
-        ("api", 1),
         ("usecase", 1),
         ("command", 1),
         ("file", 1),
@@ -466,11 +474,73 @@ fn given_a_role_kind_as_source_when_checked_then_only_model_util_and_role_kinds_
         ("di", 1),
     ] {
         assert_eq!(
-            count_pair_findings("limiter", target, Role::Context),
+            count_pair_findings("limiter", target, Role::Impl),
             expected,
             "limiter -> {target}"
         );
     }
+}
+
+#[test]
+fn given_default_role_kind_without_config_when_importing_api_then_allowed_and_usecase_forbidden() {
+    let allowed = read_import_context(
+        "mod left { mod policy { fn call() { crate::right::api::Target; crate::right::strategy::Other; } } } mod right { mod api { pub struct Target; } mod strategy { pub struct Other; } }",
+        Role::Impl,
+        &[],
+        &[],
+        "app",
+    );
+    assert!(KindImportDirection.check(&allowed).is_empty());
+    let forbidden = read_import_context(
+        "mod left { mod policy { fn call() { crate::right::usecase::Target; } } } mod right { mod usecase { pub struct Target; } }",
+        Role::Impl,
+        &[],
+        &[],
+        "app",
+    );
+    assert_eq!(KindImportDirection.check(&forbidden).len(), 1);
+}
+
+#[test]
+fn given_decorator_as_source_and_target_when_checked_then_allows_api_model_util_role_and_same_kind()
+{
+    for (target, expected) in [
+        ("api", 0),
+        ("model", 0),
+        ("util", 0),
+        ("policy", 0),
+        ("decorator", 1),
+        ("usecase", 1),
+        ("di", 1),
+        ("file", 1),
+        ("command", 1),
+    ] {
+        let source = format!(
+            "mod left {{ mod decorator {{ fn call() {{ crate::right::{target}::Target; }} }} }} mod right {{ mod {target} {{ pub struct Target; }} }}"
+        );
+        let context = read_import_context(&source, Role::Impl, &[], &[], "app");
+        assert_eq!(
+            KindImportDirection.check(&context).len(),
+            expected,
+            "decorator -> {target}"
+        );
+    }
+    let same_module = read_import_context(
+        "mod left { mod decorator { mod first { pub struct Target; } mod second { fn call() { super::first::Target; } } } }",
+        Role::Impl,
+        &[],
+        &[],
+        "app",
+    );
+    assert!(KindImportDirection.check(&same_module).is_empty());
+    let from_di = read_import_context(
+        "mod left { mod di { fn call() { crate::right::decorator::Target; } } } mod right { mod decorator { pub struct Target; } }",
+        Role::Impl,
+        &[],
+        &[],
+        "app",
+    );
+    assert!(KindImportDirection.check(&from_di).is_empty());
 }
 
 #[test]
@@ -488,7 +558,7 @@ fn given_a_role_kind_as_target_when_checked_then_only_the_listed_kinds_may_use_i
         ("fake", 1),
     ] {
         assert_eq!(
-            count_pair_findings(source, "limiter", Role::Context),
+            count_pair_findings(source, "limiter", Role::Impl),
             expected,
             "{source} -> limiter"
         );
@@ -500,7 +570,7 @@ fn given_role_kinds_at_the_crate_root_and_in_a_technology_unit_when_checked_then
  {
     let mut context = read_import_context(
         "mod limiter { pub struct VoteLimiter; } mod usecase { fn call() { crate::limiter::VoteLimiter; } } mod api { fn call() { crate::limiter::VoteLimiter; } }",
-        Role::Context,
+        Role::Impl,
         &[],
         &[],
         "app",
@@ -535,10 +605,7 @@ fn given_role_kind_fixtures_when_checked_then_exact_wrong_imports_report_and_cor
         })
         .collect();
     actual.sort();
-    assert_eq!(
-        actual,
-        ["10 util", "14 limiter", "15 limiter", "2 api", "6 model"]
-    );
+    assert_eq!(actual, ["10 util", "15 limiter", "2 api", "6 model"]);
     let context = read_case_context("KindImportDirection", "pass-role-kind");
     assert!(KindImportDirection.check(&context).is_empty());
 }
@@ -546,12 +613,12 @@ fn given_role_kind_fixtures_when_checked_then_exact_wrong_imports_report_and_cor
 #[test]
 fn given_util_using_api_items_when_checked_then_only_a_trait_is_reported() {
     for (source, declaration, role, expected) in [
-        ("util", "pub trait Repo {}", Role::Context, 1),
+        ("util", "pub trait Repo {}", Role::Impl, 1),
         ("util", "pub trait Repo {}", Role::Technology, 1),
-        ("util", "pub struct Repo;", Role::Context, 0),
-        ("util", "pub enum Repo { Newest }", Role::Context, 0),
-        ("usecase", "pub trait Repo {}", Role::Context, 0),
-        ("fake", "pub trait Repo {}", Role::Context, 0),
+        ("util", "pub struct Repo;", Role::Impl, 0),
+        ("util", "pub enum Repo { Newest }", Role::Impl, 0),
+        ("usecase", "pub trait Repo {}", Role::Impl, 0),
+        ("fake", "pub trait Repo {}", Role::Impl, 0),
     ] {
         let code = format!(
             "mod left {{ mod {source} {{ fn call() {{ crate::right::api::Repo; }} }} }} mod right {{ mod api {{ {declaration} }} }}"

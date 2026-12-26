@@ -17,12 +17,11 @@ class ApiOwnershipReportTest {
         unit: String = ":voice:api",
         references: Set<String> = emptySet(),
         wiring: Boolean = false,
-        kind: UnitKind = if (unit.endsWith(":api")) UnitKind.API else UnitKind.PLATFORM,
+        kind: UnitKind = if (unit.endsWith(":api")) UnitKind.API else UnitKind.IMPL,
         published: Boolean = false
     ): OwnershipDeclaration {
         val context = UnitContext(
             kind,
-            null,
             published,
             emptySet(),
             emptyList()
@@ -167,7 +166,7 @@ class ApiOwnershipReportTest {
                 "Screen",
                 ":voice:ui",
                 setOf("UiModel"),
-                kind = UnitKind.IMPL_UI
+                kind = UnitKind.UI
             )
         )
 
@@ -180,8 +179,8 @@ class ApiOwnershipReportTest {
     @Test
     fun GIVEN_sibling_roles_WHEN_reviewed_THEN_only_implementation_roles_are_candidates() {
         val roles = listOf(
-            UnitKind.CONTEXT,
             UnitKind.IMPL,
+            UnitKind.UI,
             UnitKind.TECHNOLOGY,
             UnitKind.ENTRY_POINT,
             UnitKind.API
@@ -218,7 +217,7 @@ class ApiOwnershipReportTest {
                 ":link",
                 setOf("DiscordMemberLeave"),
                 wiring = true,
-                kind = UnitKind.CONTEXT
+                kind = UnitKind.IMPL
             )
         )
 

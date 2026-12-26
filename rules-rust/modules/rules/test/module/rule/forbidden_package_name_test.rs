@@ -63,23 +63,25 @@ fn given_persistent_phase3_package_pairs_when_checked_then_only_the_technology_r
 #[test]
 fn given_technology_only_package_names_when_checked_then_role_controls_all_three_names_and_module_anchors()
  {
-    for role in [Role::Technology, Role::Platform, Role::CorePlatform] {
-        let context = read_import_context(
+    for (role, platform) in [
+        (Role::Technology, false),
+        (Role::Impl, true),
+        (Role::Core, true),
+    ] {
+        let mut context = read_import_context(
             "mod table {} mod entity {} mod database {}",
             role,
             &[],
             &[],
             "app",
         );
-        assert!(ForbiddenPackageName.check(&context).is_empty(), "{role:?}");
+        context.project_config.crates[0].platform = platform;
+        assert!(
+            ForbiddenPackageName.check(&context).is_empty(),
+            "{role:?} platform={platform}"
+        );
     }
-    for role in [
-        Role::Context,
-        Role::Api,
-        Role::Core,
-        Role::CoreApi,
-        Role::Contract,
-    ] {
+    for role in [Role::Impl, Role::Api, Role::Core, Role::Ui] {
         let context = read_import_context(
             "mod table {}\nmod entity {}\nmod database {}",
             role,
@@ -97,7 +99,7 @@ fn given_technology_only_package_names_when_checked_then_role_controls_all_three
 fn given_storage_names_below_a_technology_package_when_checked_then_any_unit_may_hold_them() {
     let context = read_import_context(
         "mod invoice {\n    mod sqlx {\n        mod table {}\n        mod model {\n            mod entity {}\n        }\n    }\n    mod file {\n        mod database {}\n    }\n}",
-        Role::Context,
+        Role::Impl,
         &[],
         &[],
         "app",
@@ -109,7 +111,7 @@ fn given_storage_names_below_a_technology_package_when_checked_then_any_unit_may
 fn given_storage_names_outside_a_technology_package_when_checked_then_each_reports() {
     let context = read_import_context(
         "mod invoice {\n    mod table {}\n    mod model {\n        mod entity {}\n    }\n    mod sqlx {}\n    mod database {}\n}",
-        Role::Context,
+        Role::Impl,
         &[],
         &[],
         "app",

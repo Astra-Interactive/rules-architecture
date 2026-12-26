@@ -1,4 +1,4 @@
 RootPackagePath	Cargo.toml	.	set `[workspace.metadata.klibs-rules] prefix`: member names give no unique prefix
-UnitDependency	modules/consumer/Cargo.toml:6	consumer -> provider	consumer (context) may not depend on provider (context): a context crate depends on api, core-api, core, core-platform and storage-contract crates (unit-dependencies.md, Between units)
-UnitDependency	modules/consumer/Cargo.toml:8	consumer -> provider	consumer (context) may not depend on provider (context): a context crate depends on api, core-api, core, core-platform and storage-contract crates (unit-dependencies.md, Between units)
-UnitDependency	modules/consumer/Cargo.toml:10	consumer -> provider	consumer (context) may not depend on provider (context): a context crate depends on api, core-api, core, core-platform and storage-contract crates (unit-dependencies.md, Between units)
+UnitDependency	modules/consumer/Cargo.toml:6	consumer -> provider	consumer (impl) may not depend on provider (impl): an impl crate depends on api and non-platform, non-ui core crates (unit-dependencies.md, Between units)
+UnitDependency	modules/consumer/Cargo.toml:8	consumer -> provider	consumer (impl) may not depend on provider (impl): an impl crate depends on api and non-platform, non-ui core crates (unit-dependencies.md, Between units)
+UnitDependency	modules/consumer/Cargo.toml:10	consumer -> provider	consumer (impl) may not depend on provider (impl): an impl crate depends on api and non-platform, non-ui core crates (unit-dependencies.md, Between units)

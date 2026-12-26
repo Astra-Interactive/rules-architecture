@@ -3,7 +3,6 @@ resolver = "3"
 members = ["instances/cli", "modules/core"]
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
 prefix = "shop"
 
 [workspace.dependencies]

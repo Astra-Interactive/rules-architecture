@@ -84,10 +84,7 @@ impl Rule for CoreShape {
             let role = context
                 .find_role_config(&index.crate_name)
                 .and_then(|config| config.role);
-            if !matches!(
-                role,
-                Some(Role::Core | Role::CoreApi | Role::CorePlatform | Role::CoreUi)
-            ) {
+            if role != Some(Role::Core) {
                 continue;
             }
             findings.extend(Self::find_use_case_modules(context, ordinal, index));

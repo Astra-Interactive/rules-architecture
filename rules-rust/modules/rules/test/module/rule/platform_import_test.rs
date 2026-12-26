@@ -14,7 +14,7 @@ fn given_empty_platform_words_and_two_expectations_when_checked_then_only_the_te
  {
     let context = read_import_context(
         "mod model {\n #[cfg_attr(klibs_rules, expect(PlatformImport, reason = \"suspected false positive, reported as klibs-rules#301\"))]\n use host_api::Context;\n #[cfg_attr(klibs_rules, expect(PlatformImport, reason = \"suspected false positive, reported as klibs-rules#302\"))]\n use sqlx::Row;\n}",
-        Role::Context,
+        Role::Impl,
         &[],
         &["sqlx"],
         "app",
@@ -47,7 +47,7 @@ fn given_empty_platform_words_and_two_expectations_when_checked_then_only_the_te
 
 #[test]
 fn given_persistent_phase3_import_pairs_when_checked_then_domains_fail_and_boundaries_pass() {
-    assert_import_pair(&PlatformImport, "PlatformImport", Role::Context);
+    assert_import_pair(&PlatformImport, "PlatformImport", Role::Impl);
 }
 
 #[test]
@@ -59,7 +59,7 @@ fn given_real_cargo_aliases_when_checked_then_package_identity_and_exact_anchors
 fn given_framework_and_technology_paths_when_checked_then_domains_report_and_boundaries_pass() {
     let context = read_import_context(
         "mod model {\n use host_api::Context;\n use sqlx::Row;\n}\nmod file { use host_api::Context; use sqlx::Row; }\nmod command { use host_api::Context; }",
-        Role::Context,
+        Role::Impl,
         &["host"],
         &["sqlx"],
         "app",
@@ -79,7 +79,7 @@ fn given_framework_and_technology_paths_when_checked_then_domains_report_and_bou
 fn given_platform_path_in_test_and_fixture_trees_when_checked_then_only_the_source_tree_reports() {
     let context = read_import_context(
         "mod model {\n use host_api::Context;\n}\n#[cfg(test)]\nmod test {\n mod model {\n use host_api::Context;\n }\n}\n#[cfg(any(test, feature = \"fake\"))]\npub mod fixture {\n pub mod model {\n use host_api::Context;\n }\n}",
-        Role::Context,
+        Role::Impl,
         &["host"],
         &[],
         "app",
@@ -94,7 +94,7 @@ fn given_empty_platform_words_when_checked_then_technology_paths_still_report_an
  {
     let context = read_import_context(
         "mod model { use host_api::Context; use sqlx::Row; } mod sqlx { pub struct Row; } mod util { use crate::sqlx::Row; }",
-        Role::Context,
+        Role::Impl,
         &[],
         &["sqlx"],
         "app",
@@ -108,7 +108,7 @@ fn given_empty_platform_words_when_checked_then_technology_paths_still_report_an
 fn given_serde_and_tokio_sync_when_checked_then_only_other_tokio_technology_paths_report() {
     let context = read_import_context(
         "mod model { use serde::Serialize; use tokio::sync::watch; use tokio::runtime::Runtime; }",
-        Role::Context,
+        Role::Impl,
         &["tokio"],
         &["tokio"],
         "app",
@@ -119,34 +119,23 @@ fn given_serde_and_tokio_sync_when_checked_then_only_other_tokio_technology_path
 }
 
 #[test]
-fn given_platform_free_roles_when_checked_then_unit_scope_overrides_mechanism_and_technology_packages()
+fn given_platform_free_roles_when_checked_then_unit_scope_overrides_mechanism_and_technology_packages_outside_target_cfg()
  {
-    for role in [Role::CoreApi, Role::StorageContract, Role::Contract] {
+    for role in [Role::Api, Role::Core] {
         let context = read_import_context(
-            "mod file { use host_api::Context; }",
+            "mod file { use host_api::Context; }\nmod command { use host_api::Context; }\n#[cfg(target_os = \"linux\")] mod linux { use host_api::Context; }",
             role,
             &["host"],
             &[],
             "app",
         );
-        assert_eq!(PlatformImport.check(&context).len(), 1, "{role:?}");
+        let lines: Vec<_> = PlatformImport
+            .check(&context)
+            .iter()
+            .map(|finding| finding.finding.location.line)
+            .collect();
+        assert_eq!(lines, [Some(1), Some(2)], "{role:?}");
     }
-    let app = read_import_context(
-        "mod command { use host_api::Context; }",
-        Role::Api,
-        &["host"],
-        &[],
-        "app",
-    );
-    assert!(PlatformImport.check(&app).is_empty());
-    let plugin = read_import_context(
-        "mod command { use host_api::Context; }",
-        Role::Api,
-        &["host"],
-        &[],
-        "platform-plugin",
-    );
-    assert_eq!(PlatformImport.check(&plugin).len(), 1);
 }
 
 #[test]
@@ -161,8 +150,6 @@ fn given_unsplit_core_when_checked_then_unit_scope_reports_platform_and_technolo
         let findings = PlatformImport.check(&core);
         assert_eq!(1, findings.len(), "{source}");
         assert_eq!(Some(1), findings[0].finding.location.line, "{source}");
-        let core_api = read_import_context(source, Role::CoreApi, &["host"], &["sqlx"], "app");
-        assert_eq!(1, PlatformImport.check(&core_api).len(), "{source}");
     }
 }
 
@@ -177,16 +164,15 @@ fn given_unsplit_core_when_it_uses_serde_or_the_platform_crate_sits_in_a_core_pl
         "app",
     );
     assert!(PlatformImport.check(&core).is_empty());
-    for role in [Role::CorePlatform, Role::CoreUi] {
-        let context = read_import_context(
-            "mod file { use host_api::Context; }",
-            role,
-            &["host"],
-            &[],
-            "app",
-        );
-        assert!(PlatformImport.check(&context).is_empty(), "{role:?}");
-    }
+    let mut platform_core = read_import_context(
+        "mod file { use host_api::Context; }",
+        Role::Core,
+        &["host"],
+        &[],
+        "app",
+    );
+    platform_core.project_config.crates[0].platform = true;
+    assert!(PlatformImport.check(&platform_core).is_empty());
 }
 
 #[test]
@@ -194,7 +180,7 @@ fn given_listener_bridge_types_when_checked_then_framework_registration_signatur
  {
     let context = read_import_context(
         "mod command { trait Setup { fn register(&self, context: host_api::Context); } struct Held { value: framework::Callback } } mod event { struct Listener; impl framework::Listener for Listener {} }",
-        Role::Context,
+        Role::Impl,
         &["host"],
         &["framework"],
         "app",

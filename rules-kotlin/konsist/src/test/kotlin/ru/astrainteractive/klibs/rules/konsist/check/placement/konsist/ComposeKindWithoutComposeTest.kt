@@ -25,7 +25,7 @@ internal class ComposeKindWithoutComposeTest {
             .main("x.gui.theme/Colors.kt", "object Colors")
             .main("x.gui.rating.composable/RatingView.kt", "fun ratingView() = Unit")
             .main("x.gui.rating.model/Rating.kt", "import java.io.File\n\nclass Rating")
-            .load(UnitKind.CONTEXT, rootPackage = "x.gui")
+            .load(UnitKind.IMPL, rootPackage = "x.gui")
 
         assertEquals(
             listOf("x.gui.rating.composable", "x.gui.theme"),
@@ -41,7 +41,7 @@ internal class ComposeKindWithoutComposeTest {
         val sources = SourceTree(directory)
             .main("x.gui.rating.composable/RatingComposable.kt", "import androidx.compose.runtime.Composable")
             .load(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 rootPackage = "x.gui",
                 compose = true
             )
@@ -70,7 +70,7 @@ internal class ComposeKindWithoutComposeTest {
         val tree = SourceTree(directory)
             .main("x.offer.composable/Offer.kt", "fun Offer() = Unit")
         val sources = tree.load(
-            UnitKind.CONTEXT,
+            UnitKind.IMPL,
             rootPackage = "x.offer",
             context = null
         )

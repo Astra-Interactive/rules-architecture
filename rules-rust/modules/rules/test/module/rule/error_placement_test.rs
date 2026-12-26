@@ -30,7 +30,7 @@ fn given_entry_route_returning_a_foreign_model_error_alias_when_checked_then_req
             .subject
             .starts_with("case_provider::")
     );
-    context.project_config.crates[0].role = Some(Role::Context);
+    context.project_config.crates[0].role = Some(Role::Impl);
     assert_placement_findings(&ErrorPlacement, "ErrorPlacement", &context, &[]);
 }
 

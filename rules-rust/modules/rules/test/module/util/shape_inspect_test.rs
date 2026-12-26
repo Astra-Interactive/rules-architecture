@@ -39,7 +39,14 @@ fn read_workspace_with_binaries(
         .iter()
         .map(|(name, _, _)| format!("{name:?}"))
         .collect();
-    fs::write(directory.path().join("Cargo.toml"), format!("[workspace]\nresolver=\"3\"\nmembers=[{}]\n[workspace.metadata.klibs-rules]\nproduct-kind=\"app\"\n", names.join(","))).expect("workspace manifest");
+    fs::write(
+        directory.path().join("Cargo.toml"),
+        format!(
+            "[workspace]\nresolver=\"3\"\nmembers=[{}]\n",
+            names.join(",")
+        ),
+    )
+    .expect("workspace manifest");
     for (name, dependencies, source) in members {
         let root = directory.path().join(name);
         fs::create_dir_all(root.join("src")).expect("member source directory");

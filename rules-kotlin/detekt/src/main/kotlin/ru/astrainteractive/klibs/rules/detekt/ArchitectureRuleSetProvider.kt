@@ -34,40 +34,19 @@ import ru.astrainteractive.klibs.rules.declaration.detekt.LocalOrInnerClass
 import ru.astrainteractive.klibs.rules.declaration.detekt.ModelInitShape
 import ru.astrainteractive.klibs.rules.declaration.detekt.NamespaceObject
 import ru.astrainteractive.klibs.rules.declaration.detekt.OneTypeFamilyPerFile
-import ru.astrainteractive.klibs.rules.declaration.detekt.PropertyAsFunction
-import ru.astrainteractive.klibs.rules.declaration.detekt.ReassignedLocalVar
 import ru.astrainteractive.klibs.rules.declaration.detekt.SerialNameNotProvided
-import ru.astrainteractive.klibs.rules.declaration.detekt.SingleUsePrivateFunction
 import ru.astrainteractive.klibs.rules.declaration.detekt.TestSeam
+import ru.astrainteractive.klibs.rules.declaration.detekt.UtilComplexity
 import ru.astrainteractive.klibs.rules.formatting.detekt.AnnotationOnSeparateLine
-import ru.astrainteractive.klibs.rules.formatting.detekt.ArgumentPerLine
-import ru.astrainteractive.klibs.rules.formatting.detekt.BooleanOperatorWrapping
-import ru.astrainteractive.klibs.rules.formatting.detekt.CallFitsOnOneLine
-import ru.astrainteractive.klibs.rules.formatting.detekt.ExplicitInvoke
-import ru.astrainteractive.klibs.rules.formatting.detekt.ExpressionBodyOnOneLine
-import ru.astrainteractive.klibs.rules.formatting.detekt.FunctionSingleIfGuard
-import ru.astrainteractive.klibs.rules.formatting.detekt.GuardIfBraces
-import ru.astrainteractive.klibs.rules.formatting.detekt.MultilineCallChainWrapping
-import ru.astrainteractive.klibs.rules.formatting.detekt.OperatorBeforeTrailingCall
-import ru.astrainteractive.klibs.rules.formatting.detekt.PropertyDeclarationOnOneLine
-import ru.astrainteractive.klibs.rules.formatting.detekt.PropertyInitializerOnDeclarationLine
 import ru.astrainteractive.klibs.rules.injection.detekt.DiModuleLifecycle
 import ru.astrainteractive.klibs.rules.injection.detekt.RootModuleConstruction
-import ru.astrainteractive.klibs.rules.kdoc.detekt.KDocFiller
 import ru.astrainteractive.klibs.rules.kdoc.detekt.KDocHtmlTag
-import ru.astrainteractive.klibs.rules.lambda.detekt.ExplicitItName
-import ru.astrainteractive.klibs.rules.lambda.detekt.ImplicitItParameter
-import ru.astrainteractive.klibs.rules.lambda.detekt.LambdaSingleIfGuard
-import ru.astrainteractive.klibs.rules.lambda.detekt.TrivialLambdaReference
 import ru.astrainteractive.klibs.rules.multiplatform.detekt.ActualFileSuffix
-import ru.astrainteractive.klibs.rules.naming.detekt.FunctionVerb
 import ru.astrainteractive.klibs.rules.naming.detekt.ImplementationName
 import ru.astrainteractive.klibs.rules.naming.detekt.KindNameInPackage
 import ru.astrainteractive.klibs.rules.naming.detekt.RolelessClassName
 import ru.astrainteractive.klibs.rules.naming.detekt.TestFunctionName
-import ru.astrainteractive.klibs.rules.naming.detekt.ThrowableName
 import ru.astrainteractive.klibs.rules.naming.detekt.VerbReturnType
-import ru.astrainteractive.klibs.rules.ordering.detekt.CalleeBeforeCaller
 import ru.astrainteractive.klibs.rules.ordering.detekt.ConstantOutsideCompanion
 import ru.astrainteractive.klibs.rules.ordering.detekt.DeclarationOrder
 import ru.astrainteractive.klibs.rules.ordering.detekt.PropertyReadBeforeDeclaration
@@ -84,9 +63,6 @@ import ru.astrainteractive.klibs.rules.time.detekt.DurationOverloadCall
 import ru.astrainteractive.klibs.rules.time.detekt.SystemTimeCall
 import ru.astrainteractive.klibs.rules.tuple.detekt.AnonymousTuple
 
-/**
- * Registers the architecture rules with detekt. A rule runs only when `config/config.yml` lists it.
- */
 public class ArchitectureRuleSetProvider : RuleSetProvider {
     override val ruleSetId: RuleSetId = RuleSetId(RULE_SET_ID)
 
@@ -104,14 +80,10 @@ public class ArchitectureRuleSetProvider : RuleSetProvider {
             ::ActualFileSuffix,
             ::AnonymousTuple,
             ::AnnotationOnSeparateLine,
-            ::ArgumentPerLine,
             ::BareIdentifier,
-            ::BooleanOperatorWrapping,
             ::BridgeCleanup,
             ::CallbackDeclaration,
             ::CallbackFlowShape,
-            ::CallFitsOnOneLine,
-            ::CalleeBeforeCaller,
             ::ClockSystemOutsideDi,
             ::CompanionFactoryFunction,
             ::ComposableFileType,
@@ -124,36 +96,21 @@ public class ArchitectureRuleSetProvider : RuleSetProvider {
             ::DeclarationOrder,
             ::DiModuleLifecycle,
             ::DurationOverloadCall,
-            ::ExplicitInvoke,
-            ::ExplicitItName,
-            ::ExpressionBodyOnOneLine,
-            ::FunctionSingleIfGuard,
-            ::FunctionVerb,
             ::GetOrThrowInMain,
-            ::GuardIfBraces,
             ::HardcodedDispatcher,
             ::ImplementationName,
-            ::ImplicitItParameter,
             ::ImpureUpdateLambda,
-            ::KDocFiller,
             ::KDocHtmlTag,
             ::KindNameInPackage,
-            ::LambdaSingleIfGuard,
             ::LocalOrInnerClass,
             ::ModelInitShape,
-            ::MultilineCallChainWrapping,
             ::MutableStateFlowEmit,
             ::NamespaceObject,
             ::NonComposableFileInComposable,
             ::OneTypeFamilyPerFile,
-            ::OperatorBeforeTrailingCall,
             ::ParameterTypeCast,
             ::PreviewBlockLast,
-            ::PropertyAsFunction,
-            ::PropertyDeclarationOnOneLine,
-            ::PropertyInitializerOnDeclarationLine,
             ::PropertyReadBeforeDeclaration,
-            ::ReassignedLocalVar,
             ::RememberInName,
             ::ResultConsumption,
             ::RolelessClassName,
@@ -164,20 +121,18 @@ public class ArchitectureRuleSetProvider : RuleSetProvider {
             ::RunTestResult,
             ::SerialNameNotProvided,
             ::SharedFlowEvent,
-            ::SingleUsePrivateFunction,
             ::SingleJobLaunchMode,
             ::StateFlowTimeout,
             ::SystemTimeCall,
             ::TestFunctionName,
             ::TestSeam,
             ::ThemeObjectFunction,
-            ::ThrowableName,
             ::ThreadPrimitive,
             ::ThrowInsideRunCatching,
             ::TopLevelConstant,
-            ::TrivialLambdaReference,
             ::TryCastOverSafeCast,
             ::TryCatchCancellation,
+            ::UtilComplexity,
             ::VerbReturnType,
         )
     }

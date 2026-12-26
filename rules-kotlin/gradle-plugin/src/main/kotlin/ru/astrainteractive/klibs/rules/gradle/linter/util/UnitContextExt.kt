@@ -4,10 +4,9 @@ import ru.astrainteractive.klibs.rules.core.unit.model.RuleId
 import ru.astrainteractive.klibs.rules.core.unit.model.UnitContext
 
 internal fun UnitContext.withDisabledRules(rules: Collection<RuleId>, reason: String): UnitContext {
-    val disabledRules = buildMap {
+    val updated = buildMap {
         rules.forEach { rule -> put(rule.ruleName, reason) }
-        putAll(policy.checks.disabledRules)
+        putAll(disabledRules)
     }
-    val checks = policy.checks.copy(disabledRules = disabledRules.toSortedMap())
-    return copy(policy = policy.copy(checks = checks))
+    return copy(disabledRules = updated.toSortedMap())
 }

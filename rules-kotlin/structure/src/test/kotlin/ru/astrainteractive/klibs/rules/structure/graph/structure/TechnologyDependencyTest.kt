@@ -19,7 +19,7 @@ internal class TechnologyDependencyTest {
             projectDependencies = setOf(
                 ":modules:data:exposed",
                 ":modules:data:dao",
-                ":core:cache4k"
+                ":modules:cache:cache4k"
             )
         )
     }
@@ -29,12 +29,12 @@ internal class TechnologyDependencyTest {
         val violations = TechnologyDependency().check(unit(":modules:gui:api", isEntryPoint = false))
 
         assertEquals(
-            listOf(":core:cache4k", ":modules:data:exposed"),
+            listOf(":modules:cache:cache4k", ":modules:data:exposed"),
             violations.map(StructureViolation::subject)
         )
         assertEquals(
-            "Depend on storage contracts and platform-free core instead of the technology unit :core:cache4k: " +
-                "only compatible technology units and the entry point may depend on it.",
+            "Depend on storage contracts and platform-free core instead of the technology unit " +
+                ":modules:cache:cache4k: only the entry point may depend on it.",
             violations.first().message
         )
     }
@@ -46,7 +46,7 @@ internal class TechnologyDependencyTest {
 
         assertEquals(emptyList(), entryPoint)
         assertEquals(
-            listOf(":core:cache4k", ":modules:data:exposed"),
+            listOf(":modules:cache:cache4k", ":modules:data:exposed"),
             technology.map(StructureViolation::subject)
         )
     }

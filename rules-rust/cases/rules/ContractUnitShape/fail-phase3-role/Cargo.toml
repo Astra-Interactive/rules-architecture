@@ -1,9 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["modules/sample"]
+members = ["modules/contract"]
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
 prefix = "case"
 
 

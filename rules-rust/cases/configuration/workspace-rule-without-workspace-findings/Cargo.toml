@@ -3,9 +3,8 @@ resolver = "3"
 members = ["modules/sample"]
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
 
-[workspace.metadata.klibs-rules.checks.disabled.UnitReadme]
+[workspace.metadata.klibs-rules.checks.disabled.UnitPath]
 "shop-x" = "a reason"
 
 [workspace.lints.rust]

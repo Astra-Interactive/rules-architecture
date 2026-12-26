@@ -33,7 +33,8 @@ internal class ImplementationVisibility : ArchitectureCheck {
 
     override fun check(sources: UnitSources): List<Violation> {
         if (sources.context.publishedLibrary) return emptyList()
-        val isCore = sources.kind in CORE_KINDS || sources.unitPath.orEmpty().split(':').contains(CORE)
+        val isCore = (sources.kind == UnitKind.CORE && !sources.context.platform) ||
+            sources.unitPath.orEmpty().split(':').contains(CORE)
         if (isCore) return emptyList()
         return sources.mainFiles
             .filter { file ->
@@ -60,14 +61,6 @@ internal class ImplementationVisibility : ArchitectureCheck {
     private companion object {
         const val RULE = "ImplementationVisibility"
         const val CORE = "core"
-
-        /** The core roles declared in the build; `CORE_PLATFORM` is judged by its path, as before. */
-        @JvmField
-        val CORE_KINDS = setOf(
-            UnitKind.CORE,
-            UnitKind.CORE_API,
-            UnitKind.CORE_UI
-        )
 
         @JvmField
         val SHARED_KIND_WORDS = setOf("stub", "memory")

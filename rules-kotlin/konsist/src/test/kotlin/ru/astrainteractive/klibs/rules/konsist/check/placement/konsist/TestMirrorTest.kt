@@ -22,8 +22,7 @@ internal class TestMirrorTest {
             "androidMain" to setOf(mainDirectory.absolutePath)
         )
         return UnitContext(
-            UnitKind.CONTEXT,
-            null,
+            UnitKind.IMPL,
             false,
             emptySet(),
             listOf(
@@ -65,7 +64,7 @@ internal class TestMirrorTest {
                 "class WearStatusModuleTest"
             )
         return UnitSources.load(
-            kind = UnitKind.CONTEXT,
+            kind = UnitKind.IMPL,
             rootPackage = null,
             unitPath = null,
             mainDirectories = listOf(mainDirectory),
@@ -126,7 +125,7 @@ internal class TestMirrorTest {
                 "FakeJail.kt",
                 "class FakeJail"
             )
-            .load(UnitKind.CONTEXT)
+            .load(UnitKind.IMPL)
 
         val violations = TestMirror().check(sources)
 
@@ -156,7 +155,7 @@ internal class TestMirrorTest {
                 "class JailTest"
             )
             .loadSourceSets(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 "commonMain",
                 "jvmTest"
             )
@@ -186,7 +185,7 @@ internal class TestMirrorTest {
                 "class JailTest"
             )
             .loadSourceSets(
-                UnitKind.CONTEXT,
+                UnitKind.IMPL,
                 "commonMain",
                 "commonTest"
             )

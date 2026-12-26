@@ -1,37 +1,23 @@
 use crate::config::model::Role;
 use crate::workspace::model::Member;
 
-const ROLE_NAMES: [&str; 14] = [
+const ROLE_NAMES: [&str; 7] = [
     "proc-macro",
     "entry-point",
-    "core-ui",
-    "core-platform",
-    "core-api",
-    "core",
-    "contract",
-    "storage-contract",
     "api",
     "impl",
-    "impl-ui",
-    "platform",
     "technology",
-    "context",
+    "ui",
+    "core",
 ];
-const ROLES: [Role; 14] = [
+const ROLES: [Role; 7] = [
     Role::ProcMacro,
     Role::EntryPoint,
-    Role::CoreUi,
-    Role::CorePlatform,
-    Role::CoreApi,
-    Role::Core,
-    Role::Contract,
-    Role::StorageContract,
     Role::Api,
     Role::Impl,
-    Role::ImplUi,
-    Role::Platform,
     Role::Technology,
-    Role::Context,
+    Role::Ui,
+    Role::Core,
 ];
 
 pub(crate) fn parse_role(name: &str) -> Option<Role> {
@@ -46,7 +32,7 @@ pub(crate) fn format_role_name(role: Role) -> &'static str {
         .iter()
         .position(|candidate| *candidate == role)
         .and_then(|index| ROLE_NAMES.get(index).copied())
-        .unwrap_or("context")
+        .unwrap_or("impl")
 }
 
 pub(crate) fn list_role_names() -> &'static [&'static str] {
@@ -66,29 +52,38 @@ pub(crate) fn detect_role(
         return Some(Role::EntryPoint);
     }
     let segments: Vec<&str> = member.directory.split('/').collect();
-    if segments.starts_with(&["modules", "core", "ui"]) {
-        return Some(Role::CoreUi);
-    }
     if segments.starts_with(&["modules", "core"]) {
-        if segments.len() == 3
-            && segments
-                .get(2)
-                .is_some_and(|word| platform_words.iter().any(|platform| platform == word))
-        {
-            return Some(Role::CorePlatform);
-        }
-        return Some(Role::CoreApi);
+        return Some(Role::Core);
     }
     let suffix = segments.last().copied().unwrap_or("");
     match suffix {
-        "contract" => Some(Role::Contract),
-        "dao" => Some(Role::StorageContract),
-        "api" => Some(Role::Api),
+        "api" | "contract" | "dao" => Some(Role::Api),
         "impl" => Some(Role::Impl),
-        word if platform_words.iter().any(|platform| platform == word) => Some(Role::Platform),
+        word if platform_words.iter().any(|platform| platform == word) => Some(Role::Impl),
         word if technology_words.iter().any(|technology| technology == word) => {
             Some(Role::Technology)
         }
-        _ => Some(Role::Context),
+        _ => Some(Role::Impl),
+    }
+}
+
+pub(crate) fn detect_platform(
+    member: &Member,
+    role: Option<Role>,
+    platform_words: &[String],
+) -> bool {
+    let segments: Vec<&str> = member.directory.split('/').collect();
+    match role {
+        Some(Role::Core) => {
+            segments.starts_with(&["modules", "core"])
+                && segments.len() == 3
+                && segments
+                    .get(2)
+                    .is_some_and(|word| platform_words.iter().any(|platform| platform == word))
+        }
+        Some(Role::Impl) => segments
+            .last()
+            .is_some_and(|word| platform_words.iter().any(|platform| platform == word)),
+        _ => false,
     }
 }

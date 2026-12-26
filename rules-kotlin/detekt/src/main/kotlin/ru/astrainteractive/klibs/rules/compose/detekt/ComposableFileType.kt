@@ -37,7 +37,7 @@ internal class ComposableFileType(config: Config) : Rule(config, DESCRIPTION) {
 
     private companion object {
         const val COMPOSABLE = "Composable"
-        const val DESCRIPTION = "A composable file declares no class, except a design-system <Component>Defaults and a private object of " +
-            "constants."
+        const val DESCRIPTION = "A composable file declares no class, except a design-system <Component>Defaults " +
+            "and a private object of constants."
     }
 }

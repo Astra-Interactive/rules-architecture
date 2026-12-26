@@ -21,7 +21,7 @@ internal class PackageDependencyCycleTest {
             .main("x.feature.a/A.kt", "import x.feature.b.B\nclass A(val b: B)")
             .main("x.feature.b/B.kt", "class B(val c: x.feature.c.C)")
             .main("x.feature.c/C.kt", "import x.feature.a.*\nclass C(val a: A)")
-            .load(UnitKind.CONTEXT)
+            .load(UnitKind.IMPL)
 
         val findings = PackageDependencyCycle().check(sources)
 
@@ -57,7 +57,7 @@ internal class PackageDependencyCycleTest {
                 val text = "x.feature.a.A"
                 """
             )
-            .load(UnitKind.CONTEXT)
+            .load(UnitKind.IMPL)
 
         assertEquals(emptyList(), PackageDependencyCycle().check(sources))
     }
@@ -71,7 +71,7 @@ internal class PackageDependencyCycleTest {
             .main("x.feature.model/Model.kt", "class Model")
             .test("x.feature.first/First.kt", "import x.feature.second.Second\nclass First(val second: Second)")
             .test("x.feature.second/Second.kt", "import x.feature.first.First\nclass Second(val first: First)")
-        val sources = tree.load(UnitKind.CONTEXT)
+        val sources = tree.load(UnitKind.IMPL)
 
         assertEquals(
             listOf("x.feature.first -> x.feature.second -> x.feature.first"),
@@ -80,7 +80,7 @@ internal class PackageDependencyCycleTest {
         val production = sources.context.copy(
             compilations = sources.context.compilations.filterNot(UnitContext.Compilation::test)
         )
-        assertEquals(emptyList(), PackageDependencyCycle().check(tree.load(UnitKind.CONTEXT, context = production)))
+        assertEquals(emptyList(), PackageDependencyCycle().check(tree.load(UnitKind.IMPL, context = production)))
     }
 
     @Test
@@ -91,7 +91,7 @@ internal class PackageDependencyCycleTest {
         val tree = SourceTree(directory)
             .main("x.feature.a/A.kt", "class A(val b: x.feature.b.B)")
             .main("x.feature.b/B.kt", "class B(val a: x.feature.a.A)")
-        val original = tree.load(UnitKind.CONTEXT)
+        val original = tree.load(UnitKind.IMPL)
         val a = File(tree.mainDirectory, "x/feature/a").absolutePath
         val b = File(tree.mainDirectory, "x/feature/b").absolutePath
         val compilations = listOf("androidMain", "iosMain").map { name ->
@@ -105,8 +105,8 @@ internal class PackageDependencyCycleTest {
         }
         val context = original.context.copy(compilations = compilations)
 
-        assertEquals(emptyList(), PackageDependencyCycle().check(tree.load(UnitKind.CONTEXT, context = context)))
-        assertEquals(1, PackageDependencyCycle().check(tree.load(UnitKind.CONTEXT, context = null)).size)
+        assertEquals(emptyList(), PackageDependencyCycle().check(tree.load(UnitKind.IMPL, context = context)))
+        assertEquals(1, PackageDependencyCycle().check(tree.load(UnitKind.IMPL, context = null)).size)
     }
 
     @Test
@@ -114,7 +114,7 @@ internal class PackageDependencyCycleTest {
         @TempDir
         directory: File
     ) {
-        assertEquals(emptyList(), PackageDependencyCycle().check(SourceTree(directory).load(UnitKind.CONTEXT)))
+        assertEquals(emptyList(), PackageDependencyCycle().check(SourceTree(directory).load(UnitKind.IMPL)))
     }
 
     @Test
@@ -126,7 +126,7 @@ internal class PackageDependencyCycleTest {
             .main("x.offer.api/OfferApi.kt", "interface OfferApi")
             .test("x.offer.fake/FakeOfferApi.kt", "import x.offer.api.OfferApi\nclass FakeOfferApi : OfferApi")
             .test("x.offer.api/OfferApiTest.kt", "import x.offer.fake.FakeOfferApi\nclass OfferApiTest")
-            .load(UnitKind.CONTEXT)
+            .load(UnitKind.IMPL)
 
         assertEquals(emptyList(), PackageDependencyCycle().check(sources))
     }

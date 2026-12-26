@@ -41,9 +41,9 @@ class DetektSettingsTaskTest {
         val lines = build.file("modules/jail/build/detekt/architecture-settings.yml").readLines()
         val contexts = lines.filter { line -> line.trimStart().startsWith("unitContextFile:") }
             .map { line -> File(line.substringAfter("'").substringBeforeLast("'")).readText().toUnitContext() }
-        assertEquals(4, contexts.size)
+        assertEquals(5, contexts.size)
         contexts.forEach { context ->
-            assertEquals(UnitKind.CONTEXT, context.kind)
+            assertEquals(UnitKind.IMPL, context.kind)
             assertEquals(setOf("mongo", "mongodb"), context.technologyWords)
         }
         assertEquals(
@@ -57,6 +57,7 @@ class DetektSettingsTaskTest {
                 "    technologyWords: [ 'mongo', 'mongodb' ]",
                 "  RunBlockingOutsideBoundary:",
                 "    technologyWords: [ 'mongo', 'mongodb' ]",
+                "  TestSeam:",
                 "  RunCatchingCancellation:",
                 "    inlineCancellationCheck: true",
             ),
@@ -104,10 +105,11 @@ class DetektSettingsTaskTest {
             }
 
             linter {
-                unit(ru.astrainteractive.klibs.rules.core.unit.model.UnitRole.Context(
+                unit(ru.astrainteractive.klibs.rules.core.unit.model.UnitRole.Impl(
                     checks = ru.astrainteractive.klibs.rules.core.unit.model.Checks(
                         disabled = mapOf(
                             ru.astrainteractive.klibs.rules.core.unit.model.RuleId.BARE_IDENTIFIER to "legacy names",
+                            ru.astrainteractive.klibs.rules.core.unit.model.RuleId.TEST_SEAM to "library api",
                             ru.astrainteractive.klibs.rules.core.unit.model.RuleId.RUN_CATCHING_CANCELLATION to "migration",
                             ru.astrainteractive.klibs.rules.core.unit.model.RuleId.ANONYMOUS_TUPLE to "migration"
                         )
@@ -124,9 +126,10 @@ class DetektSettingsTaskTest {
 
         val lines = build.file("modules/jail/build/detekt/architecture-settings.yml").readLines()
         assertEquals(1, lines.count { line -> line == "  BareIdentifier:" })
+        assertEquals(1, lines.count { line -> line == "  TestSeam:" })
         assertEquals(1, lines.count { line -> line == "  RunCatchingCancellation:" })
         assertEquals(1, lines.count { line -> line == "  AnonymousTuple:" })
-        assertEquals(3, lines.count { line -> line == "    active: false" })
+        assertEquals(4, lines.count { line -> line == "    active: false" })
         assertTrue(lines.contains("    technologyWords: [ 'mongo' ]"))
         assertTrue(lines.contains("    inlineCancellationCheck: true"))
         assertTrue(lines.indexOf("  AnonymousTuple:") > lines.indexOf("  RunCatchingCancellation:"))
@@ -225,7 +228,7 @@ class DetektSettingsTaskTest {
             }
 
             linter {
-                unit(ru.astrainteractive.klibs.rules.core.unit.model.UnitRole.Context(
+                unit(ru.astrainteractive.klibs.rules.core.unit.model.UnitRole.Impl(
                     checks = ru.astrainteractive.klibs.rules.core.unit.model.Checks(
                         disabled = mapOf(
                             ru.astrainteractive.klibs.rules.core.unit.model.RuleId.TRY_CAST_OVER_SAFE_CAST to "migration"

@@ -2,30 +2,54 @@ package ru.astrainteractive.klibs.rules.core.unit.model
 
 public data class UnitContext(
     val kind: UnitKind,
-    val productKind: ProductKind?,
+    val platform: Boolean,
+    val host: Boolean,
     val publishedLibrary: Boolean,
     val technologyWords: Set<String>,
     val compilations: List<Compilation>,
-    val policy: UnitPolicy
+    val disabledRules: Map<String, String>,
+    val allowedDependencies: Map<String, String>
 ) {
     public constructor(
         kind: UnitKind,
-        productKind: ProductKind?,
         publishedLibrary: Boolean,
         technologyWords: Set<String>,
         compilations: List<Compilation>
     ) : this(
-        kind,
-        productKind,
-        publishedLibrary,
-        technologyWords,
-        compilations,
-        UnitPolicy(
-            UiComposition.LOCAL,
-            if (kind == UnitKind.IMPL_UI) ImplementationAccess.SIBLINGS else ImplementationAccess.NONE,
-            CheckPolicy(emptyMap(), emptyMap())
-        )
+        kind = kind,
+        platform = false,
+        host = false,
+        publishedLibrary = publishedLibrary,
+        technologyWords = technologyWords,
+        compilations = compilations,
+        disabledRules = emptyMap(),
+        allowedDependencies = emptyMap()
     )
+
+    init {
+        require(!platform || kind == UnitKind.IMPL || kind == UnitKind.CORE) {
+            "Only IMPL and CORE roles may set platform = true, got $kind"
+        }
+        require(!host || kind == UnitKind.UI) {
+            "Only UI role may set host = true, got $kind"
+        }
+        require(disabledRules.keys.all { name -> RuleId.entries.any { rule -> rule.ruleName == name } }) {
+            "Unknown rule in disabledRules: ${disabledRules.keys}"
+        }
+        require(disabledRules.values.all(String::isNotBlank)) {
+            "Disabled rule requires a reason"
+        }
+        require(
+            allowedDependencies.keys.all { path ->
+                path.startsWith(":") && path != ":" && path.split(":").drop(1).all(String::isNotBlank)
+            }
+        ) {
+            "Expected an absolute non-root Gradle project path in allowedDependencies: ${allowedDependencies.keys}"
+        }
+        require(allowedDependencies.values.all(String::isNotBlank)) {
+            "Dependency allowance requires a reason"
+        }
+    }
 
     /** [sourceSets] are visible through association; [compiledSourceSets] belong to this compilation. */
     public data class Compilation(
@@ -46,8 +70,6 @@ public data class UnitContext(
     }
 
     internal companion object {
-        const val LEGACY_TRANSPORT_VERSION = 2
-        const val PREVIOUS_TRANSPORT_VERSION = 3
-        const val TRANSPORT_VERSION = 4
+        const val TRANSPORT_VERSION = 5
     }
 }

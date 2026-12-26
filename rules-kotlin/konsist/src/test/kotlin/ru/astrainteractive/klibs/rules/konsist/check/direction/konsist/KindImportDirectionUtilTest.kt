@@ -23,7 +23,7 @@ internal class KindImportDirectionUtilTest {
                 "x.jail.jail.util/JailExt.kt",
                 "import x.jail.jail.api.JailRepository\n\nfun isSentenceOver(): Boolean = false"
             )
-            .load(UnitKind.CONTEXT, unitPath = ":jail")
+            .load(UnitKind.IMPL, unitPath = ":jail")
 
         assertEquals(
             listOf(
@@ -73,7 +73,7 @@ internal class KindImportDirectionUtilTest {
                 fun isSentenceOver(): Boolean = false
                 """
             )
-            .load(UnitKind.CONTEXT, unitPath = ":jail")
+            .load(UnitKind.IMPL, unitPath = ":jail")
 
         assertEquals(
             listOf(
@@ -108,7 +108,7 @@ internal class KindImportDirectionUtilTest {
                 fun isEmpty(): Boolean = true
                 """
             )
-            .load(UnitKind.CONTEXT, unitPath = ":vote")
+            .load(UnitKind.IMPL, unitPath = ":vote")
 
         assertEquals(
             listOf("x.vote.vote.api.VoteRepository.Registry"),
@@ -135,7 +135,7 @@ internal class KindImportDirectionUtilTest {
                 fun formatPrice(): String = ""
                 """
             )
-            .load(UnitKind.CONTEXT, unitPath = ":paywall:impl")
+            .load(UnitKind.IMPL, unitPath = ":paywall:impl")
 
         assertEquals(emptyList(), KindImportDirection().check(sources).map(Violation::subject))
     }

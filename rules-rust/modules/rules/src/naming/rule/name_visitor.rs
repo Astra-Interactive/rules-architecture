@@ -2,12 +2,8 @@ use crate::check::model::RuleContext;
 use crate::check::model::RuleFinding;
 use crate::check::util::build_node_finding;
 use crate::check::util::format_module_path;
-use crate::source::model::SelectPart;
 use crate::source::model::SourceFile;
 use crate::source::util::find_node_span;
-use crate::source::util::parse_macro_arguments;
-use crate::source::util::parse_matches_arguments;
-use crate::source::util::parse_select_parts;
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::visit::Visit;
@@ -19,8 +15,6 @@ pub(crate) struct NameVisitor<'source> {
     technology_words: &'source [String],
     module_path: Vec<String>,
     scope: Option<ModuleScope>,
-    is_trait_impl: bool,
-    is_closure_parameter: bool,
     findings: Vec<RuleFinding>,
 }
 
@@ -52,8 +46,6 @@ impl<'source> NameVisitor<'source> {
             technology_words,
             module_path: file.module.path.clone(),
             scope: Self::find_scope(context, file),
-            is_trait_impl: false,
-            is_closure_parameter: false,
             findings: Vec::new(),
         }
     }
@@ -92,34 +84,6 @@ impl<'source> NameVisitor<'source> {
             format!("{module}::{}", ident.unraw()),
             message.to_owned(),
         ));
-    }
-
-    fn check_declared_name(&mut self, ident: &syn::Ident) {
-        if self.rule == "ExplicitItName" && ident.unraw() == "it" {
-            self.report_name(
-                ident,
-                "Use a descriptive declaration or import name, never it (closure-naming.rs.md)",
-            );
-        }
-    }
-
-    fn check_import(&mut self, tree: &syn::UseTree, parent: Option<&syn::Ident>) {
-        match tree {
-            syn::UseTree::Path(path) => self.check_import(&path.tree, Some(&path.ident)),
-            syn::UseTree::Name(name) if name.ident == "self" => {
-                if let Some(parent) = parent {
-                    self.check_declared_name(parent);
-                }
-            }
-            syn::UseTree::Name(name) => self.check_declared_name(&name.ident),
-            syn::UseTree::Rename(rename) => self.check_declared_name(&rename.rename),
-            syn::UseTree::Group(group) => {
-                for tree in &group.items {
-                    self.check_import(tree, parent);
-                }
-            }
-            _ => {}
-        }
     }
 
     pub(crate) fn has_interface_prefix(name: &str) -> bool {
@@ -228,55 +192,20 @@ impl<'source> NameVisitor<'source> {
     }
 
     fn check_function(&mut self, signature: &syn::Signature, attributes: &[syn::Attribute]) {
+        if self.rule != "TestFunctionName" {
+            return;
+        }
         let name = signature.ident.unraw().to_string();
         let is_test = attributes.iter().any(|attribute| {
             let path = attribute.path();
             path.is_ident("test") || self.is_tokio_item(path, "test")
         });
-        if self.rule == "TestFunctionName" && is_test && !Self::is_test_name(&name) {
+        if is_test && !Self::is_test_name(&name) {
             self.report_name(
                 &signature.ident,
                 "Use given_<state>_when_<action>_then_<outcome> for a test (testing-rust skill)",
             );
         }
-        let is_lookup =
-            ["get", "get_mut", "get_unchecked", "get_unchecked_mut"].contains(&name.as_str());
-        let forbidden = ["get", "map", "make", "do", "handle", "process"]
-            .contains(&name.split('_').next().unwrap_or(""));
-        let checks_function_verb = self.rule == "FunctionVerb";
-        let is_keyed_lookup =
-            is_lookup && signature.receiver().is_some() && signature.inputs.len() > 1;
-        let is_exempt = is_keyed_lookup || is_test || self.is_trait_impl;
-        if checks_function_verb && forbidden && !is_exempt {
-            self.report_name(&signature.ident, "Use a specific verb instead of get, map, make, do, handle or process (function-naming.rs.md)");
-        }
-    }
-
-    fn check_field_name(&mut self, field: &syn::Field) {
-        let Some(ident) = &field.ident else {
-            return;
-        };
-        if ident.unraw() == "it" {
-            self.report_name(
-                ident,
-                "Name the field after what it holds, never it (closure-naming.rs.md)",
-            );
-        }
-    }
-
-    fn try_visit_select(&mut self, item: &syn::Macro) -> bool {
-        let parts = parse_select_parts(item);
-        if parts.is_empty() {
-            return false;
-        }
-        for part in &parts {
-            match part {
-                SelectPart::Pattern(pattern) => self.visit_pat(pattern),
-                SelectPart::Expression(expression) => self.visit_expr(expression),
-                SelectPart::BranchEnd => {}
-            }
-        }
-        true
     }
 
     fn collect_findings(mut self) -> Vec<RuleFinding> {
@@ -309,101 +238,6 @@ impl<'source> NameVisitor<'source> {
 }
 
 impl<'ast> Visit<'ast> for NameVisitor<'_> {
-    fn visit_item(&mut self, item: &'ast syn::Item) {
-        let name = match item {
-            syn::Item::Const(item) => Some(&item.ident),
-            syn::Item::Static(item) => Some(&item.ident),
-            syn::Item::Fn(item) => Some(&item.sig.ident),
-            syn::Item::Struct(item) => Some(&item.ident),
-            syn::Item::Enum(item) => Some(&item.ident),
-            syn::Item::Union(item) => Some(&item.ident),
-            syn::Item::Trait(item) => Some(&item.ident),
-            syn::Item::TraitAlias(item) => Some(&item.ident),
-            syn::Item::Type(item) => Some(&item.ident),
-            syn::Item::Mod(item) => Some(&item.ident),
-            syn::Item::ExternCrate(item) => Some(
-                item.rename
-                    .as_ref()
-                    .map_or(&item.ident, |(_, renamed)| renamed),
-            ),
-            syn::Item::Macro(item) => item.ident.as_ref(),
-            _ => None,
-        };
-        if let Some(name) = name {
-            self.check_declared_name(name);
-        }
-        syn::visit::visit_item(self, item);
-    }
-
-    fn visit_item_use(&mut self, item: &'ast syn::ItemUse) {
-        self.check_import(&item.tree, None);
-    }
-
-    fn visit_foreign_item(&mut self, item: &'ast syn::ForeignItem) {
-        match item {
-            syn::ForeignItem::Fn(function) => self.check_declared_name(&function.sig.ident),
-            syn::ForeignItem::Static(value) => self.check_declared_name(&value.ident),
-            syn::ForeignItem::Type(typed) => self.check_declared_name(&typed.ident),
-            _ => {}
-        }
-        syn::visit::visit_foreign_item(self, item);
-    }
-
-    fn visit_variant(&mut self, item: &'ast syn::Variant) {
-        self.check_declared_name(&item.ident);
-        syn::visit::visit_variant(self, item);
-    }
-
-    fn visit_generic_param(&mut self, parameter: &'ast syn::GenericParam) {
-        match parameter {
-            syn::GenericParam::Type(typed) => self.check_declared_name(&typed.ident),
-            syn::GenericParam::Const(value) => self.check_declared_name(&value.ident),
-            syn::GenericParam::Lifetime(lifetime) => {
-                self.check_declared_name(&lifetime.lifetime.ident)
-            }
-        }
-        syn::visit::visit_generic_param(self, parameter);
-    }
-
-    fn visit_trait_item(&mut self, item: &'ast syn::TraitItem) {
-        match item {
-            syn::TraitItem::Fn(function) => self.check_declared_name(&function.sig.ident),
-            syn::TraitItem::Const(value) => self.check_declared_name(&value.ident),
-            syn::TraitItem::Type(typed) => self.check_declared_name(&typed.ident),
-            _ => {}
-        }
-        syn::visit::visit_trait_item(self, item);
-    }
-
-    fn visit_impl_item(&mut self, item: &'ast syn::ImplItem) {
-        if !self.is_trait_impl {
-            match item {
-                syn::ImplItem::Fn(function) => self.check_declared_name(&function.sig.ident),
-                syn::ImplItem::Const(value) => self.check_declared_name(&value.ident),
-                syn::ImplItem::Type(typed) => self.check_declared_name(&typed.ident),
-                _ => {}
-            }
-        }
-        syn::visit::visit_impl_item(self, item);
-    }
-
-    fn visit_macro(&mut self, item: &'ast syn::Macro) {
-        if let Some(arguments) = parse_matches_arguments(item) {
-            self.visit_expr(&arguments.scrutinee);
-            self.visit_pat(&arguments.pattern);
-            if let Some(guard) = &arguments.guard {
-                self.visit_expr(guard);
-            }
-            return;
-        }
-        if self.try_visit_select(item) {
-            return;
-        }
-        for argument in &parse_macro_arguments(item) {
-            self.visit_expr(argument);
-        }
-    }
-
     fn visit_item_mod(&mut self, item: &'ast syn::ItemMod) {
         let parent_scope = self.scope;
         self.scope = parent_scope.map(|scope| self.find_child_scope(scope, item));
@@ -418,25 +252,13 @@ impl<'ast> Visit<'ast> for NameVisitor<'_> {
         syn::visit::visit_item_type(self, item);
     }
 
-    fn visit_item_impl(&mut self, item: &'ast syn::ItemImpl) {
-        let parent = self.is_trait_impl;
-        self.is_trait_impl = item.trait_.is_some();
-        syn::visit::visit_item_impl(self, item);
-        self.is_trait_impl = parent;
-    }
-
     fn visit_item_fn(&mut self, item: &'ast syn::ItemFn) {
-        let previous = self.is_trait_impl;
-        self.is_trait_impl = false;
         self.check_function(&item.sig, &item.attrs);
         syn::visit::visit_item_fn(self, item);
-        self.is_trait_impl = previous;
     }
 
     fn visit_impl_item_fn(&mut self, item: &'ast syn::ImplItemFn) {
-        if !Self::is_field_accessor(item) {
-            self.check_function(&item.sig, &item.attrs);
-        }
+        self.check_function(&item.sig, &item.attrs);
         syn::visit::visit_impl_item_fn(self, item);
     }
 
@@ -463,50 +285,6 @@ impl<'ast> Visit<'ast> for NameVisitor<'_> {
     fn visit_item_trait(&mut self, item: &'ast syn::ItemTrait) {
         self.check_type(&item.ident, true);
         syn::visit::visit_item_trait(self, item);
-    }
-
-    fn visit_expr_closure(&mut self, expression: &'ast syn::ExprClosure) {
-        self.is_closure_parameter = true;
-        for input in &expression.inputs {
-            self.visit_pat(input);
-        }
-        self.is_closure_parameter = false;
-        self.visit_expr(&expression.body);
-    }
-
-    fn visit_pat_ident(&mut self, pattern: &'ast syn::PatIdent) {
-        let name = pattern.ident.unraw().to_string();
-        let single_letter = self.rule == "ClosureParameterName"
-            && self.is_closure_parameter
-            && !name.starts_with('_')
-            && name.chars().count() == 1;
-        if single_letter || (self.rule == "ExplicitItName" && name == "it") {
-            self.report_name(&pattern.ident, "Give a binding a descriptive name, never it or a one-letter closure parameter (closure-naming.rs.md)");
-        }
-        syn::visit::visit_pat_ident(self, pattern);
-    }
-
-    fn visit_named_arg(&mut self, argument: &'ast syn::NamedArg) {
-        if let Some((name, _)) = &argument.name {
-            self.check_declared_name(name);
-        }
-        syn::visit::visit_named_arg(self, argument);
-    }
-
-    fn visit_field(&mut self, field: &'ast syn::Field) {
-        if self.rule == "ExplicitItName" {
-            self.check_field_name(field);
-        }
-        syn::visit::visit_field(self, field);
-    }
-
-    fn visit_label(&mut self, label: &'ast syn::Label) {
-        if self.rule == "ExplicitItName" && label.name.ident == "it" {
-            self.report_name(
-                &label.name.ident,
-                "Use a descriptive loop label, never it (closure-naming.rs.md)",
-            );
-        }
     }
 }
 

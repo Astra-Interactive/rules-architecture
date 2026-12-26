@@ -11,12 +11,6 @@ import org.gradle.work.DisableCachingByDefault
 import ru.astrainteractive.klibs.rules.core.unit.model.RuleId
 import ru.astrainteractive.klibs.rules.core.unit.util.toUnitContext
 
-/**
- * Writes the unit's own settings of the architecture detekt rules: its technology words, so that detekt and the
- * Konsist checks know the same words, and whether the inline `CancellationException` check is allowed, which it is
- * only when mikro-core is not in the project's version catalog. With mikro-core in the catalog the safe cast is
- * `tryCast`, so `TryCastOverSafeCast` is switched on and detekt's own `SafeCast`, which asks for `as?`, is off.
- */
 @DisableCachingByDefault(because = "Writing a few lines is cheaper than caching them")
 internal abstract class DetektSettingsTask : DefaultTask() {
     @get:Input
@@ -42,7 +36,7 @@ internal abstract class DetektSettingsTask : DefaultTask() {
         val contextPath = contextFile.absolutePath.replace("'", "''")
         val words = technologyWords.get().sorted().joinToString { word -> "'$word'" }
         val disabledDetektRules = unitContext.get()
-            .toUnitContext().policy.checks.disabledRules.keys
+            .toUnitContext().disabledRules.keys
             .filter { ruleName ->
                 RuleId.entries.any { ruleId ->
                     ruleId.engine == RuleId.Engine.DETEKT && ruleId.ruleName == ruleName
@@ -63,6 +57,11 @@ internal abstract class DetektSettingsTask : DefaultTask() {
                 appendLine("    unitContextFile: '$contextPath'")
                 if (rule in disabledDetektRules) appendLine("    active: false")
             }
+            UNIT_CONTEXT_RULES.forEach { rule ->
+                appendLine("  $rule:")
+                appendLine("    unitContextFile: '$contextPath'")
+                if (rule in disabledDetektRules) appendLine("    active: false")
+            }
             if (hasMikroCore || TRY_CAST_RULE in disabledDetektRules) {
                 appendLine("  $TRY_CAST_RULE:")
                 if (hasMikroCore) appendLine("    mikroCore: true")
@@ -72,7 +71,7 @@ internal abstract class DetektSettingsTask : DefaultTask() {
             appendLine("    inlineCancellationCheck: ${inlineCancellationCheck.get()}")
             if ("RunCatchingCancellation" in disabledDetektRules) appendLine("    active: false")
             disabledDetektRules
-                .minus(TECHNOLOGY_RULES.toSet() + "RunCatchingCancellation" + TRY_CAST_RULE)
+                .minus(TECHNOLOGY_RULES.toSet() + UNIT_CONTEXT_RULES + "RunCatchingCancellation" + TRY_CAST_RULE)
                 .sorted()
                 .forEach { ruleName ->
                     appendLine("  $ruleName:")
@@ -94,5 +93,8 @@ internal abstract class DetektSettingsTask : DefaultTask() {
             "ModelInitShape",
             "RunBlockingOutsideBoundary"
         )
+
+        @JvmField
+        val UNIT_CONTEXT_RULES = listOf("TestSeam")
     }
 }

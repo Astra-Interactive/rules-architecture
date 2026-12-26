@@ -3,12 +3,11 @@ use crate::config::model::Role;
 use crate::dependency::rule::ApiUnitPlatformDependency;
 use crate::test::dependency::util::read_role_context;
 use crate::workspace::model::DependencyKind;
-use crate::workspace::util::parse_toml_file;
 
 #[test]
 fn given_exact_platform_edge_exception_when_words_empty_then_expectation_stays_unfulfilled_with_inactive_reason()
  {
-    let mut context = read_role_context(Role::Api, Role::Context, DependencyKind::Normal);
+    let mut context = read_role_context(Role::Api, Role::Impl, DependencyKind::Normal);
     context.workspace.members[0].dependencies[0].name = "bukkit-api".to_owned();
     context.workspace.members[0].dependencies[0].path = None;
     context
@@ -83,57 +82,17 @@ fn given_phase3_role_fixtures_when_checked_then_exact_wrong_sites_report_and_cor
 }
 
 #[test]
-fn given_platform_dependency_kinds_when_checked_then_app_target_normal_is_the_only_api_exception() {
-    let mut context = read_role_context(Role::Api, Role::Context, DependencyKind::Normal);
+fn given_platform_dependency_kinds_when_checked_then_target_normal_is_the_only_api_and_core_exception()
+ {
+    let mut context = read_role_context(Role::Api, Role::Impl, DependencyKind::Normal);
     context.workspace.members[0].dependencies[0].name = "bukkit-api".to_owned();
     context.workspace.members[0].dependencies[0].code_name = "host_alias".to_owned();
     context.workspace.members[0].dependencies[0].path = None;
     assert!(ApiUnitPlatformDependency.check(&context).is_empty());
     context.project_config.platform_words = vec!["bukkit".to_owned()];
-    for kind in [
-        DependencyKind::Normal,
-        DependencyKind::Build,
-        DependencyKind::Development,
-    ] {
-        for target in [false, true] {
-            context.workspace.members[0].dependencies[0].kind = kind;
-            context.workspace.members[0].dependencies[0].is_target_specific = target;
-            let findings = ApiUnitPlatformDependency.check(&context);
-            assert_eq!(
-                findings.is_empty(),
-                kind == DependencyKind::Normal && target
-            );
-            if let Some(finding) = findings.first() {
-                assert_eq!(finding.finding.subject, "case-consumer -> bukkit-api");
-                assert_eq!(finding.finding.location.line, Some(12));
-            }
-        }
-    }
-    context.workspace.root_manifest = parse_toml_file(
-        "Cargo.toml",
-        "[workspace.metadata.klibs-rules]\nproduct-kind='platform-plugin'",
-    )
-    .expect("manifest");
-    context.workspace.members[0].dependencies[0].kind = DependencyKind::Normal;
-    context.workspace.members[0].dependencies[0].is_target_specific = true;
-    assert_eq!(ApiUnitPlatformDependency.check(&context).len(), 1);
-    for role in [Role::CoreApi, Role::StorageContract, Role::Contract] {
+    for role in [Role::Api, Role::Core] {
         context.project_config.crates[0].role = Some(role);
-        assert_eq!(ApiUnitPlatformDependency.check(&context).len(), 1);
-    }
-    context.project_config.platform_words.clear();
-    assert!(ApiUnitPlatformDependency.check(&context).is_empty());
-}
-
-#[test]
-fn given_unsplit_core_when_it_declares_a_platform_crate_then_every_kind_is_reported_like_core_api()
-{
-    let mut context = read_role_context(Role::Core, Role::Context, DependencyKind::Normal);
-    context.workspace.members[0].dependencies[0].name = "bukkit-api".to_owned();
-    context.workspace.members[0].dependencies[0].path = None;
-    context.project_config.platform_words = vec!["bukkit".to_owned()];
-    for role in [Role::Core, Role::CoreApi] {
-        context.project_config.crates[0].role = Some(role);
+        context.project_config.crates[0].platform = false;
         for kind in [
             DependencyKind::Normal,
             DependencyKind::Build,
@@ -143,21 +102,28 @@ fn given_unsplit_core_when_it_declares_a_platform_crate_then_every_kind_is_repor
                 context.workspace.members[0].dependencies[0].kind = kind;
                 context.workspace.members[0].dependencies[0].is_target_specific = target;
                 let findings = ApiUnitPlatformDependency.check(&context);
-                assert_eq!(1, findings.len(), "{role:?} {kind:?} {target}");
-                assert_eq!("case-consumer -> bukkit-api", findings[0].finding.subject);
-                assert_eq!(Some(12), findings[0].finding.location.line);
+                assert_eq!(
+                    findings.is_empty(),
+                    kind == DependencyKind::Normal && target,
+                    "{role:?} {kind:?} {target}"
+                );
+                if let Some(finding) = findings.first() {
+                    assert_eq!(finding.finding.subject, "case-consumer -> bukkit-api");
+                    assert_eq!(finding.finding.location.line, Some(12));
+                }
             }
         }
     }
+    context.project_config.platform_words.clear();
+    assert!(ApiUnitPlatformDependency.check(&context).is_empty());
 }
 
 #[test]
 fn given_platform_unit_of_core_when_it_declares_a_platform_crate_then_nothing_is_reported() {
-    let mut context = read_role_context(Role::CorePlatform, Role::Context, DependencyKind::Normal);
+    let mut context = read_role_context(Role::Core, Role::Impl, DependencyKind::Normal);
+    context.project_config.crates[0].platform = true;
     context.workspace.members[0].dependencies[0].name = "bukkit-api".to_owned();
     context.workspace.members[0].dependencies[0].path = None;
     context.project_config.platform_words = vec!["bukkit".to_owned()];
-    assert!(ApiUnitPlatformDependency.check(&context).is_empty());
-    context.project_config.crates[0].role = Some(Role::CoreUi);
     assert!(ApiUnitPlatformDependency.check(&context).is_empty());
 }

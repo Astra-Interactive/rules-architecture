@@ -11,8 +11,8 @@ import ru.astrainteractive.klibs.rules.konsist.layout.model.Kind
 /**
  * Reports a top-level `…State` data class, the state of a screen or a menu, that sits in a kind other than `model`:
  * the view or the menu reads it, so it is its own file in the `model` of its level (`arch-package.kt.md`, What goes in
- * one file). `NestedDataClass` exempts such a class from nesting; this check says where it goes instead. A sealed
- * state, a nested one and a class in a technology package or a test double are not judged, nor a file with no kind.
+ * one file). A sealed state, a nested one and a class in a technology package or a test double are not judged, nor a
+ * file with no kind.
  */
 internal class StatePlacement : ArchitectureCheck {
     override val unitKinds: Set<UnitKind> = UnitKind.entries.toSet()

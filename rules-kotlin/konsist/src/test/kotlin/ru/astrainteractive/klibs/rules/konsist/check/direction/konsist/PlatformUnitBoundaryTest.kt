@@ -15,9 +15,9 @@ internal class PlatformUnitBoundaryTest {
     @Test
     fun GIVEN_platform_and_technology_roles_WHEN_scheduling_checks_THEN_keeps_platform_boundaries() {
         val rule = PlatformImport()
-        assertTrue(UnitKind.PLATFORM in rule.unitKinds)
+        assertTrue(UnitKind.IMPL in rule.unitKinds)
         assertTrue(UnitKind.TECHNOLOGY in rule.unitKinds)
-        assertTrue(UnitKind.CORE_PLATFORM in rule.unitKinds)
+        assertTrue(UnitKind.CORE in rule.unitKinds)
     }
 
     @Test
@@ -59,11 +59,15 @@ internal class PlatformUnitBoundaryTest {
                 "import org.bukkit.Bukkit\nclass GeneratorModule"
             )
         listOf(
-            UnitKind.PLATFORM,
-            UnitKind.TECHNOLOGY,
-            UnitKind.CORE_PLATFORM
-        ).forEach { role ->
-            val sources = tree.load(role, rootPackage = "x.generator")
+            UnitKind.IMPL to true,
+            UnitKind.TECHNOLOGY to false,
+            UnitKind.CORE to true
+        ).forEach { (role, platform) ->
+            val sources = tree.load(
+                role,
+                rootPackage = "x.generator",
+                platform = platform
+            )
             assertEquals(
                 listOf(
                     "org.bukkit.Material",
@@ -71,7 +75,7 @@ internal class PlatformUnitBoundaryTest {
                     "org.jetbrains.exposed.sql.Table"
                 ),
                 PlatformImport().check(sources).map(Violation::subject).sorted(),
-                role.name
+                "$role(platform=$platform)"
             )
         }
     }
@@ -90,7 +94,11 @@ internal class PlatformUnitBoundaryTest {
                 "x.command.error.model/FailureLocation.kt",
                 "import org.bukkit.Location\ndata class FailureLocation(val value: Location)"
             )
-            .load(UnitKind.PLATFORM, rootPackage = "x.command")
+            .load(
+                UnitKind.IMPL,
+                rootPackage = "x.command",
+                platform = true
+            )
 
         assertEquals(listOf("org.bukkit.Location"), PlatformImport().check(sources).map(Violation::subject))
     }

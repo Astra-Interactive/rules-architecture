@@ -41,10 +41,6 @@ internal class CliArgumentsTest {
                 "router",
                 "--technology-word",
                 "mongo",
-                "--plural-concept",
-                "goods",
-                "--platform-class",
-                "WatchFaceService",
                 "--extension-kind",
                 "slot",
                 "--dependency",
@@ -68,8 +64,6 @@ internal class CliArgumentsTest {
                 vocabulary = Vocabulary(
                     entryPointWords = setOf("slot", "router"),
                     technologyWords = setOf("mongo"),
-                    pluralConcepts = setOf("goods"),
-                    platformClasses = setOf("WatchFaceService"),
                     extensionKinds = setOf("slot"),
                     roleKinds = emptySet()
                 ),
@@ -142,17 +136,21 @@ internal class CliArgumentsTest {
     }
 
     @Test
-    fun GIVEN_repeated_role_kind_options_WHEN_parsed_THEN_collects_them_into_the_vocabulary() {
+    fun GIVEN_repeated_and_builtin_role_kind_options_WHEN_parsed_THEN_succeeds_idempotently() {
         val arguments = CliArguments.parse(
             required + listOf(
                 "--role-kind",
                 "limiter",
                 "--role-kind",
-                "codec"
+                "codec",
+                "--role-kind",
+                "policy",
+                "--role-kind",
+                "parser"
             )
         )
 
-        assertEquals(setOf("limiter", "codec"), arguments.vocabulary.roleKinds)
+        assertEquals(setOf("limiter", "codec", "policy", "parser"), arguments.vocabulary.roleKinds)
     }
 
     @Test
@@ -183,6 +181,7 @@ internal class CliArgumentsTest {
             "composable",
             "exposed",
             "memory",
+            "decorator",
             "mongo",
             "command",
             "slot",

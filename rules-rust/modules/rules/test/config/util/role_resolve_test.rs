@@ -1,5 +1,5 @@
 use crate::config::model::Role;
-use crate::config::util::{detect_role, parse_project_config};
+use crate::config::util::{detect_platform, detect_role, parse_project_config};
 use crate::test::check::usecase::read_case_context;
 use crate::workspace::util::parse_toml_file;
 
@@ -9,27 +9,29 @@ fn given_role_rows_when_detected_then_first_matching_path_target_and_dependency_
     let mut member = context.workspace.members[0].clone();
     let platforms = vec!["bukkit".to_owned(), "sqlx".to_owned()];
     let technology = vec!["sqlx".to_owned(), "aws".to_owned(), "aws_sdk_s3".to_owned()];
-    for (directory, expected) in [
-        ("instances/runner", Role::EntryPoint),
-        ("modules/core/ui", Role::CoreUi),
-        ("modules/core/ui/theme", Role::CoreUi),
-        ("modules/core/bukkit", Role::CorePlatform),
-        ("modules/core/api", Role::CoreApi),
-        ("modules/core", Role::CoreApi),
-        ("modules/wire/contract", Role::Contract),
-        ("modules/data/dao", Role::StorageContract),
-        ("modules/billing/api", Role::Api),
-        ("modules/billing/impl", Role::Impl),
-        ("modules/billing/bukkit", Role::Platform),
-        ("modules/data/sqlx", Role::Platform),
-        ("modules/data/aws", Role::Technology),
-        ("modules/command", Role::Context),
-        ("modules/impl-ui", Role::Context),
+    for (directory, expected_role, expected_platform) in [
+        ("instances/runner", Role::EntryPoint, false),
+        ("modules/core/ui", Role::Core, false),
+        ("modules/core/ui/theme", Role::Core, false),
+        ("modules/core/bukkit", Role::Core, true),
+        ("modules/core/api", Role::Core, false),
+        ("modules/core", Role::Core, false),
+        ("modules/wire/contract", Role::Api, false),
+        ("modules/data/dao", Role::Api, false),
+        ("modules/billing/api", Role::Api, false),
+        ("modules/billing/impl", Role::Impl, false),
+        ("modules/billing/bukkit", Role::Impl, true),
+        ("modules/data/sqlx", Role::Impl, true),
+        ("modules/data/aws", Role::Technology, false),
+        ("modules/command", Role::Impl, false),
+        ("modules/impl-ui", Role::Impl, false),
     ] {
         member.directory = directory.to_owned();
+        let role = detect_role(&member, &platforms, &technology);
+        assert_eq!(role, Some(expected_role), "{directory}");
         assert_eq!(
-            detect_role(&member, &platforms, &technology),
-            Some(expected),
+            detect_platform(&member, role, &platforms),
+            expected_platform,
             "{directory}"
         );
     }
@@ -42,7 +44,7 @@ fn given_role_rows_when_detected_then_first_matching_path_target_and_dependency_
     member.directory = "modules/xtask".to_owned();
     assert_eq!(
         detect_role(&member, &platforms, &technology),
-        Some(Role::Context)
+        Some(Role::Impl)
     );
     member.directory = "modules/data/sqlx".to_owned();
     member.name = "case-macro".to_owned();
@@ -59,11 +61,35 @@ fn given_role_rows_when_detected_then_first_matching_path_target_and_dependency_
 }
 
 #[test]
-fn given_role_names_when_listed_then_there_are_fourteen_and_tooling_is_none_of_them() {
+fn given_role_names_when_listed_then_there_are_seven_canonical_roles() {
     let names = crate::config::util::list_role_names();
-    assert_eq!(14, names.len(), "{names:?}");
-    assert!(!names.contains(&"tooling"), "{names:?}");
-    assert_eq!(None, crate::config::util::parse_role("tooling"));
+    assert_eq!(7, names.len(), "{names:?}");
+    assert_eq!(
+        names,
+        &[
+            "proc-macro",
+            "entry-point",
+            "api",
+            "impl",
+            "technology",
+            "ui",
+            "core",
+        ]
+    );
+    for removed in [
+        "tooling",
+        "core-api",
+        "core-platform",
+        "core-ui",
+        "contract",
+        "storage-contract",
+        "impl-ui",
+        "platform",
+        "context",
+    ] {
+        assert!(!names.contains(&removed), "{names:?}");
+        assert_eq!(None, crate::config::util::parse_role(removed));
+    }
 }
 
 #[test]
@@ -74,32 +100,44 @@ fn given_xtask_package_in_a_library_directory_when_roles_are_detected_then_it_is
     context.workspace.members[0].directory = "modules/xtask".to_owned();
     let config = parse_project_config(&context.workspace).expect("valid configuration");
     assert_eq!(
-        Some(Role::Context),
+        Some(Role::Impl),
         config.crates[0].role,
         "a crate named xtask gets no special role"
     );
 }
 
 #[test]
-fn given_declared_tooling_role_when_parsed_then_the_configuration_error_says_it_is_retired() {
+fn given_removed_role_names_when_parsed_then_configuration_error_gives_exact_replacement() {
     let mut context = read_case_context("RootFileShape", "pass-tree");
-    context.workspace.members[0].manifest = parse_toml_file(
-        "modules/sample/Cargo.toml",
-        "[package.metadata.klibs-rules]\nrole='tooling'",
-    )
-    .expect("manifest");
-    let error = match parse_project_config(&context.workspace) {
-        Ok(_) => panic!("role = \"tooling\" must be rejected"),
-        Err(error) => error.to_string(),
-    };
-    assert!(
-        error.contains("the `tooling` role is retired: a binary is an `entry-point` crate"),
-        "{error}"
-    );
+    for (removed, expected_hint) in [
+        ("tooling", "entry-point"),
+        ("core-api", "role = \"core\""),
+        ("core-platform", "platform = true"),
+        ("core-ui", "role = \"core\""),
+        ("contract", "role = \"api\""),
+        ("storage-contract", "role = \"api\""),
+        ("impl-ui", "role = \"ui\""),
+        ("platform", "platform = true"),
+        ("context", "role = \"impl\""),
+    ] {
+        context.workspace.members[0].manifest = parse_toml_file(
+            "modules/sample/Cargo.toml",
+            &format!("[package.metadata.klibs-rules]\nrole='{removed}'"),
+        )
+        .expect("manifest");
+        let error = match parse_project_config(&context.workspace) {
+            Ok(_) => panic!("role = \"{removed}\" must be rejected"),
+            Err(error) => error.to_string(),
+        };
+        assert!(
+            error.contains(removed) && error.contains(expected_hint),
+            "{removed}: {error}"
+        );
+    }
 }
 
 #[test]
-fn given_declared_roles_and_ui_options_when_parsed_then_declaration_wins_and_values_are_retained() {
+fn given_declared_roles_and_flags_when_parsed_then_declaration_wins_and_values_are_retained() {
     let mut context = read_case_context("RootFileShape", "pass-tree");
     context.workspace.members[0].name = "xtask".to_owned();
     context.workspace.members[0].directory = "instances/runner".to_owned();
@@ -107,18 +145,11 @@ fn given_declared_roles_and_ui_options_when_parsed_then_declaration_wins_and_val
     for role in [
         "proc-macro",
         "entry-point",
-        "core-ui",
-        "core-platform",
-        "core-api",
-        "core",
-        "contract",
-        "storage-contract",
         "api",
         "impl",
-        "impl-ui",
-        "platform",
         "technology",
-        "context",
+        "ui",
+        "core",
     ] {
         context.workspace.members[0].manifest = parse_toml_file(
             "modules/sample/Cargo.toml",
@@ -133,21 +164,24 @@ fn given_declared_roles_and_ui_options_when_parsed_then_declaration_wins_and_val
     }
     context.workspace.members[0].manifest = parse_toml_file(
         "modules/sample/Cargo.toml",
-        "[package.metadata.klibs-rules]\nrole='impl-ui'",
+        "[package.metadata.klibs-rules]\nrole='ui'",
     )
     .expect("manifest");
     let config = parse_project_config(&context.workspace).expect("defaults");
-    assert_eq!(config.crates[0].composition, "local");
-    assert_eq!(config.crates[0].implementation_access, "siblings");
-    context.workspace.members[0].manifest = parse_toml_file("modules/sample/Cargo.toml", "[package.metadata.klibs-rules]\nrole='impl-ui'\ncomposition='host'\nimplementation-access='none'").expect("manifest");
-    let config = parse_project_config(&context.workspace).expect("explicit options");
-    assert_eq!(config.crates[0].composition, "host");
-    assert_eq!(config.crates[0].implementation_access, "none");
+    assert!(!config.crates[0].host);
+    assert!(!config.crates[0].platform);
+    context.workspace.members[0].manifest = parse_toml_file(
+        "modules/sample/Cargo.toml",
+        "[package.metadata.klibs-rules]\nrole='ui'\nhost=true",
+    )
+    .expect("manifest");
+    let config = parse_project_config(&context.workspace).expect("explicit host");
+    assert!(config.crates[0].host);
     for invalid in [
-        "role='context'\ncomposition='host'",
-        "role='impl-ui'\ncomposition='other'",
-        "role='impl-ui'\nimplementation-access='all'",
-        "role='api'\nimplementation-access='siblings'",
+        "role='impl'\nhost=true",
+        "role='ui'\nhost='yes'",
+        "role='api'\nplatform=true",
+        "role='core'\nplatform='yes'",
     ] {
         context.workspace.members[0].manifest = parse_toml_file(
             "modules/sample/Cargo.toml",

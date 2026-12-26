@@ -100,9 +100,15 @@ const MIRROR_IMPLEMENTATION: &str =
 
 const SLOT_API: &str = "pub(crate) mod api { pub(crate) trait HandlerSlot {} }";
 
-fn list_shape_subjects(source: &str, files: &[(&str, &str)], role: Role) -> Vec<String> {
+fn list_shape_subjects(
+    source: &str,
+    files: &[(&str, &str)],
+    role: Role,
+    platform: bool,
+) -> Vec<String> {
     let mut context = read_shape_context(source, files);
     context.project_config.crates[0].role = Some(role);
+    context.project_config.crates[0].platform = platform;
     let mut subjects: Vec<String> = KindShape
         .check(&context)
         .iter()
@@ -126,7 +132,8 @@ fn given_test_mirror_of_an_accepted_concept_file_when_checked_then_the_mirror_is
                 "#[test] fn given_slot_when_run_then_ok() {}",
             ),
         ],
-        Role::CorePlatform,
+        Role::Core,
+        true,
     );
     assert!(subjects.is_empty(), "{subjects:?}");
 }
@@ -142,7 +149,8 @@ fn given_fixture_file_directly_in_a_concept_when_checked_then_it_is_reported_eve
             ("slot/command_slot.rs", MIRROR_IMPLEMENTATION),
             ("../fixture/slot/command_slot.rs", "pub struct SlotFixture;"),
         ],
-        Role::CorePlatform,
+        Role::Core,
+        true,
     );
     assert_eq!(subjects, ["case_sample::fixture::slot::command_slot"]);
 }
@@ -155,7 +163,7 @@ fn read_published_mirror_context(source: &str, files: &[(&str, &str)]) -> RuleCo
     let root = directory.path();
     std::fs::write(
         root.join("Cargo.toml"),
-        "[workspace]\nresolver = \"3\"\nmembers = [\"sample\"]\n[workspace.metadata.klibs-rules]\nproduct-kind = \"app\"\n",
+        "[workspace]\nresolver = \"3\"\nmembers = [\"sample\"]\n",
     )
     .expect("workspace manifest");
     std::fs::create_dir_all(root.join("sample/src")).expect("source directory");
@@ -245,7 +253,8 @@ fn given_test_mirror_of_a_rejected_or_missing_source_when_checked_then_the_mirro
                 "#[test] fn given_a_when_b_then_c() {}",
             ),
         ],
-        Role::CorePlatform,
+        Role::Core,
+        true,
     );
     assert_eq!(
         subjects,
@@ -270,6 +279,7 @@ fn given_test_mirror_in_a_crate_that_is_not_a_mixed_unit_when_checked_then_sourc
             ),
         ],
         Role::Api,
+        false,
     );
     assert_eq!(
         subjects,
@@ -403,7 +413,7 @@ fn given_state_holder_interface_in_app_api_component_when_checked_then_only_the_
     context.project_config.crates[0].role = Some(crate::config::model::Role::Api);
     context.workspace.root_manifest = crate::workspace::util::parse_toml_file(
         "Cargo.toml",
-        "[workspace.metadata.klibs-rules]\nproduct-kind=\"app\"\nentry-point-words=[\"component\"]\n",
+        "[workspace.metadata.klibs-rules]\nentry-point-words=[\"component\"]\n",
     )
     .expect("manifest");
     let findings = KindShape.check(&context);
@@ -425,7 +435,7 @@ fn given_cfg_specific_field_alias_when_checked_then_incompatible_watch_sender_al
 fn declare_role_kinds(context: &mut RuleContext, words: &str) {
     context.workspace.root_manifest = parse_toml_file(
         "Cargo.toml",
-        &format!("[workspace.metadata.klibs-rules]\nproduct-kind=\"app\"\nrole-kinds=[{words}]\n"),
+        &format!("[workspace.metadata.klibs-rules]\nrole-kinds=[{words}]\n"),
     )
     .expect("manifest");
 }
@@ -598,10 +608,10 @@ fn given_a_role_kind_module_with_macros_extern_items_and_aliases_when_checked_th
 
 #[test]
 fn given_a_module_named_by_an_unconfigured_word_when_checked_then_it_reports_as_before() {
-    let source = "pub(crate) mod vote { pub(crate) mod parser { mod ballot_parser; } }";
+    let source = "pub(crate) mod vote { pub(crate) mod checker { mod ballot_checker; } }";
     let files = [(
-        "vote/parser/ballot_parser.rs",
-        "pub(crate) struct BallotParser;",
+        "vote/checker/ballot_checker.rs",
+        "pub(crate) struct BallotChecker;",
     )];
     let before = read_shape_context(source, &files);
     let mut configured = read_shape_context(source, &files);
@@ -618,23 +628,49 @@ fn given_a_module_named_by_an_unconfigured_word_when_checked_then_it_reports_as_
 }
 
 #[test]
-fn given_a_role_kind_module_in_an_app_api_crate_when_checked_then_the_crate_role_reports_it() {
+fn given_default_role_kinds_without_config_when_checked_then_builtin_words_pass_and_state_is_not_a_default()
+ {
+    let builtin = read_shape_context(
+        "pub(crate) mod billing { pub(crate) mod policy { mod tier_policy; } pub(crate) mod parser { mod rate_parser; } }",
+        &[
+            (
+                "billing/policy/tier_policy.rs",
+                "pub(crate) struct TierPolicy;",
+            ),
+            (
+                "billing/parser/rate_parser.rs",
+                "pub(crate) struct RateParser;",
+            ),
+        ],
+    );
+    assert!(KindShape.check(&builtin).is_empty());
+    let state = read_shape_context(
+        "pub(crate) mod billing { pub(crate) mod state { mod order_state; } }",
+        &[(
+            "billing/state/order_state.rs",
+            "pub(crate) struct OrderState;",
+        )],
+    );
+    assert!(!KindShape.check(&state).is_empty());
+}
+
+#[test]
+fn given_role_kind_and_decorator_modules_in_an_api_crate_when_checked_then_the_api_role_permits_them()
+ {
     let mut context = read_shape_context(
-        "mod limiter { mod vote_limiter; }",
-        &[("limiter/vote_limiter.rs", "pub(crate) struct VoteLimiter;")],
+        "mod limiter { mod vote_limiter; }\nmod policy { mod tier_policy; }\nmod decorator { mod retrying_gateway; }",
+        &[
+            ("limiter/vote_limiter.rs", "pub(crate) struct VoteLimiter;"),
+            ("policy/tier_policy.rs", "pub(crate) struct TierPolicy;"),
+            (
+                "decorator/retrying_gateway.rs",
+                "pub(crate) struct RetryingGateway;",
+            ),
+        ],
     );
     declare_role_kinds(&mut context, "\"limiter\"");
-    assert!(KindShape.check(&context).is_empty());
     context.project_config.crates[0].role = Some(crate::config::model::Role::Api);
-    let findings = KindShape.check(&context);
-    assert_eq!(findings.len(), 1, "{findings:?}");
-    assert_eq!(findings[0].finding.subject, "case_sample::limiter");
-    assert!(
-        findings[0]
-            .finding
-            .message
-            .contains("the crate role does not permit this kind")
-    );
+    assert!(KindShape.check(&context).is_empty());
 }
 
 #[test]
@@ -652,6 +688,7 @@ fn given_technology_concept_file_with_only_a_standard_trait_impl_when_checked_th
                 &format!("pub(crate) struct Guard; {implementation}"),
             )],
             Role::Technology,
+            false,
         );
         assert_eq!(
             subjects,
@@ -669,14 +706,14 @@ fn given_concept_file_with_only_a_contract_impl_for_a_foreign_type_when_checked_
         "use futures_executor::Inventory;\nimpl super::api::InvoiceReader for Inventory {}",
     )];
     let root = "mod invoice { mod inventory_invoice_reader; mod api { trait InvoiceReader {} } }";
-    assert!(list_shape_subjects(root, &files, Role::Technology).is_empty());
-    assert!(list_shape_subjects(root, &files, Role::CorePlatform).is_empty());
+    assert!(list_shape_subjects(root, &files, Role::Technology, false).is_empty());
+    assert!(list_shape_subjects(root, &files, Role::Core, true).is_empty());
     let standard_trait = [(
         "invoice/inventory_invoice_reader.rs",
         "use futures_executor::Inventory;\nimpl std::fmt::Display for Inventory {}",
     )];
     assert_eq!(
-        list_shape_subjects(root, &standard_trait, Role::Technology),
+        list_shape_subjects(root, &standard_trait, Role::Technology, false),
         ["case_sample::invoice::inventory_invoice_reader"]
     );
 }
@@ -697,6 +734,7 @@ fn given_drop_guard_used_by_a_contract_implementation_of_its_concept_when_checke
             ),
         ],
         Role::Technology,
+        false,
     );
     assert!(subjects.is_empty(), "{subjects:?}");
 }
@@ -709,7 +747,8 @@ fn list_platform_subjects(implementation: &str) -> Vec<String> {
             &format!("pub(crate) struct HostBridge; {implementation}"),
         )],
     );
-    context.project_config.crates[0].role = Some(Role::Platform);
+    context.project_config.crates[0].role = Some(Role::Impl);
+    context.project_config.crates[0].platform = true;
     context.project_config.platform_words = vec!["vendor".to_owned()];
     for index in &mut context.indexes {
         index
@@ -745,7 +784,7 @@ fn given_impl_of_an_api_trait_of_another_workspace_crate_when_checked_then_the_f
             ),
             (
                 "shop_task_host",
-                "shop_task_api={path=\"../shop_task_api\"}\n[package.metadata.klibs-rules]\nrole=\"core-platform\"\n",
+                "shop_task_api={path=\"../shop_task_api\"}\n[package.metadata.klibs-rules]\nrole=\"core\"\nplatform=true\n",
                 "mod invoice { mod binding_worker; mod loose_worker; }",
             ),
         ],
@@ -794,7 +833,8 @@ fn given_test_mirror_of_a_file_with_only_a_standard_trait_impl_when_checked_then
                 "#[test] fn given_a_when_b_then_c() {}",
             ),
         ],
-        Role::CorePlatform,
+        Role::Core,
+        true,
     );
     assert_eq!(
         subjects,
@@ -811,7 +851,7 @@ fn given_role_kind_fixtures_when_checked_then_exact_wrong_sites_report_and_corre
     assert_eq!(
         list_findings(&KindShape.check(&context)),
         [
-            "modules/sample/src/lib.rs:9 case_sample::vote::parser::ballot_parser",
+            "modules/sample/src/lib.rs:9 case_sample::vote::checker::ballot_checker",
             "modules/sample/src/vote/limiter/limit_items.rs:3 case_sample::vote::limiter::Window",
             "modules/sample/src/vote/limiter/limit_items.rs:5 case_sample::vote::limiter::WINDOW",
             "modules/sample/src/vote/limiter/limit_items.rs:7 case_sample::vote::limiter::LIMIT",

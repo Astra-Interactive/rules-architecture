@@ -10,12 +10,7 @@ import java.io.File
 private val NON_CODE = Regex(
     """\"\"\"[\s\S]*?\"\"\"|//[^\n]*|/\*[\s\S]*?\*/|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'"""
 )
-private val QUALIFIED_REFERENCE =Regex("""\b(?:[a-z_]\w*\.)+[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*""")
-
-/**
- * The code of this text: comments, string and character literals removed.
- */
-internal fun String.withoutNonCode(): String = replace(NON_CODE, "")
+private val QUALIFIED_REFERENCE = Regex("""\b(?:[a-z_]\w*\.)+[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*""")
 
 internal val KoFileDeclaration.qualifiedReferences: Set<String>
     get() {
@@ -36,6 +31,11 @@ internal val KoImportDeclaration.importedName: String
 
 internal val KoFileDeclaration.baseName: String
     get() = File(path).nameWithoutExtension
+
+/**
+ * The code of this text: comments, string and character literals removed.
+ */
+internal fun String.withoutNonCode(): String = replace(NON_CODE, "")
 
 internal fun KoFileDeclaration.resolveTypeName(name: String): String {
     val imported = imports.firstOrNull { declaration ->

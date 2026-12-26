@@ -1,8 +1,7 @@
 use crate::check::model::{Anchor, Finding, Location, RuleContext, RuleFinding, RuleId};
 use crate::config::model::{CrateConfig, Role};
 use crate::config::util::format_role_name;
-use crate::source::model::SourceTree;
-use crate::workspace::model::{Dependency, DependencyKind, Member, TomlValue};
+use crate::workspace::model::{Dependency, DependencyKind, Member};
 
 const DIRECTION_SOURCE: &str = "unit-dependencies.md, Between units";
 
@@ -14,40 +13,53 @@ impl RuleContext {
             .find(|config| config.name == name)
     }
 
-    pub(crate) fn is_plugin_product(&self) -> bool {
-        self.workspace
-            .root_manifest
-            .root
-            .find(&["workspace", "metadata", "klibs-rules", "product-kind"])
-            .and_then(TomlValue::as_str)
-            == Some("platform-plugin")
-    }
-
-    pub(crate) fn has_contract_access(&self, name: &str) -> bool {
-        self.indexes
+    pub(crate) fn is_contract_crate(&self, name: &str) -> bool {
+        let is_api = self
+            .find_role_config(name)
+            .is_some_and(|config| config.role == Some(Role::Api));
+        let has_contract_dir = self
+            .workspace
+            .members
             .iter()
-            .filter(|index| index.crate_name == name)
-            .any(|index| {
-                index.modules.iter().any(|module| {
-                    let Some(word) = module.module.path.last() else {
-                        return false;
-                    };
-                    module.tree == SourceTree::Src
-                        && !module.is_file_module
-                        && (word == "route" || self.is_technology_kind(name, word))
-                })
-            })
+            .find(|member| member.name == name)
+            .is_some_and(|member| member.directory.rsplit('/').next() == Some("contract"));
+        is_api && has_contract_dir
     }
 
-    fn is_ui_dependency_allowed(&self, member: &Member, to: Option<Role>, siblings: bool) -> bool {
-        let Some(config) = self.find_role_config(&member.name) else {
+    pub(crate) fn is_ui_core(member: &Member, config: &CrateConfig) -> bool {
+        let segments: Vec<&str> = member.directory.split('/').collect();
+        config.role == Some(Role::Core)
+            && !config.platform
+            && segments.starts_with(&["modules", "core", "ui"])
+    }
+
+    fn is_ui_dependency_allowed(
+        from_config: &CrateConfig,
+        to_role: Option<Role>,
+        siblings: bool,
+    ) -> bool {
+        matches!(to_role, Some(Role::Api | Role::Core))
+            || (to_role == Some(Role::Impl) && siblings)
+            || (to_role == Some(Role::Ui) && from_config.host)
+    }
+
+    fn is_core_dependency_allowed(
+        from_platform: bool,
+        from_ui_core: bool,
+        to_role: Option<Role>,
+        to_platform: bool,
+        to_ui_core: bool,
+    ) -> bool {
+        if to_role != Some(Role::Core) {
             return false;
-        };
-        matches!(
-            to,
-            Some(Role::Api | Role::CoreApi | Role::Core | Role::CoreUi)
-        ) || (to == Some(Role::Impl) && siblings && config.implementation_access == "siblings")
-            || (to == Some(Role::ImplUi) && config.composition == "host")
+        }
+        if from_platform {
+            !to_ui_core
+        } else if from_ui_core {
+            !to_platform
+        } else {
+            !to_platform && !to_ui_core
+        }
     }
 
     pub(crate) fn is_role_dependency_allowed(
@@ -56,12 +68,10 @@ impl RuleContext {
         dependency: &Dependency,
         provider: &Member,
     ) -> bool {
-        let from = self
-            .find_role_config(&member.name)
-            .and_then(|config| config.role);
-        let to = self
-            .find_role_config(&provider.name)
-            .and_then(|config| config.role);
+        let from_config = self.find_role_config(&member.name);
+        let to_config = self.find_role_config(&provider.name);
+        let from = from_config.and_then(|config| config.role);
+        let to = to_config.and_then(|config| config.role);
         if from == Some(Role::ProcMacro) {
             return false;
         }
@@ -72,48 +82,37 @@ impl RuleContext {
         if to == Some(Role::ProcMacro) {
             return true;
         }
-        if has_fake_feature
-            && from.is_some()
-            && matches!(to, Some(Role::Api | Role::StorageContract))
-        {
+        if has_fake_feature && from.is_some() && to == Some(Role::Api) {
             return true;
         }
-        if from == Some(Role::Contract) {
+        let Some(from_config) = from_config else {
             return false;
-        }
-        if to == Some(Role::Contract) && self.has_contract_access(&member.name) {
-            return true;
-        }
+        };
+        let to_platform = to_config.is_some_and(|config| config.platform);
+        let to_ui_core = to_config.is_some_and(|config| Self::is_ui_core(provider, config));
+        let from_ui_core = Self::is_ui_core(member, from_config);
         let parent = |directory: &str| {
             directory
                 .rsplit_once('/')
                 .map(|(parent, _)| parent.to_owned())
         };
         let siblings = parent(&member.directory) == parent(&provider.directory);
+        let is_plain_core = to == Some(Role::Core) && !to_platform && !to_ui_core;
         match from {
             Some(Role::EntryPoint) => to != Some(Role::EntryPoint),
-            Some(Role::Platform | Role::Context) => matches!(
-                to,
-                Some(
-                    Role::Api
-                        | Role::CoreApi
-                        | Role::Core
-                        | Role::CorePlatform
-                        | Role::StorageContract
-                )
-            ),
-            Some(Role::Api) => matches!(
-                to,
-                Some(Role::Api | Role::CoreApi | Role::Core | Role::StorageContract)
-            ),
-            Some(Role::Impl) => matches!(to, Some(Role::Api | Role::CoreApi | Role::Core)),
-            Some(Role::ImplUi) => self.is_ui_dependency_allowed(member, to, siblings),
-            Some(Role::Technology) => {
-                matches!(to, Some(Role::StorageContract | Role::CoreApi | Role::Core))
-                    || (to == Some(Role::Api) && siblings)
+            Some(Role::Api | Role::Technology) => to == Some(Role::Api) || is_plain_core,
+            Some(Role::Impl) if from_config.platform => {
+                to == Some(Role::Api) || (to == Some(Role::Core) && !to_ui_core)
             }
-            Some(Role::StorageContract) => matches!(to, Some(Role::CoreApi | Role::Core)),
-            Some(Role::CorePlatform | Role::CoreUi) => to == Some(Role::CoreApi),
+            Some(Role::Impl) => to == Some(Role::Api) || is_plain_core,
+            Some(Role::Ui) => Self::is_ui_dependency_allowed(from_config, to, siblings),
+            Some(Role::Core) => Self::is_core_dependency_allowed(
+                from_config.platform,
+                from_ui_core,
+                to,
+                to_platform,
+                to_ui_core,
+            ),
             _ => false,
         }
     }
@@ -127,9 +126,8 @@ impl RuleContext {
         if self.is_role_dependency_allowed(member, dependency, provider) {
             return None;
         }
-        let from = self
-            .find_role_config(&member.name)
-            .and_then(|config| config.role);
+        let from_config = self.find_role_config(&member.name);
+        let from = from_config.and_then(|config| config.role);
         let to = self
             .find_role_config(&provider.name)
             .and_then(|config| config.role);
@@ -149,27 +147,22 @@ impl RuleContext {
                 member.name
             ));
         };
-        let has_no_row = matches!(
-            from_role,
-            Role::ProcMacro | Role::Core | Role::CoreApi | Role::Contract
-        );
-        if has_no_row {
+        if from_role == Role::ProcMacro {
             return Some(format!(
-                "{} ({}) depends on no crate of the project (proc-macro, core, core-api, contract)",
-                member.name,
-                format_role_name(from_role)
+                "{} (proc-macro) depends on no crate of the project",
+                member.name
             ));
         }
-        let has_sibling_access = self
-            .find_role_config(&member.name)
-            .is_some_and(|config| config.implementation_access == "siblings");
+        let from_platform = from_config.is_some_and(|config| config.platform);
+        let from_host = from_config.is_some_and(|config| config.host);
+        let from_ui_core = from_config.is_some_and(|config| Self::is_ui_core(member, config));
         Some(format!(
             "{} ({}) may not depend on {} ({}): {} ({DIRECTION_SOURCE})",
             member.name,
             format_role_name(from_role),
             provider.name,
             to.map_or("no detected role", format_role_name),
-            from_role.describe_requirement(to, has_sibling_access)
+            from_role.describe_requirement(to, from_platform, from_host, from_ui_core)
         ))
     }
 }

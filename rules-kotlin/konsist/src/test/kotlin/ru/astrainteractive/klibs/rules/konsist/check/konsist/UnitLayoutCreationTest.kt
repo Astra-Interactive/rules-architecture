@@ -17,7 +17,7 @@ internal class UnitLayoutCreationTest {
             packages,
             rootPackage = null,
             unitPath = unitPath,
-            unitKind = UnitKind.CONTEXT,
+            unitKind = UnitKind.IMPL,
             vocabulary = SourceTree.NO_PROJECT_WORDS
         )
             .rootPackage
@@ -67,7 +67,7 @@ internal class UnitLayoutCreationTest {
             listOf("x.jail.model"),
             rootPackage = "x",
             unitPath = ":jail",
-            unitKind = UnitKind.CONTEXT,
+            unitKind = UnitKind.IMPL,
             vocabulary = SourceTree.NO_PROJECT_WORDS
         )
 
@@ -83,7 +83,7 @@ internal class UnitLayoutCreationTest {
         val context = tree.load(UnitKind.API).context
 
         val error = assertFailsWith<IllegalArgumentException> {
-            tree.load(UnitKind.CONTEXT, context = context)
+            tree.load(UnitKind.IMPL, context = context)
         }
 
         assertEquals("The --unit-kind and --unit-context roles disagree", error.message)
