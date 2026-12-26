@@ -1,0 +1,9 @@
+[package]
+name = "shop-cli"
+edition = "2024"
+
+[dependencies]
+shop-core = { path = "../../modules/core" }
+
+[lints]
+workspace = true

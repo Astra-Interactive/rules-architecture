@@ -25,7 +25,10 @@ impl Rule for MainShape {
                 let syn::Item::Fn(function) = &item.syntax else {
                     continue;
                 };
-                if !MainShapeVisitor::valid(context, ordinal, item.module, &function.block) {
+                let is_accepted =
+                    MainShapeVisitor::valid(context, ordinal, item.module, &function.block)
+                        || MainShapeVisitor::is_one_shot(context, ordinal, item, function);
+                if !is_accepted {
                     findings.push(build_shape_item_finding(index, item, "MainShape", "entry main builds a runtime, constructs/enables the root in one block_on, then disables it synchronously"));
                 }
             }

@@ -294,3 +294,194 @@ fn given_main_of_a_binary_entry_point_with_a_library_when_checked_then_it_constr
         crate::test::check::usecase::read_case_context("CrateTargets", "pass-binary-entry-point");
     assert!(crate::check::api::Rule::check(&crate::module::rule::MainShape, &context).is_empty());
 }
+
+const ROOT: &str = "mod di { pub struct RootModule; impl RootModule { pub fn new() -> Self { Self } pub fn run(&self) -> bool { true } } }";
+
+fn build_entry_context(source: &str) -> crate::check::model::RuleContext {
+    let mut context = crate::test::declaration::util::read_code_context(source);
+    context.project_config.crates[0].role = Some(crate::config::model::Role::EntryPoint);
+    context
+}
+
+fn list_main_shape_lines(context: &crate::check::model::RuleContext) -> Vec<Option<u32>> {
+    crate::check::api::Rule::check(&crate::module::rule::MainShape, context)
+        .iter()
+        .map(|finding| {
+            assert_eq!("MainShape", finding.finding.rule_id.0);
+            finding.finding.location.line
+        })
+        .collect()
+}
+
+#[test]
+fn given_synchronous_main_with_a_root_without_lifecycle_when_checked_then_the_one_shot_program_passes()
+ {
+    for main in [
+        "fn main() -> std::process::ExitCode { let root = di::RootModule::new(); if root.run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE } }",
+        "fn main() { di::RootModule::new().run(); }",
+        "fn main() { let Some(argument) = std::env::args().nth(1) else { return; }; let root = di::RootModule::new(); root.run(); }",
+        "fn main() { std::process::exit(i32::from(di::RootModule::new().run())); }",
+        "use crate::di::RootModule; fn main() { let root = RootModule::new(); root.run(); }",
+    ] {
+        let source = format!("{}\n{}", ROOT, main);
+        let expected: Vec<Option<u32>> = vec![];
+        let lines = list_main_shape_lines(&build_entry_context(&source));
+        assert_eq!(lines, expected, "{source}");
+    }
+}
+
+#[test]
+fn given_synchronous_main_that_constructs_no_root_module_when_checked_then_main_is_rejected() {
+    for (line, main) in [
+        (ROOT, r#"fn main() { println!("done"); }"#),
+        (ROOT, "fn main() { let root = di::RootModule; root.run(); }"),
+        (ROOT, "fn main() { let build = || di::RootModule::new(); }"),
+        (
+            ROOT,
+            "fn main() { fn build() -> di::RootModule { di::RootModule::new() } }",
+        ),
+        (
+            "mod di { pub struct BillingModule; impl BillingModule { pub fn new() -> Self { Self } pub fn run(&self) -> bool { true } } }",
+            "fn main() { di::BillingModule::new().run(); }",
+        ),
+        (
+            "mod model { pub struct RootModule; impl RootModule { pub fn new() -> Self { Self } pub fn run(&self) -> bool { true } } }",
+            "fn main() { model::RootModule::new().run(); }",
+        ),
+    ] {
+        let source = format!("{}\n{}", line, main);
+        let expected: Vec<Option<u32>> = vec![Some(2)];
+        let lines = list_main_shape_lines(&build_entry_context(&source));
+        assert_eq!(lines, expected, "{source}");
+    }
+}
+
+#[test]
+fn given_synchronous_main_with_a_lifecycle_root_when_checked_then_main_is_rejected() {
+    let default_main = "fn main() { di::RootModule::new().run(); }";
+    for (implementation, main) in [
+        (
+            "trait Lifecycle { fn on_enable(&self); fn on_disable(&self); } impl Lifecycle for di::RootModule { fn on_enable(&self) {} fn on_disable(&self) {} }",
+            default_main,
+        ),
+        (
+            "trait Lifecycle { fn on_enable(&self); fn on_disable(&self); } impl Lifecycle for di::RootModule { fn on_enable(&self) {} fn on_disable(&self) {} }",
+            "fn main() { let root = di::RootModule::new(); root.on_enable(); root.run(); root.on_disable(); }",
+        ),
+        (
+            "mod lifecycle { pub trait Lifecycle { fn on_enable(&self); } } mod wiring { use crate::lifecycle::Lifecycle as Startable; impl Startable for crate::di::RootModule { fn on_enable(&self) {} } }",
+            default_main,
+        ),
+        (
+            "trait Lifecycle { fn on_enable(&self); } #[cfg(unix)] impl Lifecycle for di::RootModule { fn on_enable(&self) {} }",
+            default_main,
+        ),
+    ] {
+        let source = format!("{} {}\n{}", ROOT, implementation, main);
+        let expected: Vec<Option<u32>> = vec![Some(2)];
+        let lines = list_main_shape_lines(&build_entry_context(&source));
+        assert_eq!(lines, expected, "{source}");
+    }
+    let cfg_split_roots = "trait Lifecycle { fn on_enable(&self); } mod di { #[cfg(unix)] pub struct RootModule; #[cfg(unix)] impl RootModule { pub fn new() -> Self { Self } pub fn run(&self) -> bool { true } } #[cfg(not(unix))] pub struct RootModule; #[cfg(not(unix))] impl RootModule { pub fn new() -> Self { Self } pub fn run(&self) -> bool { true } } #[cfg(not(unix))] impl crate::Lifecycle for RootModule { fn on_enable(&self) {} } }";
+    let source = format!("{}\n{}", cfg_split_roots, default_main);
+    let expected: Vec<Option<u32>> = vec![Some(2)];
+    let lines = list_main_shape_lines(&build_entry_context(&source));
+    assert_eq!(lines, expected, "{source}");
+}
+
+#[test]
+fn given_lifecycle_of_another_type_or_another_trait_of_the_root_when_checked_then_the_one_shot_program_passes()
+ {
+    let main = "fn main() { di::RootModule::new().run(); }";
+    for implementation in [
+        "trait Lifecycle { fn on_enable(&self); } struct Session; impl Lifecycle for Session { fn on_enable(&self) {} }",
+        "impl Drop for di::RootModule { fn drop(&mut self) {} }",
+    ] {
+        let source = format!("{} {}\n{}", ROOT, implementation, main);
+        let expected: Vec<Option<u32>> = vec![];
+        let lines = list_main_shape_lines(&build_entry_context(&source));
+        assert_eq!(lines, expected, "{source}");
+    }
+}
+
+#[test]
+fn given_configured_lifecycle_traits_when_checked_then_only_a_root_with_a_configured_trait_is_rejected()
+ {
+    let main = "fn main() { di::RootModule::new().run(); }";
+    for (implementation, expected) in [
+        (
+            "trait Startable { fn on_enable(&self); } impl Startable for di::RootModule { fn on_enable(&self) {} }",
+            vec![Some(2)],
+        ),
+        (
+            "trait Lifecycle { fn on_enable(&self); } impl Lifecycle for di::RootModule { fn on_enable(&self) {} }",
+            vec![],
+        ),
+    ] {
+        let source = format!("{} {}\n{}", ROOT, implementation, main);
+        let mut context = build_entry_context(&source);
+        context.workspace.root_manifest = crate::workspace::util::parse_toml_file(
+            "Cargo.toml",
+            "[workspace.metadata.klibs-rules]\nlifecycle-traits = ['Startable']",
+        )
+        .expect("manifest");
+        let lines = list_main_shape_lines(&context);
+        assert_eq!(lines, expected, "{source}");
+    }
+}
+
+#[test]
+fn given_configured_root_module_name_when_checked_then_only_its_construction_makes_a_one_shot_program()
+ {
+    let source_root = "mod di { pub struct RootModule; impl RootModule { pub fn new() -> Self { Self } pub fn run(&self) -> bool { true } } pub struct CompositionRoot; impl CompositionRoot { pub fn new() -> Self { Self } pub fn run(&self) -> bool { true } } }";
+    for (main, expected) in [
+        ("fn main() { di::CompositionRoot::new().run(); }", vec![]),
+        ("fn main() { di::RootModule::new().run(); }", vec![Some(2)]),
+    ] {
+        let source = format!("{}\n{}", source_root, main);
+        let mut context = build_entry_context(&source);
+        context.workspace.root_manifest = crate::workspace::util::parse_toml_file(
+            "Cargo.toml",
+            "[workspace.metadata.klibs-rules]\nroot-module = 'CompositionRoot'",
+        )
+        .expect("manifest");
+        let lines = list_main_shape_lines(&context);
+        assert_eq!(lines, expected, "{source}");
+    }
+}
+
+#[test]
+fn given_synchronous_main_that_uses_an_async_runtime_when_checked_then_main_is_rejected() {
+    for runtime in [
+        "let runtime = tokio::runtime::Builder::new_current_thread().build();",
+        "let runtime = tokio::runtime::Runtime::new();",
+        "let guard = tokio::runtime::Handle::current().enter();",
+        "use tokio::runtime::Runtime; let runtime = Runtime::new();",
+        "let start = || tokio::runtime::Runtime::new(); start();",
+        "fn start() { let runtime = tokio::runtime::Runtime::new(); } start();",
+        "let runtimes = vec![tokio::runtime::Runtime::new()];",
+        "futures::executor::block_on(async {});",
+        "let handle = vendor::Handle::new(); handle.block_on(async {});",
+        "let wait = |handle: vendor::Handle| handle.block_on(async {});",
+        "assert!(vendor::block_on(async { true }));",
+    ] {
+        let main = format!("fn main() {{ {} di::RootModule::new().run(); }}", runtime);
+        let source = format!("{}\n{}", ROOT, main);
+        let expected: Vec<Option<u32>> = vec![Some(2)];
+        let lines = list_main_shape_lines(&build_entry_context(&source));
+        assert_eq!(lines, expected, "{source}");
+    }
+}
+
+#[test]
+fn given_async_main_with_a_root_without_lifecycle_when_checked_then_main_is_rejected() {
+    for main in [
+        "#[tokio::main] async fn main() { di::RootModule::new().run(); }",
+        "#[vendor::main] async fn main() { di::RootModule::new().run(); }",
+    ] {
+        let source = format!("{}\n{}", ROOT, main);
+        let expected: Vec<Option<u32>> = vec![Some(2)];
+        let lines = list_main_shape_lines(&build_entry_context(&source));
+        assert_eq!(lines, expected, "{source}");
+    }
+}
