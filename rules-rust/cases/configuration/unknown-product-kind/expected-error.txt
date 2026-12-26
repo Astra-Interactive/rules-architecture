@@ -1,1 +1,1 @@
-Cargo.toml:6: `product-kind` is "library": expected one of app, platform-plugin
+Cargo.toml:6: `product-kind` was removed: delete it from [workspace.metadata.klibs-rules]

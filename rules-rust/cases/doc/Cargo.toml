@@ -49,7 +49,6 @@ members = [
 ]
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
 technology-words = ["acme"]
 entry-point-words = ["component"]
 

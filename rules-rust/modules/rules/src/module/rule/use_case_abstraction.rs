@@ -18,18 +18,17 @@ impl Rule for UseCaseAbstraction {
                     {
                         return None;
                     }
-                    let correct = !context.is_plugin_product()
-                        && context
-                            .find_role_config(&index.crate_name)
-                            .and_then(|config| config.role)
-                            == Some(Role::Api)
+                    let correct = context
+                        .find_role_config(&index.crate_name)
+                        .and_then(|config| config.role)
+                        == Some(Role::Api)
                         && find_kind_name(context, ordinal, item.module) == "usecase";
                     (!correct).then(|| {
                         build_shape_item_finding(
                             index,
                             item,
                             "UseCaseAbstraction",
-                            "a use-case abstraction lives in usecase of its owner's app api unit",
+                            "a use-case abstraction lives in usecase of its owner's api unit",
                         )
                     })
                 })

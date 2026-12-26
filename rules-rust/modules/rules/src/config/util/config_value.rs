@@ -15,6 +15,12 @@ pub(crate) fn parse_string(value: &TomlValue, path: &str, key: &str) -> Result<S
     })
 }
 
+pub(crate) fn parse_bool(value: &TomlValue, path: &str, key: &str) -> Result<bool, CheckError> {
+    value.as_bool().ok_or_else(|| {
+        build_configuration_error(path, value.line, format!("`{key}` must be a boolean"))
+    })
+}
+
 pub(crate) fn parse_string_list(
     value: &TomlValue,
     path: &str,

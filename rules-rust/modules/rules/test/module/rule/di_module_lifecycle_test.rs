@@ -65,20 +65,28 @@ fn given_module_that_aborts_a_handed_scope_in_on_disable_when_checked_then_it_is
 #[test]
 fn given_technology_module_that_blocks_on_its_stored_runtime_handle_in_on_disable_when_checked_then_nothing_is_reported()
  {
-    for role in [Role::Technology, Role::Platform, Role::CorePlatform] {
+    for (role, platform) in [
+        (Role::Technology, false),
+        (Role::Impl, true),
+        (Role::Core, true),
+    ] {
         assert_eq!(
-            list_block_on_lines("self.handle.block_on(self.pool.close());", Some(role)),
+            list_block_on_lines(
+                "self.handle.block_on(self.pool.close());",
+                Some(role),
+                platform
+            ),
             Vec::<u32>::new(),
-            "{role:?}"
+            "{role:?} platform={platform}"
         );
     }
 }
 
 #[test]
 fn given_block_on_in_a_module_that_is_not_a_technology_when_checked_then_it_is_reported() {
-    for role in [None, Some(Role::Context), Some(Role::Api)] {
+    for role in [None, Some(Role::Impl), Some(Role::Api)] {
         assert_eq!(
-            list_block_on_lines("self.handle.block_on(self.pool.close());", role),
+            list_block_on_lines("self.handle.block_on(self.pool.close());", role, false),
             [8],
             "{role:?}"
         );
@@ -95,19 +103,20 @@ fn given_block_on_with_anything_but_one_call_on_an_own_field_when_checked_then_i
         "self.other.block_on(self.pool.close());",
     ] {
         assert_eq!(
-            list_block_on_lines(body, Some(Role::Technology)),
+            list_block_on_lines(body, Some(Role::Technology), false),
             [8],
             "{body}"
         );
     }
 }
 
-fn list_block_on_lines(body: &str, role: Option<Role>) -> Vec<u32> {
+fn list_block_on_lines(body: &str, role: Option<Role>, platform: bool) -> Vec<u32> {
     let source = format!(
         "fn close_pool() {{}}\nstruct Pool;\nstruct Other;\nmod di {{\n use super::{{Other, Pool}};\n use tokio::runtime::Handle;\n trait Lifecycle {{ fn on_disable(&self); }}\n struct PoolModule {{ handle: Handle, pool: Pool, other: Other }}\n impl Lifecycle for PoolModule {{ fn on_disable(&self) {{ {body} }} }}\n}}"
     );
     let mut context = crate::test::module::util::read_di_context(&source);
     context.project_config.crates[0].role = role;
+    context.project_config.crates[0].platform = platform;
     DiModuleLifecycle
         .check(&context)
         .iter()

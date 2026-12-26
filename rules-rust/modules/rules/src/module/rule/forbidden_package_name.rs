@@ -53,9 +53,6 @@ impl ForbiddenPackageName {
 
     fn check_module(context: &RuleContext, module: &SourceModule) -> Option<RuleFinding> {
         let declaration = module.declaration.as_ref()?;
-        let role = context
-            .find_role_config(&module.id.crate_name)
-            .and_then(|config| config.role);
         let below_technology = module.id.path.split_last().is_some_and(|(_, parents)| {
             parents
                 .iter()
@@ -67,15 +64,8 @@ impl ForbiddenPackageName {
             .last()
             .is_some_and(|name| ["table", "entity", "database"].contains(&name.as_str()))
             && !below_technology
-            && !matches!(
-                role,
-                Some(
-                    crate::config::model::Role::Technology
-                        | crate::config::model::Role::Platform
-                        | crate::config::model::Role::CorePlatform
-                )
-            );
-        let reason = Self::find_reason(module, declaration).or_else(|| technology_only.then(|| "table, entity and database belong only to a technology, platform or core-platform crate, or below a technology package (package-layout.md, Concepts and kinds 10)".to_owned()))?;
+            && !context.has_technology_implementation_role(&module.id.crate_name);
+        let reason = Self::find_reason(module, declaration).or_else(|| technology_only.then(|| "table, entity and database belong only to a technology or platform crate, or below a technology package (package-layout.md, Concepts and kinds 10)".to_owned()))?;
         Some(RuleFinding {
             finding: Finding {
                 rule_id: RuleId(Self::RULE.to_owned()),

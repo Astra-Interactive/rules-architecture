@@ -1,1 +1,1 @@
-Cargo.toml:6: `product-kind` must be a string
+Cargo.toml:6: `product-kind` was removed: delete it from [workspace.metadata.klibs-rules]

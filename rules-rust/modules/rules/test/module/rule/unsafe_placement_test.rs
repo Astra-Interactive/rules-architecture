@@ -80,13 +80,10 @@ fn given_host_function_with_a_bare_symbol_attribute_in_the_root_of_an_entry_poin
 
 #[test]
 fn given_host_function_outside_an_entry_point_root_when_checked_then_each_unsafe_site_reports() {
+    assert_eq!(vec![1, 2, 3], list_unsafe_lines(HOST_FUNCTION, Role::Impl));
     assert_eq!(
         vec![1, 2, 3],
-        list_unsafe_lines(HOST_FUNCTION, Role::Context)
-    );
-    assert_eq!(
-        vec![1, 2, 3],
-        list_unsafe_lines(EXPORTED_HOST_FUNCTION, Role::Context)
+        list_unsafe_lines(EXPORTED_HOST_FUNCTION, Role::Impl)
     );
     let nested = format!("mod embedding {{\n{HOST_FUNCTION}\n}}");
     assert_eq!(vec![2, 3, 4], list_unsafe_lines(&nested, Role::EntryPoint));
@@ -167,7 +164,7 @@ fn given_unsafe_block_in_the_test_tree_that_is_no_plain_host_call_when_checked_t
         vec![1, 2, 8],
         list_unsafe_lines(
             &build_test_tree_source("unsafe { start_app(std::ptr::null_mut()) }"),
-            Role::Context
+            Role::Impl
         )
     );
     assert_eq!(
@@ -218,7 +215,8 @@ fn given_unsafe_in_platform_crate_concept_when_checked_then_only_the_util_kind_i
     let mut context = read_code_context(
         "mod menu {\n    fn open() { unsafe {} }\n}\nmod util {\n    fn load() { unsafe {} }\n}",
     );
-    context.project_config.crates[0].role = Some(crate::config::model::Role::Platform);
+    context.project_config.crates[0].role = Some(crate::config::model::Role::Impl);
+    context.project_config.crates[0].platform = true;
     let findings = UnsafePlacement.check(&context);
     let mut lines: Vec<_> = findings
         .iter()

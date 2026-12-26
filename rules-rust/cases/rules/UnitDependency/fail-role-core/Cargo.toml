@@ -3,7 +3,6 @@ resolver = "3"
 members = ["modules/billing/consumer","modules/billing/provider"]
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
 prefix = "case"
 
 [workspace.lints.rust]

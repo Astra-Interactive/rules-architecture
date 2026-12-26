@@ -87,7 +87,7 @@ fn given_prescribed_syntax_when_checked_then_reports_nothing() {
 #[test]
 fn given_allow_under_conditional_cfg_attr_when_checked_then_reports_each_attribute() {
     let source = "#[cfg_attr(any(), allow(dead_code))]\nfn first() {}\n#[cfg_attr(feature = \"x\", allow(dead_code))]\nfn second() {}\n#[cfg_attr(feature = \"x\", expect(clippy::unwrap_used, reason = \"fixture\"))]\nfn third() {}\n";
-    let findings = check_source_in_role(source, Role::Context);
+    let findings = check_source_in_role(source, Role::Impl);
     let lines: Vec<Option<u32>> = findings
         .iter()
         .map(|finding| {
@@ -103,7 +103,7 @@ fn given_print_stdout_expectation_when_checked_then_only_entry_point_crates_keep
     let source = "#[expect(clippy::print_stdout, reason = \"report\")]\nfn show(total: u64) {\n    println!(\"{total}\");\n}\n";
     let findings = check_source_in_role(source, Role::EntryPoint);
     assert!(findings.is_empty(), "findings: {findings:?}");
-    let findings = check_source_in_role(source, Role::Context);
+    let findings = check_source_in_role(source, Role::Impl);
     assert_eq!(1, findings.len(), "findings: {findings:?}");
     assert_eq!("ExpectScope", findings[0].finding.rule_id.0);
     assert_eq!(Some(1), findings[0].finding.location.line);
@@ -115,7 +115,7 @@ fn given_disallowed_methods_expectation_over_a_stdout_write_when_checked_then_on
     let source = "#[expect(clippy::disallowed_methods, reason = \"prints the invoice\")]\nfn show(total: u64) {\n    use std::io::Write as _;\n    let _written = writeln!(std::io::stdout(), \"{total}\");\n}\nfn run() {}\n#[expect(clippy::disallowed_methods, reason = \"the owner joins the pump at shutdown\")]\nfn pump() -> std::thread::JoinHandle<()> {\n    std::thread::spawn(run)\n}\n";
     let findings = check_source_in_role(source, Role::EntryPoint);
     assert!(findings.is_empty(), "findings: {findings:?}");
-    let lines: Vec<Option<u32>> = check_source_in_role(source, Role::Context)
+    let lines: Vec<Option<u32>> = check_source_in_role(source, Role::Impl)
         .iter()
         .map(|finding| finding.finding.location.line)
         .collect();

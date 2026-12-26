@@ -2,8 +2,7 @@ use crate::check::api::Rule;
 use crate::module::rule::{
     AssociatedFactoryFunction, DiModuleVisibility, DocHiddenUse, EnumFamilyFile, ErrorPlacement,
     EventPlacement, FakePlacement, ImplPlacement, InMemoryPlacement, ListenerName,
-    ModelContainsFunctions, ModelShouldBeImmutable, NestedDataStruct, NestedEnum, UnsafePlacement,
-    VisibilityTier,
+    ModelContainsFunctions, ModelShouldBeImmutable, UnsafePlacement, VisibilityTier,
 };
 use std::sync::Arc;
 
@@ -18,8 +17,6 @@ impl ModuleOwnershipRuleModule {
             Arc::new(FakePlacement),
             Arc::new(DocHiddenUse),
             Arc::new(DiModuleVisibility),
-            Arc::new(NestedDataStruct),
-            Arc::new(NestedEnum),
             Arc::new(AssociatedFactoryFunction),
             Arc::new(InMemoryPlacement),
             Arc::new(ModelShouldBeImmutable),
@@ -36,8 +33,6 @@ impl ModuleOwnershipRuleModule {
             "FakePlacement",
             "DocHiddenUse",
             "DiModuleVisibility",
-            "NestedDataStruct",
-            "NestedEnum",
             "AssociatedFactoryFunction",
             "InMemoryPlacement",
             "ModelShouldBeImmutable",

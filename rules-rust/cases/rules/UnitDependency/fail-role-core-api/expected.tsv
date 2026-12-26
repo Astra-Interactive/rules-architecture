@@ -1,1 +1,0 @@
-UnitDependency	modules/billing/consumer/Cargo.toml:12	case-billing-consumer -> case-billing-provider	case-billing-consumer (core-api) depends on no crate of the project (proc-macro, core, core-api, contract)

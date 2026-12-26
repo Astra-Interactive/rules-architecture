@@ -112,13 +112,8 @@ impl ImplPlacement {
         let dependency = path.split("::").next().unwrap_or("");
         let kind = find_kind_name(context, ordinal, module);
         let word = dependency.split('_').next().unwrap_or("");
-        let role = context
-            .find_role_config(&index.crate_name)
-            .and_then(|config| config.role);
-        let is_whole_technology_crate = matches!(
-            role,
-            Some(Role::Technology | Role::Platform | Role::CorePlatform)
-        );
+        let is_whole_technology_crate =
+            context.has_technology_implementation_role(&index.crate_name);
         kind == dependency || kind == word || is_whole_technology_crate && kind.is_empty()
     }
 
@@ -349,6 +344,16 @@ impl ImplPlacement {
         let extension = implementation.syntax.trait_.is_none()
             && kind == "util"
             && stem == Some(format!("{}_ext", to_snake_case(&item.name)).as_str());
+        let decorator_extension = kind == "decorator"
+            && implementation
+                .syntax
+                .trait_
+                .as_ref()
+                .is_none_or(|(path, _)| {
+                    path.segments
+                        .last()
+                        .is_some_and(|segment| segment.ident.to_string().ends_with("Ext"))
+                });
         let error = matches!(&item.syntax, syn::Item::Enum(value) if item.name.ends_with("Error") || derives(&value.attrs, "Error"));
         let entry = context
             .find_role_config(&context.indexes[ordinal].crate_name)
@@ -358,6 +363,7 @@ impl ImplPlacement {
             !["std", "core", "alloc"].contains(&path.split("::").next().unwrap_or(""))
         });
         extension
+            || decorator_extension
             || Self::conversion_allowed(context, ordinal, item, implementation)
             || (entry && kind == "error" && error && framework)
     }
@@ -431,7 +437,11 @@ impl Rule for ImplPlacement {
                     .filter(|item| {
                         matches!(item.syntax, syn::Item::Trait(_))
                             && item.name.ends_with("Ext")
-                            && find_kind_name(context, ordinal, item.module) != "util"
+                            && !["util", "decorator"].contains(&find_kind_name(
+                                context,
+                                ordinal,
+                                item.module,
+                            ))
                             && !context.is_shape_generated_file(&item.file)
                     })
                     .map(|item| {

@@ -1,7 +1,5 @@
 use crate::check::api::Rule;
-use crate::comment::rule::{
-    DocCommentScope, ForbiddenComment, IntraDocLink, RustdocFiller, RustdocHtmlTag,
-};
+use crate::comment::rule::{DocCommentScope, ForbiddenComment, IntraDocLink, RustdocHtmlTag};
 use std::sync::Arc;
 
 pub(crate) struct CommentRuleModule {
@@ -14,14 +12,12 @@ impl CommentRuleModule {
         let rules: Vec<Arc<dyn Rule>> = vec![
             Arc::new(ForbiddenComment),
             Arc::new(RustdocHtmlTag),
-            Arc::new(RustdocFiller),
             Arc::new(DocCommentScope),
             Arc::new(IntraDocLink),
         ];
         let active_rule_ids = vec![
             "ForbiddenComment",
             "RustdocHtmlTag",
-            "RustdocFiller",
             "DocCommentScope",
             "IntraDocLink",
         ];

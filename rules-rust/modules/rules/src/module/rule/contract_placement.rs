@@ -11,10 +11,7 @@ pub(crate) struct ContractPlacement;
 
 impl ContractPlacement {
     fn is_wrong_default_usecase(context: &RuleContext, ordinal: usize, item: &IndexedItem) -> bool {
-        if !matches!(item.syntax, Item::Struct(_))
-            || !item.name.starts_with("Default")
-            || context.is_plugin_product()
-        {
+        if !matches!(item.syntax, Item::Struct(_)) || !item.name.starts_with("Default") {
             return false;
         }
         let index = &context.indexes[ordinal];
@@ -106,7 +103,6 @@ impl ContractPlacement {
             .find_role_config(&index.crate_name)
             .and_then(|config| config.role);
         matches!(item.syntax, Item::Trait(_))
-            && !context.is_plugin_product()
             && role == Some(Role::Api)
             && Self::is_state_holder_kind(context, &index.crate_name, kind)
             && item.name.ends_with(&Self::pascal_kind(kind))
@@ -238,10 +234,9 @@ impl ContractPlacement {
                     && candidate.cfg.and(&item.cfg).is_satisfiable()
             })
         });
-        let extension = item.name.ends_with("Ext") && kind == "util";
+        let extension = item.name.ends_with("Ext") && ["util", "decorator"].contains(&kind);
         let usecase = item.name.ends_with("UseCase")
             && kind == "usecase"
-            && !context.is_plugin_product()
             && context
                 .find_role_config(&index.crate_name)
                 .and_then(|config| config.role)
@@ -250,11 +245,12 @@ impl ContractPlacement {
         let state_holder = (entry && Self::has_default_beside(context, ordinal, item))
             || Self::is_app_api_state_holder(context, ordinal, item);
         let is_explicit_kind = ["model", "usecase", "util"].contains(&kind);
-        let mixed_core =
-            !is_explicit_kind
-                && context.project_config.crates.iter().any(|config| {
-                    config.name == index.crate_name && config.role == Some(Role::Core)
-                });
+        let mixed_core = !is_explicit_kind
+            && context.project_config.crates.iter().any(|config| {
+                config.name == index.crate_name
+                    && config.role == Some(Role::Core)
+                    && !config.platform
+            });
         factory
             || extension
             || usecase

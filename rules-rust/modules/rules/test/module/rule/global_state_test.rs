@@ -14,7 +14,7 @@ fn given_logger_installed_in_main_when_checked_then_only_an_entry_point_main_ins
     );
     context.project_config.crates[0].role = Some(crate::config::model::Role::EntryPoint);
     assert!(crate::check::api::Rule::check(&crate::module::rule::GlobalState, &context).is_empty());
-    context.project_config.crates[0].role = Some(crate::config::model::Role::Context);
+    context.project_config.crates[0].role = Some(crate::config::model::Role::Impl);
     let lines: Vec<Option<u32>> =
         crate::check::api::Rule::check(&crate::module::rule::GlobalState, &context)
             .iter()

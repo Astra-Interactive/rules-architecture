@@ -14,7 +14,8 @@ fn given_custom_scalar_names_and_declared_wire_role_when_checked_then_preserves_
     let mut context = crate::test::declaration::util::read_code_context(
         "mod model { #[derive(serde::Serialize)] struct Wire { id: String, name: String } }",
     );
-    context.project_config.crates[0].role = Some(crate::config::model::Role::Contract);
+    context.project_config.crates[0].role = Some(crate::config::model::Role::Api);
+    context.workspace.members[0].directory = "modules/wire/contract".to_owned();
     assert!(BareIdentifier.check(&context).is_empty());
 }
 

@@ -604,6 +604,6 @@ fn given_public_items_in_an_entry_point_crate_when_main_uses_one_then_no_visibil
             .collect()
     };
     assert_eq!(subjects_of(&context), Vec::<String>::new());
-    context.project_config.crates[0].role = Some(crate::config::model::Role::Context);
+    context.project_config.crates[0].role = Some(crate::config::model::Role::Impl);
     assert_eq!(subjects_of(&context), ["OtherModule"]);
 }

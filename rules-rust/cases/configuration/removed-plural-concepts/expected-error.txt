@@ -1,0 +1,1 @@
+Cargo.toml:6: `plural-concepts` was removed with the retired PluralPackageName rule: delete it from [workspace.metadata.klibs-rules]

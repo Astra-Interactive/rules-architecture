@@ -40,12 +40,7 @@ impl KindShape {
             })
     }
     fn is_mixed_unit(context: &RuleContext, ordinal: usize) -> bool {
-        matches!(
-            context
-                .find_role_config(&context.indexes[ordinal].crate_name)
-                .and_then(|config| config.role),
-            Some(Role::Technology | Role::Platform | Role::CorePlatform)
-        )
+        context.has_technology_implementation_role(&context.indexes[ordinal].crate_name)
     }
 
     fn implements_contract(
@@ -203,14 +198,25 @@ impl KindShape {
         let role = context
             .find_role_config(&index.crate_name)
             .and_then(|config| config.role);
-        let app_api = !context.is_plugin_product() && role == Some(Role::Api);
-        let forbidden_api = app_api
-            && !["api", "model", "util", "stub", "di", "usecase"].contains(&name)
+        let is_api = role == Some(Role::Api);
+        let forbidden_api = is_api
+            && ![
+                "api",
+                "model",
+                "util",
+                "stub",
+                "di",
+                "usecase",
+                "memory",
+                "decorator",
+            ]
+            .contains(&name)
+            && !context.is_role_kind(&index.crate_name, name)
             && !Self::holds_only_state_holders(context, ordinal, module);
         let forbidden_helper = Self::is_mixed_unit(context, ordinal)
             && !["table", "entity", "model", "util", "database", "di"].contains(&name)
             && context.is_technology_kind(&index.crate_name, name);
-        (forbidden_api || forbidden_helper).then(|| build_shape_module_finding(context, ordinal, module.id, "KindShape", "the crate role does not permit this kind; technology helpers use table/entity/model/util/database/di and app api contains only its public-contract kinds")).flatten()
+        (forbidden_api || forbidden_helper).then(|| build_shape_module_finding(context, ordinal, module.id, "KindShape", "the crate role does not permit this kind; technology helpers use table/entity/model/util/database/di and api crates contain only their public-contract kinds")).flatten()
     }
 
     fn find_role_kind_word(context: &RuleContext, ordinal: usize, module: usize) -> Option<String> {

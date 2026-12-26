@@ -1,0 +1,1 @@
+UtilComplexity	modules/sample/src/util/discount_eval.rs:1	case_sample::util::compute_discount	Move 'compute_discount' out of util: complex or branching logic (>35 lines or >6 branches) belongs in a role class (policy/, strategy/, pipeline/, codec/) rather than util/ (patterns.md, arch-domain.md).

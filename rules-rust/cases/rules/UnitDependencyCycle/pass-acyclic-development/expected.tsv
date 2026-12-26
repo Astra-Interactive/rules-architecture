@@ -1,3 +1,3 @@
 RootPackagePath	Cargo.toml	.	set `[workspace.metadata.klibs-rules] prefix`: member names give no unique prefix
-UnitDependency	modules/alpha/Cargo.toml:6	alpha -> beta	alpha (context) may not depend on beta (context): a context crate depends on api, core-api, core, core-platform and storage-contract crates (unit-dependencies.md, Between units)
-UnitDependency	modules/beta/Cargo.toml:6	beta -> gamma	beta (context) may not depend on gamma (context): a context crate depends on api, core-api, core, core-platform and storage-contract crates (unit-dependencies.md, Between units)
+UnitDependency	modules/alpha/Cargo.toml:6	alpha -> beta	alpha (impl) may not depend on beta (impl): an impl crate depends on api and non-platform, non-ui core crates (unit-dependencies.md, Between units)
+UnitDependency	modules/beta/Cargo.toml:6	beta -> gamma	beta (impl) may not depend on gamma (impl): an impl crate depends on api and non-platform, non-ui core crates (unit-dependencies.md, Between units)

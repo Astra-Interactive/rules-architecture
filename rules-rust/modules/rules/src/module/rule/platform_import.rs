@@ -75,13 +75,12 @@ impl PlatformImport {
         }
         let index = &context.indexes[ordinal];
         let kind = find_kind_name(context, ordinal, reference.module);
-        let role = context
-            .find_role_config(&index.crate_name)
-            .and_then(|config| config.role);
-        let unit_scope = matches!(
-            role,
-            Some(Role::Core | Role::CoreApi | Role::StorageContract | Role::Contract)
-        ) || (context.is_plugin_product() && role == Some(Role::Api));
+        let config = context.find_role_config(&index.crate_name);
+        let is_platform_free_unit = config.is_some_and(|config| {
+            config.role == Some(Role::Api) || (config.role == Some(Role::Core) && !config.platform)
+        });
+        let predicate = reference.cfg.and(&index.modules[reference.module].cfg);
+        let unit_scope = is_platform_free_unit && !predicate.implies_target();
         let domain_scope = ["model", "api", "usecase"].contains(&kind);
         let listener = identity
             .segments

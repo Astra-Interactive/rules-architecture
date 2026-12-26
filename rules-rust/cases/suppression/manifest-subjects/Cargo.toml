@@ -3,7 +3,7 @@ resolver = "3"
 members = ["modules/listed", "modules/unlisted"]
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
+prefix = "other"
 
 [workspace.metadata.klibs-rules.checks.disabled.RootSources]
 "case-listed" = "reported to klibs-rules as #14: a crate subject in the workspace table"

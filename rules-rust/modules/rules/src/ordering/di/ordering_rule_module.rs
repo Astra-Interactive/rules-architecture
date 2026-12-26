@@ -1,5 +1,5 @@
 use crate::check::api::Rule;
-use crate::ordering::rule::{CalleeBeforeCaller, DeclarationOrder};
+use crate::ordering::rule::DeclarationOrder;
 use std::sync::Arc;
 
 pub(crate) struct OrderingRuleModule {
@@ -9,9 +9,8 @@ pub(crate) struct OrderingRuleModule {
 
 impl OrderingRuleModule {
     pub(crate) fn new() -> Self {
-        let rules: Vec<Arc<dyn Rule>> =
-            vec![Arc::new(CalleeBeforeCaller), Arc::new(DeclarationOrder)];
-        let active_rule_ids = vec!["CalleeBeforeCaller", "DeclarationOrder"];
+        let rules: Vec<Arc<dyn Rule>> = vec![Arc::new(DeclarationOrder)];
+        let active_rule_ids = vec!["DeclarationOrder"];
         Self {
             rules: rules.into(),
             active_rule_ids,

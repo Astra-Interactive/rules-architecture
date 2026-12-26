@@ -71,7 +71,7 @@ fn given_entry_point_crate_with_library_and_one_binary_when_checked_then_it_is_a
 #[test]
 fn given_library_and_binary_in_a_crate_of_another_role_when_checked_then_the_binary_reports_never_both()
  {
-    for role in [Some(Role::Context), Some(Role::Api), None] {
+    for role in [Some(Role::Impl), Some(Role::Api), None] {
         let mut context = read_case_context("CrateTargets", "pass-binary-entry-point");
         let name = context.workspace.members[0].name.clone();
         let config = context

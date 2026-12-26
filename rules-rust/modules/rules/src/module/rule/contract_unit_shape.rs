@@ -1,7 +1,6 @@
 use crate::check::api::Rule;
 use crate::check::model::{RuleContext, RuleFinding};
 use crate::check::util::build_node_finding;
-use crate::config::model::Role;
 use crate::module::util::build_shape_item_finding;
 use syn::punctuated::Punctuated;
 use syn::{Item, Path, Token};
@@ -36,11 +35,7 @@ impl Rule for ContractUnitShape {
     fn check(&self, context: &RuleContext) -> Vec<RuleFinding> {
         let mut findings = Vec::new();
         for index in &context.indexes {
-            if context
-                .find_role_config(&index.crate_name)
-                .and_then(|config| config.role)
-                != Some(Role::Contract)
-            {
+            if !context.is_contract_crate(&index.crate_name) {
                 continue;
             }
             for item in &index.items {

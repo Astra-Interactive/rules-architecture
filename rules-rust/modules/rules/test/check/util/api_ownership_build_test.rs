@@ -80,13 +80,45 @@ fn given_sibling_implementation_and_unused_api_when_advised_then_candidate_and_u
     );
     for config in &mut context.project_config.crates {
         if config.name == "identity-owner" {
-            config.role = Some(Role::Context);
+            config.role = Some(Role::Core);
         }
     }
     assert!(
         build_api_ownership(&context)
             .as_text()
             .contains("RETAIN\tdigest_package::Digest")
+    );
+    for impl_role in [Role::Ui, Role::Technology] {
+        for config in &mut context.project_config.crates {
+            if config.name == "identity-owner" {
+                config.role = Some(impl_role);
+            }
+        }
+        assert!(
+            build_api_ownership(&context)
+                .as_text()
+                .contains("CANDIDATE\tdigest_package::Digest"),
+            "{impl_role:?}"
+        );
+    }
+}
+
+#[test]
+fn given_core_owner_with_and_without_platform_flag_when_advised_then_only_non_platform_core_owns_api()
+ {
+    let mut context = read_code_context("pub struct Value;");
+    context.project_config.crates[0].role = Some(Role::Core);
+    context.project_config.crates[0].platform = false;
+    assert!(
+        build_api_ownership(&context)
+            .as_text()
+            .contains("UNKNOWN\tcase_sample::Value")
+    );
+    context.project_config.crates[0].platform = true;
+    assert!(
+        !build_api_ownership(&context)
+            .as_text()
+            .contains("case_sample::Value")
     );
 }
 

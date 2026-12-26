@@ -3,7 +3,6 @@ resolver = "3"
 members = ["modules/alpha","modules/beta","modules/gamma","modules/delta","modules/epsilon","modules/isolated"]
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
 
 [workspace.lints.rust]
 unreachable_pub = "warn"

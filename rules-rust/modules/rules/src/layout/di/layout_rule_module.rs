@@ -1,8 +1,7 @@
 use crate::check::api::Rule;
 use crate::layout::rule::{
-    ContainerSources, CrateTargets, NestedUnit, PlatformSourceSetUnit, PluginImplUnit,
-    ProjectDirMatchesPath, PublishedVersion, RootBuildSubprojects, RootPackagePath, RootSources,
-    UnitPath,
+    ContainerSources, CrateTargets, NestedUnit, PlatformSourceSetUnit, ProjectDirMatchesPath,
+    PublishedVersion, RootBuildSubprojects, RootPackagePath, RootSources, UnitPath,
 };
 use std::sync::Arc;
 
@@ -24,7 +23,6 @@ impl LayoutRuleModule {
             Arc::new(RootPackagePath),
             Arc::new(PublishedVersion),
             Arc::new(PlatformSourceSetUnit),
-            Arc::new(PluginImplUnit),
         ];
         let active_rule_ids = vec![
             "ContainerSources",
@@ -37,7 +35,6 @@ impl LayoutRuleModule {
             "RootPackagePath",
             "PublishedVersion",
             "PlatformSourceSetUnit",
-            "PluginImplUnit",
         ];
         Self {
             rules: rules.into(),

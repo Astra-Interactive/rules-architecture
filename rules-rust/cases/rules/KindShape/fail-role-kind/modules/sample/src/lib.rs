@@ -5,7 +5,7 @@ pub(crate) mod vote {
         mod limit_items;
         mod vote_cooldown;
     }
-    pub(crate) mod parser {
-        mod ballot_parser;
+    pub(crate) mod checker {
+        mod ballot_checker;
     }
 }

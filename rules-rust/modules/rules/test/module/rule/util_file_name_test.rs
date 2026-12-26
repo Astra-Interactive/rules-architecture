@@ -18,20 +18,64 @@ fn given_generated_extension_file_when_checked_then_its_free_function_is_exempt(
 }
 
 #[test]
-fn given_type_extensions_when_checked_then_wrong_file_mixed_types_and_local_extension_traits_report()
- {
-    let context = read_shape_context(
+fn given_vague_util_file_names_when_checked_then_every_banned_name_reports_and_specific_names_pass()
+{
+    for name in [
+        "utils",
+        "util",
+        "helpers",
+        "helper",
+        "extensions",
+        "ext",
+        "misc",
+        "common",
+    ] {
+        let context = read_shape_context(
+            &format!("mod util {{ mod {name}; }}"),
+            &[(
+                &format!("util/{name}.rs"),
+                "pub(crate) fn compute_total(value: u32) -> u32 { value + 1 }",
+            )],
+        );
+        let findings = UtilFileName.check(&context);
+        assert_eq!(1, findings.len(), "{name}: {findings:?}");
+        assert_eq!(
+            findings[0].finding.subject,
+            format!("case_sample::util::{name}")
+        );
+    }
+    let generated = read_shape_context(
+        "mod util { mod helpers; }",
+        &[(
+            "util/helpers.rs",
+            "// This file is @generated.\npub(crate) fn compute_total() {}",
+        )],
+    );
+    assert!(UtilFileName.check(&generated).is_empty());
+    let specific = read_shape_context(
         "mod model { pub struct Invoice; pub struct Order; } mod util { mod invoice_rules; mod invoice_ext; }",
         &[
             ("util/invoice_rules.rs", "impl crate::model::Invoice {}"),
             (
                 "util/invoice_ext.rs",
-                "use crate::model::Invoice; trait InvoiceExt {} impl crate::model::Invoice {} impl crate::model::Order {}",
+                "pub(crate) fn compute_total() {} impl crate::model::Invoice {} impl crate::model::Order {}",
             ),
         ],
     );
+    assert!(UtilFileName.check(&specific).is_empty());
+}
+
+#[test]
+fn given_local_extension_trait_when_checked_then_only_the_trait_reports() {
+    let context = read_shape_context(
+        "mod model { pub struct Invoice; } mod util { mod invoice_ext; }",
+        &[(
+            "util/invoice_ext.rs",
+            "use crate::model::Invoice; trait InvoiceExt {} impl InvoiceExt for Invoice {}",
+        )],
+    );
     let findings = UtilFileName.check(&context);
-    assert_eq!(findings.len(), 3);
+    assert_eq!(findings.len(), 1);
     let context = read_shape_context(
         "mod model { pub struct Invoice; } mod util { mod invoice_ext; }",
         &[(
@@ -60,7 +104,7 @@ fn given_declaration_shapes_when_checked_then_exact_wrong_sites_report_and_corre
     actual.sort();
     assert_eq!(
         actual,
-        ["modules/sample/src/lib.rs:2 case_sample::util::invoice_ext"]
+        ["modules/sample/src/lib.rs:2 case_sample::util::helpers"]
     );
     let context = read_case_context("UtilFileName", "pass-declaration-shape");
     assert!(UtilFileName.check(&context).is_empty());
@@ -252,4 +296,52 @@ fn given_cfg_complementary_extension_implementations_when_checked_then_each_conf
         )],
     );
     assert!(UtilFileName.check(&context).is_empty());
+}
+
+#[test]
+fn given_vague_file_names_outside_src_util_when_checked_then_reports_nothing() {
+    let context = read_placement_context(&[
+        (
+            "src/lib.rs",
+            "mod model { mod common; } mod decorator { mod ext; } #[cfg(any(test, feature = \"fake\"))] #[path = \"../fixture\"] mod fixture { pub mod util { pub mod common; } } #[cfg(test)] #[path = \"../test\"] mod test { mod common; mod util { mod helpers; } }",
+        ),
+        ("src/model/common.rs", "pub(crate) struct Value;"),
+        ("src/decorator/ext.rs", "pub(crate) struct Ext;"),
+        ("fixture/util/common.rs", "pub(crate) struct Value;"),
+        ("test/common.rs", "pub(crate) fn compute_total() {}"),
+        ("test/util/helpers.rs", "pub(crate) fn compute_total() {}"),
+    ]);
+    assert_placement_findings(&UtilFileName, "UtilFileName", &context, &[]);
+
+    let context2 = read_placement_context(&[
+        ("src/lib.rs", "mod util;"),
+        ("src/util.rs", "pub(crate) fn compute_total() {}"),
+    ]);
+    assert_placement_findings(&UtilFileName, "UtilFileName", &context2, &[]);
+}
+
+#[test]
+fn given_mixed_vague_file_names_when_checked_then_only_src_util_files_report() {
+    let context = read_placement_context(&[
+        (
+            "src/lib.rs",
+            "mod model { mod common; } mod decorator { mod ext; } mod util { mod common; mod helpers; } #[cfg(test)] #[path = \"../test\"] mod test { mod common; mod util { mod helpers; } }",
+        ),
+        ("src/model/common.rs", "pub(crate) struct Value;"),
+        ("src/decorator/ext.rs", "pub(crate) struct Ext;"),
+        ("src/util/common.rs", "pub(crate) fn compute_total() {}"),
+        ("src/util/helpers.rs", "pub(crate) fn compute_total() {}"),
+        ("test/common.rs", "pub(crate) fn compute_total() {}"),
+        ("test/util/helpers.rs", "pub(crate) fn compute_total() {}"),
+    ]);
+    let mut subjects: Vec<_> = UtilFileName
+        .check(&context)
+        .iter()
+        .map(|finding| finding.finding.subject.clone())
+        .collect();
+    subjects.sort();
+    assert_eq!(
+        subjects,
+        ["case_sample::util::common", "case_sample::util::helpers"]
+    );
 }

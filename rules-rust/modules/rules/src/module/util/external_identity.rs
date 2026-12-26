@@ -72,7 +72,7 @@ impl RuleContext {
         let declared = path
             .member
             .and_then(|member| self.find_role_config(&self.workspace.members[member].name))
-            .is_some_and(|config| matches!(config.role, Some(Role::Platform | Role::CorePlatform)));
+            .is_some_and(|config| config.platform);
         declared
             || self
                 .project_config
@@ -83,14 +83,11 @@ impl RuleContext {
 
     pub(crate) fn holds_platform(&self, ordinal: usize) -> bool {
         let crate_name = &self.indexes[ordinal].crate_name;
-        match self
-            .find_role_config(crate_name)
-            .and_then(|config| config.role)
-        {
-            Some(Role::Platform) => true,
-            Some(Role::Context) => self.has_platform_dependency(ordinal),
-            _ => false,
-        }
+        let Some(config) = self.find_role_config(crate_name) else {
+            return false;
+        };
+        config.platform
+            || (config.role == Some(Role::Impl) && self.has_platform_dependency(ordinal))
     }
 
     fn has_platform_dependency(&self, ordinal: usize) -> bool {

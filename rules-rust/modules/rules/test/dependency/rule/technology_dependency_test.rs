@@ -30,7 +30,7 @@ fn given_phase3_role_fixtures_when_checked_then_exact_wrong_sites_report_and_cor
 #[test]
 fn given_owned_external_technology_when_checked_then_all_dependency_kinds_are_confined_to_owner_and_entry()
  {
-    let mut context = read_role_context(Role::Context, Role::Technology, DependencyKind::Normal);
+    let mut context = read_role_context(Role::Impl, Role::Technology, DependencyKind::Normal);
     context.workspace.members[1].directory = "modules/data/sqlx".to_owned();
     context.workspace.members[0].dependencies[0].name = "sqlx-postgres".to_owned();
     context.workspace.members[0].dependencies[0].code_name = "database_alias".to_owned();

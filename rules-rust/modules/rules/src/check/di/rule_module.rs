@@ -4,14 +4,12 @@ use crate::config::di::ConfigRuleModule;
 use crate::declaration::di::DeclarationRuleModule;
 use crate::default::di::DefaultRuleModule;
 use crate::dependency::di::DependencyRuleModule;
-use crate::expression::di::ExpressionRuleModule;
 use crate::family::di::FamilyRuleModule;
 use crate::import::di::ImportRuleModule;
 use crate::layout::di::LayoutRuleModule;
 use crate::module::di::ModuleRuleModule;
 use crate::naming::di::NamingRuleModule;
 use crate::ordering::di::OrderingRuleModule;
-use crate::readme::di::ReadmeRuleModule;
 use crate::runtime::di::RuntimeRuleModule;
 use crate::suppression::di::SuppressionRuleModule;
 use crate::tuple::di::TupleRuleModule;
@@ -23,14 +21,12 @@ pub(crate) struct RuleModule {
     declaration_module: DeclarationRuleModule,
     default_module: DefaultRuleModule,
     dependency_module: DependencyRuleModule,
-    expression_module: ExpressionRuleModule,
     family_module: FamilyRuleModule,
     import_module: ImportRuleModule,
     layout_module: LayoutRuleModule,
     module_module: ModuleRuleModule,
     naming_module: NamingRuleModule,
     ordering_module: OrderingRuleModule,
-    readme_module: ReadmeRuleModule,
     runtime_module: RuntimeRuleModule,
     suppression_module: SuppressionRuleModule,
     tuple_module: TupleRuleModule,
@@ -44,14 +40,12 @@ impl RuleModule {
             declaration_module: DeclarationRuleModule::new(),
             default_module: DefaultRuleModule::new(),
             dependency_module: DependencyRuleModule::new(),
-            expression_module: ExpressionRuleModule::new(),
             family_module: FamilyRuleModule::new(),
             import_module: ImportRuleModule::new(),
             layout_module: LayoutRuleModule::new(),
             module_module: ModuleRuleModule::new(),
             naming_module: NamingRuleModule::new(),
             ordering_module: OrderingRuleModule::new(),
-            readme_module: ReadmeRuleModule::new(),
             runtime_module: RuntimeRuleModule::new(),
             suppression_module: SuppressionRuleModule::new(),
             tuple_module: TupleRuleModule::new(),
@@ -65,14 +59,12 @@ impl RuleModule {
             &self.declaration_module.rules[..],
             &self.default_module.rules[..],
             &self.dependency_module.rules[..],
-            &self.expression_module.rules[..],
             &self.family_module.rules[..],
             &self.import_module.rules[..],
             &self.layout_module.rules[..],
             &self.module_module.rules[..],
             &self.naming_module.rules[..],
             &self.ordering_module.rules[..],
-            &self.readme_module.rules[..],
             &self.runtime_module.rules[..],
             &self.suppression_module.rules[..],
             &self.tuple_module.rules[..],
@@ -90,14 +82,12 @@ impl RuleModule {
             &self.declaration_module.active_rule_ids[..],
             &self.default_module.active_rule_ids[..],
             &self.dependency_module.active_rule_ids[..],
-            &self.expression_module.active_rule_ids[..],
             &self.family_module.active_rule_ids[..],
             &self.import_module.active_rule_ids[..],
             &self.layout_module.active_rule_ids[..],
             &self.module_module.active_rule_ids[..],
             &self.naming_module.active_rule_ids[..],
             &self.ordering_module.active_rule_ids[..],
-            &self.readme_module.active_rule_ids[..],
             &self.runtime_module.active_rule_ids[..],
             &self.suppression_module.active_rule_ids[..],
             &self.tuple_module.active_rule_ids[..],

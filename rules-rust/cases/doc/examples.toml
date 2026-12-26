@@ -259,8 +259,8 @@ fixture-lines = "18-25"
 [[example]]
 claim = "clean-code.rs:7:5"
 half = "bad"
-expected = [{ path = "modules/bad/clean-code-rs/src/example_16.rs", line = 28, carrier = "ClosureSingleIfGuard" }]
-review = []
+expected = []
+review = [{ why = "ClosureSingleIfGuard is retired in klibs-rules." }]
 [[example.fragment]]
 path = "modules/bad/clean-code-rs/src/example_16.rs"
 fixture-lines = "27-32"
@@ -277,8 +277,8 @@ fixture-lines = "18-24"
 [[example]]
 claim = "clean-code.rs:7:11"
 half = "bad"
-expected = [{ path = "modules/bad/clean-code-rs/src/example_17.rs", line = 2, carrier = "OperatorBeforeTrailingCall" }]
-review = []
+expected = []
+review = [{ why = "OperatorBeforeTrailingCall is retired in klibs-rules." }]
 [[example.fragment]]
 path = "modules/bad/clean-code-rs/src/example_17.rs"
 fixture-lines = "2-2"
@@ -295,8 +295,8 @@ fixture-lines = "4-4"
 [[example]]
 claim = "clean-code.rs:7:14"
 half = "bad"
-expected = [{ path = "modules/bad/clean-code-rs/src/example_18.rs", line = 26, carrier = "BooleanOperatorWrapping" }]
-review = []
+expected = []
+review = [{ why = "BooleanOperatorWrapping is retired in klibs-rules." }]
 [[example.fragment]]
 path = "modules/bad/clean-code-rs/src/example_18.rs"
 fixture-lines = "26-36"
@@ -313,8 +313,8 @@ fixture-lines = "5-17"
 [[example]]
 claim = "clean-code.rs:7:19"
 half = "bad"
-expected = [{ path = "modules/bad/clean-code-rs/src/example_70.rs", line = 26, carrier = "InitializerOnDeclarationLine" }]
-review = []
+expected = []
+review = [{ why = "InitializerOnDeclarationLine is retired in klibs-rules." }]
 [[example.fragment]]
 path = "modules/bad/clean-code-rs/src/example_70.rs"
 fixture-lines = "26-30"
@@ -331,8 +331,8 @@ fixture-lines = "8-12"
 [[example]]
 claim = "clean-code.rs:7:20"
 half = "bad"
-expected = [{ path = "modules/bad/clean-code-rs/src/example_71.rs", line = 14, carrier = "TypeAliasOnOneLine" }]
-review = []
+expected = []
+review = [{ why = "TypeAliasOnOneLine is retired in klibs-rules." }]
 [[example.fragment]]
 path = "modules/bad/clean-code-rs/src/example_71.rs"
 fixture-lines = "14-15"
@@ -349,8 +349,8 @@ fixture-lines = "5-6"
 [[example]]
 claim = "closure-naming.rs:Rule:7"
 half = "bad"
-expected = [{ path = "modules/bad/closure-naming-rs/src/example_19.rs", line = 9, carrier = "ClosureParameterName" }, { path = "modules/bad/closure-naming-rs/src/example_19.rs", line = 13, carrier = "ClosureParameterName" }]
-review = []
+expected = []
+review = [{ why = "ClosureParameterName is retired in klibs-rules." }]
 [[example.fragment]]
 path = "modules/bad/closure-naming-rs/src/example_19.rs"
 fixture-lines = "9-13"
@@ -658,7 +658,7 @@ fixture-lines = "11-62"
 [[example]]
 claim = "no-print.rs:Rule:8"
 half = "bad"
-expected = [{ path = "modules/bad/no-print-rs/src/example_44.rs", line = 22, carrier = "FunctionSingleIfGuard" }, { path = "modules/bad/no-print-rs/src/example_44.rs", line = 23, carrier = "clippy::print_stderr" }, { path = "modules/bad/no-print-rs/src/example_44.rs", line = 24, carrier = "clippy::dbg_macro" }]
+expected = [{ path = "modules/bad/no-print-rs/src/example_44.rs", line = 23, carrier = "clippy::print_stderr" }, { path = "modules/bad/no-print-rs/src/example_44.rs", line = 24, carrier = "clippy::dbg_macro" }]
 review = []
 [[example.fragment]]
 path = "modules/bad/no-print-rs/src/example_44.rs"
@@ -713,7 +713,7 @@ fixture-lines = "2-2"
 claim = "exceptions.rs:block:47"
 half = "good"
 expected = []
-review = [{ why = "A suppression fixture: UnitReadme is accepted; allowed-dependencies produces an UnfulfilledExpectation because this declared dependency is already permitted (cases/suppression/notes-manifest)." }]
+review = [{ why = "A suppression fixture: RootPackagePath is accepted; allowed-dependencies produces an UnfulfilledExpectation because this declared dependency is already permitted (cases/suppression/notes-manifest)." }]
 [[example.fragment]]
 path = "../suppression/notes-manifest/modules/billing/sqlx/Cargo.toml"
 fixture-lines = "5-10"
@@ -739,7 +739,7 @@ fixture-lines = "5-8"
 [[example]]
 claim = "docs-rust:Forbid:8"
 half = "bad"
-expected = [{ path = "modules/bad/rustdoc-rs/src/example_48.rs", line = 12, carrier = "RustdocFiller" }]
+expected = []
 review = [{ why = "Line 4 paraphrases user_id as identifier of the user; semantic restatement beyond lexical matching remains review (phase4-declaration-docs.md)." }]
 [[example.fragment]]
 path = "modules/bad/rustdoc-rs/src/example_48.rs"

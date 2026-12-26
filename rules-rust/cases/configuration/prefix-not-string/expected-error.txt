@@ -1,1 +1,1 @@
-Cargo.toml:7: `prefix` must be a string
+Cargo.toml:6: `prefix` must be a string

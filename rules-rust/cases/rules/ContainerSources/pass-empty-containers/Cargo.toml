@@ -3,7 +3,6 @@ resolver = "3"
 members = ["modules/rating/api","modules/rating/host"]
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
 
 [workspace.lints.rust]
 unreachable_pub = "warn"

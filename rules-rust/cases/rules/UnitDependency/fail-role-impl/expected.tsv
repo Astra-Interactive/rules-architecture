@@ -1,1 +1,1 @@
-UnitDependency	modules/billing/consumer/Cargo.toml:12	case-billing-consumer -> case-billing-provider	case-billing-consumer (impl) may not depend on case-billing-provider (context): an impl crate depends on api, core-api and core crates (unit-dependencies.md, Between units)
+UnitDependency	modules/billing/consumer/Cargo.toml:12	case-billing-consumer -> case-billing-provider	case-billing-consumer (impl) may not depend on case-billing-provider (impl): an impl crate depends on api and non-platform, non-ui core crates (unit-dependencies.md, Between units)

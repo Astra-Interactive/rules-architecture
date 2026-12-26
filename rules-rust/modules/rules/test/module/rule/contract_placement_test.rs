@@ -121,7 +121,7 @@ fn given_state_holder_interface_beside_its_default_in_separate_files_when_checke
     );
     context.workspace.root_manifest = crate::workspace::util::parse_toml_file(
         "Cargo.toml",
-        "[workspace.metadata.klibs-rules]\nproduct-kind=\"app\"\nentry-point-words=[\"component\"]\n",
+        "[workspace.metadata.klibs-rules]\nentry-point-words=[\"component\"]\n",
     )
     .expect("fixture metadata");
     let subjects: Vec<String> = ContractPlacement
@@ -142,7 +142,7 @@ fn given_state_holder_interface_in_app_api_component_when_checked_then_only_the_
     context.project_config.crates[0].role = Some(crate::config::model::Role::Api);
     context.workspace.root_manifest = crate::workspace::util::parse_toml_file(
         "Cargo.toml",
-        "[workspace.metadata.klibs-rules]\nproduct-kind=\"app\"\nentry-point-words=[\"component\"]\n",
+        "[workspace.metadata.klibs-rules]\nentry-point-words=[\"component\"]\n",
     )
     .expect("manifest");
     let subjects: Vec<String> = ContractPlacement
@@ -243,5 +243,32 @@ fn given_declaration_shapes_when_checked_then_exact_wrong_sites_report_and_corre
         ["modules/sample/src/model/invoice_repository.rs:1 case_sample::model::InvoiceRepository"]
     );
     let context = read_case_context("ContractPlacement", "pass-declaration-shape");
+    assert!(ContractPlacement.check(&context).is_empty());
+}
+
+#[test]
+fn given_decorator_traits_when_checked_then_only_ext_decorator_factory_trait_passes() {
+    let context = read_shape_context(
+        "mod decorator { pub(crate) trait PaymentGatewayExt {} pub(crate) trait StrayContract {} }",
+        &[],
+    );
+    let subjects: Vec<String> = ContractPlacement
+        .check(&context)
+        .iter()
+        .map(|finding| finding.finding.subject.clone())
+        .collect();
+    assert_eq!(subjects, ["case_sample::decorator::StrayContract"]);
+}
+
+#[test]
+fn given_registration_trait_in_platform_core_when_checked_then_platform_core_is_not_a_mixed_core() {
+    let mut context = read_shape_context(
+        "mod route { trait RouteRegistry { fn register(&self, path: &std::path::Path); } }",
+        &[],
+    );
+    context.project_config.crates[0].role = Some(crate::config::model::Role::Core);
+    context.project_config.crates[0].platform = false;
+    assert!(ContractPlacement.check(&context).is_empty());
+    context.project_config.crates[0].platform = true;
     assert!(ContractPlacement.check(&context).is_empty());
 }

@@ -43,7 +43,6 @@ pub mod check {
         pub(crate) use api_ownership_build::build_api_ownership;
         pub(crate) use mirrored_findings::drop_mirrored_findings;
         pub(crate) use report_build::build_report;
-        pub(crate) use rule_finding_build::build_child_module_path;
         pub(crate) use rule_finding_build::build_node_finding;
         pub(crate) use rule_finding_build::format_module_path;
         pub(crate) use unanalysable_findings::build_unanalysable_findings;
@@ -96,11 +95,15 @@ pub mod config {
         pub(crate) use config_parse::parse_project_config;
         pub(crate) use config_value::build_configuration_error;
         pub(crate) use config_value::check_known_keys;
+        pub(crate) use config_value::parse_bool;
         pub(crate) use config_value::parse_reason;
         pub(crate) use config_value::parse_string;
         pub(crate) use config_value::parse_string_list;
-        pub(crate) use kind_word::{FIXED_ENTRY_WORDS, FIXED_KIND_WORDS, RESERVED_KIND_WORDS};
+        pub(crate) use kind_word::{
+            DEFAULT_ROLE_KINDS, FIXED_ENTRY_WORDS, FIXED_KIND_WORDS, RESERVED_KIND_WORDS,
+        };
         pub use required_configuration_render::render_required_configuration;
+        pub(crate) use role_resolve::detect_platform;
         pub(crate) use role_resolve::detect_role;
         pub(crate) use role_resolve::format_role_name;
         pub(crate) use role_resolve::list_role_names;
@@ -259,7 +262,6 @@ pub(crate) mod source {
         pub(crate) use derive_attribute::list_derive_paths;
         pub(crate) use expression_attribute::find_expression_attributes;
         pub(crate) use format_captures::list_format_captures;
-        pub(crate) use ident_mentions::count_ident_mentions;
         pub(crate) use macro_arguments::build_matches_expression;
         pub(crate) use macro_arguments::parse_macro_arguments;
         pub(crate) use macro_arguments::parse_macro_expressions;
@@ -286,7 +288,6 @@ pub(crate) mod source {
         mod expression_attribute;
         mod external_path_ext;
         mod format_captures;
-        mod ident_mentions;
         mod macro_arguments;
         mod module_id_ext;
         mod node_span_ext;
@@ -369,8 +370,10 @@ pub(crate) mod catalogue {
         mod retired_rule;
     }
     pub(crate) mod util {
+        pub(crate) use retired_rule_catalogue::list_retired_rules;
         pub(crate) use rule_catalogue::find_catalogue_entry;
         pub(crate) use rule_catalogue::find_retired_rule;
+        mod retired_rule_catalogue;
         mod retired_rule_ext;
         mod rule_catalogue;
     }
@@ -385,9 +388,7 @@ pub(crate) mod comment {
         pub(crate) use forbidden_comment::ForbiddenComment;
         pub(crate) use intra_doc_link::IntraDocLink;
         pub(crate) use panic_doc_visitor::PanicDocVisitor;
-        pub(crate) use rustdoc_filler::RustdocFiller;
         pub(crate) use rustdoc_html_tag::RustdocHtmlTag;
-        pub(crate) use rustdoc_parameter_visitor::RustdocParameterVisitor;
         mod doc_comment_scope;
         mod doc_comment_visitor;
         mod doc_link_visitor;
@@ -395,9 +396,7 @@ pub(crate) mod comment {
         mod forbidden_comment;
         mod intra_doc_link;
         mod panic_doc_visitor;
-        mod rustdoc_filler;
         mod rustdoc_html_tag;
-        mod rustdoc_parameter_visitor;
     }
     pub(crate) mod model {
         pub(crate) use doc_owner::DocOwner;
@@ -450,18 +449,12 @@ pub(crate) mod import {
 
 pub(crate) mod naming {
     pub(crate) mod rule {
-        pub(crate) use closure_parameter_name::ClosureParameterName;
-        pub(crate) use explicit_it_name::ExplicitItName;
-        pub(crate) use function_verb::FunctionVerb;
         pub(crate) use implementation_name::ImplementationName;
         pub(crate) use kind_name_in_package::KindNameInPackage;
         pub(crate) use name_visitor::NameVisitor;
         pub(crate) use roleless_type_name::RolelessTypeName;
         pub(crate) use test_function_name::TestFunctionName;
         pub(crate) use verb_return_type::VerbReturnType;
-        mod closure_parameter_name;
-        mod explicit_it_name;
-        mod function_verb;
         mod implementation_name;
         mod kind_name_in_package;
         mod name_visitor;
@@ -490,18 +483,12 @@ pub(crate) mod naming {
 
 pub(crate) mod ordering {
     pub(crate) mod rule {
-        pub(crate) use called_function_visitor::CalledFunctionVisitor;
-        pub(crate) use callee_before_caller::CalleeBeforeCaller;
         pub(crate) use declaration_order::DeclarationOrder;
-        mod called_function_visitor;
-        mod callee_before_caller;
         mod declaration_order;
     }
     pub(crate) mod model {
         pub(crate) use family_order::FamilyOrder;
-        pub(crate) use function_body::FunctionBody;
         mod family_order;
-        mod function_body;
     }
 
     pub(crate) mod di {
@@ -563,7 +550,6 @@ pub(crate) mod layout {
         pub(crate) use crate_targets::CrateTargets;
         pub(crate) use nested_unit::NestedUnit;
         pub(crate) use platform_source_set_unit::PlatformSourceSetUnit;
-        pub(crate) use plugin_impl_unit::PluginImplUnit;
         pub(crate) use project_dir_matches_path::ProjectDirMatchesPath;
         pub(crate) use published_version::PublishedVersion;
         pub(crate) use root_build_subprojects::RootBuildSubprojects;
@@ -574,7 +560,6 @@ pub(crate) mod layout {
         mod crate_targets;
         mod nested_unit;
         mod platform_source_set_unit;
-        mod plugin_impl_unit;
         mod project_dir_matches_path;
         mod published_version;
         mod root_build_subprojects;
@@ -649,26 +634,19 @@ pub(crate) mod module {
             external_trait, is_model_item, item_concept, list_try_from_impls, owns_implementation,
             reference_types, resolve_type_uses,
         };
-        pub(crate) use returned_type_use::returned_to_other_owner;
         pub(crate) use shape_inspect::{
             build_shape_item_finding, build_shape_module_finding, declares_type_elsewhere,
             find_kind_name, find_shape_visibility, find_type_path, format_shape_subject,
             implements_crate_trait, is_src_util_source, list_shape_words, resolve_shape_type,
         };
         pub(crate) use source_mirror::find_mirrored_source_path;
-        pub(crate) use type_ownership::{
-            declaration_owner, exclusive_field_owner, field_owners, has_type_behaviour,
-            is_used_beside_its_field_owner,
-        };
         mod external_identity;
         mod kind_resolve;
         mod placement_inspect;
         mod registration_base;
         mod registration_shape;
-        mod returned_type_use;
         mod shape_inspect;
         mod source_mirror;
-        mod type_ownership;
         mod workspace_visibility;
 
         mod di_inspect;
@@ -679,6 +657,7 @@ pub(crate) mod module {
         pub(crate) use api_configuration::ApiConfiguration;
         pub(crate) use associated_factory_function::AssociatedFactoryFunction;
         pub(crate) use async_runtime_visitor::AsyncRuntimeVisitor;
+        pub(crate) use complexity_visitor::ComplexityVisitor;
         pub(crate) use constructor_dependency::ConstructorDependency;
         pub(crate) use contract_placement::ContractPlacement;
         pub(crate) use contract_unit_shape::ContractUnitShape;
@@ -720,15 +699,13 @@ pub(crate) mod module {
         pub(crate) use model_mutation_visitor::ModelMutationVisitor;
         pub(crate) use model_should_be_immutable::ModelShouldBeImmutable;
         pub(crate) use module_visibility::ModuleVisibility;
-        pub(crate) use nested_data_struct::NestedDataStruct;
-        pub(crate) use nested_enum::NestedEnum;
+        pub(crate) use nested_control_visitor::NestedControlVisitor;
         pub(crate) use package_dependency_cycle::PackageDependencyCycle;
         pub(crate) use placement_type_visitor::PlacementTypeVisitor;
         pub(crate) use platform_attribute_visitor::PlatformAttributeVisitor;
         pub(crate) use platform_file_suffix::PlatformFileSuffix;
         pub(crate) use platform_import::PlatformImport;
         pub(crate) use platform_package::PlatformPackage;
-        pub(crate) use plural_package_name::PluralPackageName;
         pub(crate) use re_export_shape::ReExportShape;
         pub(crate) use root_construction_visitor::RootConstructionVisitor;
         pub(crate) use root_file_shape::RootFileShape;
@@ -744,15 +721,16 @@ pub(crate) mod module {
         pub(crate) use unsafe_visitor::UnsafeVisitor;
         pub(crate) use use_case_abstraction::UseCaseAbstraction;
         pub(crate) use use_case_shape::UseCaseShape;
+        pub(crate) use util_complexity::UtilComplexity;
         pub(crate) use util_contract_parameter_visitor::UtilContractParameterVisitor;
         pub(crate) use util_file_name::UtilFileName;
-        pub(crate) use util_function_as_extension::UtilFunctionAsExtension;
         pub(crate) use util_future_visitor::UtilFutureVisitor;
         pub(crate) use util_shape::UtilShape;
         pub(crate) use visibility_tier::VisibilityTier;
         mod api_configuration;
         mod associated_factory_function;
         mod async_runtime_visitor;
+        mod complexity_visitor;
         mod contract_placement;
         mod contract_unit_shape;
         mod core_shape;
@@ -785,15 +763,13 @@ pub(crate) mod module {
         mod model_mutation_visitor;
         mod model_should_be_immutable;
         mod module_visibility;
-        mod nested_data_struct;
-        mod nested_enum;
+        mod nested_control_visitor;
         mod package_dependency_cycle;
         mod placement_type_visitor;
         mod platform_attribute_visitor;
         mod platform_file_suffix;
         mod platform_import;
         mod platform_package;
-        mod plural_package_name;
         mod re_export_shape;
         mod root_file_shape;
         mod root_module_placement;
@@ -803,9 +779,9 @@ pub(crate) mod module {
         mod unsafe_visitor;
         mod use_case_abstraction;
         mod use_case_shape;
+        mod util_complexity;
         mod util_contract_parameter_visitor;
         mod util_file_name;
-        mod util_function_as_extension;
         mod util_future_visitor;
         mod util_shape;
         mod visibility_tier;
@@ -837,34 +813,6 @@ pub(crate) mod module {
         mod module_rule_module;
         mod module_shape_rule_module;
         mod module_tree_rule_module;
-    }
-}
-
-pub(crate) mod expression {
-    pub(crate) mod rule {
-        pub(crate) use adapter_chain_visitor::AdapterChainVisitor;
-        pub(crate) use boolean_operator_wrapping::BooleanOperatorWrapping;
-        pub(crate) use closure_single_if_guard::ClosureSingleIfGuard;
-        pub(crate) use expression_visitor::ExpressionVisitor;
-        pub(crate) use function_single_if_guard::FunctionSingleIfGuard;
-        pub(crate) use operator_before_trailing_call::OperatorBeforeTrailingCall;
-        pub(crate) use reassigned_local::ReassignedLocal;
-        pub(crate) use reassigned_local_visitor::ReassignedLocalVisitor;
-        pub(crate) use trivial_closure_path::TrivialClosurePath;
-        mod adapter_chain_visitor;
-        mod boolean_operator_wrapping;
-        mod closure_single_if_guard;
-        mod expression_visitor;
-        mod function_single_if_guard;
-        mod operator_before_trailing_call;
-        mod reassigned_local;
-        mod reassigned_local_visitor;
-        mod trivial_closure_path;
-    }
-
-    pub(crate) mod di {
-        pub(crate) use expression_rule_module::ExpressionRuleModule;
-        mod expression_rule_module;
     }
 }
 
@@ -963,15 +911,9 @@ pub(crate) mod declaration {
         pub(crate) use callback_visitor::CallbackVisitor;
         pub(crate) use contract_shape::ContractShape;
         pub(crate) use error_family_shape::ErrorFamilyShape;
-        pub(crate) use initializer_on_declaration_line::InitializerOnDeclarationLine;
-        pub(crate) use initializer_visitor::InitializerVisitor;
         pub(crate) use local_item::LocalItem;
         pub(crate) use model_derives::ModelDerives;
         pub(crate) use namespace_type::NamespaceType;
-        pub(crate) use single_use_private_function::SingleUsePrivateFunction;
-        pub(crate) use single_use_visitor::SingleUseVisitor;
-        pub(crate) use type_alias_on_one_line::TypeAliasOnOneLine;
-        pub(crate) use type_alias_visitor::TypeAliasVisitor;
         pub(crate) use validated_model_derives::ValidatedModelDerives;
         pub(crate) use value_object_shape::ValueObjectShape;
         mod bare_identifier;
@@ -979,15 +921,9 @@ pub(crate) mod declaration {
         mod callback_visitor;
         mod contract_shape;
         mod error_family_shape;
-        mod initializer_on_declaration_line;
-        mod initializer_visitor;
         mod local_item;
         mod model_derives;
         mod namespace_type;
-        mod single_use_private_function;
-        mod single_use_visitor;
-        mod type_alias_on_one_line;
-        mod type_alias_visitor;
         mod validated_model_derives;
         mod value_object_shape;
     }
@@ -1012,22 +948,6 @@ pub(crate) mod declaration {
     }
 }
 
-pub(crate) mod readme {
-    pub(crate) mod rule {
-        pub(crate) use unit_readme::UnitReadme;
-        mod unit_readme;
-    }
-    pub(crate) mod util {
-        pub(crate) use sentence_count::count_sentences;
-        mod sentence_count;
-    }
-
-    pub(crate) mod di {
-        pub(crate) use readme_rule_module::ReadmeRuleModule;
-        mod readme_rule_module;
-    }
-}
-
 pub(crate) mod tuple {
     pub(crate) mod rule {
         pub(crate) use anonymous_tuple::AnonymousTuple;
@@ -1047,16 +967,6 @@ pub(crate) mod tuple {
 #[cfg(test)]
 #[path = "../test"]
 mod test {
-
-    mod expression {
-        mod rule {
-            mod boolean_operator_wrapping_test;
-            mod closure_single_if_guard_test;
-            mod function_single_if_guard_test;
-            mod operator_before_trailing_call_test;
-            mod reassigned_local_test;
-        }
-    }
     mod runtime {
         mod rule {
             mod block_on_in_test_test;
@@ -1097,13 +1007,10 @@ mod test {
             mod callback_declaration_test;
             mod contract_shape_test;
             mod error_family_shape_test;
-            mod initializer_on_declaration_line_test;
             mod local_item_test;
             mod model_derives_test;
             mod namespace_type_test;
             mod phase4_declaration_docs_test;
-            mod single_use_private_function_test;
-            mod type_alias_on_one_line_test;
             mod validated_model_derives_test;
             mod value_object_shape_test;
         }
@@ -1142,7 +1049,6 @@ mod test {
             mod crate_targets_test;
             mod nested_unit_test;
             mod platform_source_set_unit_test;
-            mod plugin_impl_unit_test;
             mod project_dir_matches_path_test;
             mod published_version_test;
             mod root_build_subprojects_test;
@@ -1166,14 +1072,6 @@ mod test {
             mod time_crate_test;
             mod unit_dependency_cycle_test;
             mod unit_dependency_test;
-        }
-    }
-    mod readme {
-        mod rule {
-            mod unit_readme_test;
-        }
-        mod util {
-            mod sentence_count_test;
         }
     }
     pub(crate) mod source {
@@ -1258,7 +1156,6 @@ mod test {
             mod platform_file_suffix_test;
             mod platform_import_test;
             mod platform_package_test;
-            mod plural_package_name_test;
             mod re_export_shape_test;
             mod root_file_shape_test;
             mod root_module_construction_test;
@@ -1268,8 +1165,8 @@ mod test {
             mod unsafe_placement_test;
             mod use_case_abstraction_test;
             mod use_case_shape_test;
+            mod util_complexity_test;
             mod util_file_name_test;
-            mod util_function_as_extension_test;
             mod util_shape_test;
             mod visibility_tier_test;
             mod workspace_visibility_test;
@@ -1277,9 +1174,6 @@ mod test {
     }
     mod naming {
         mod rule {
-            mod closure_parameter_name_test;
-            mod explicit_it_name_test;
-            mod function_verb_test;
             mod implementation_name_test;
             mod kind_name_in_package_test;
             mod roleless_type_name_test;
@@ -1289,7 +1183,6 @@ mod test {
     }
     mod ordering {
         mod rule {
-            mod callee_before_caller_test;
             mod declaration_order_test;
         }
     }
@@ -1310,8 +1203,7 @@ mod test {
         }
     }
     mod suppression {
-        pub(crate) mod util {
-            pub(crate) use suppression_apply_test::build_workspace;
+        mod util {
             mod suppression_apply_test;
         }
         mod rule {
@@ -1350,7 +1242,6 @@ mod test {
             mod doc_scope_visitor_test;
             mod forbidden_comment_test;
             mod intra_doc_link_test;
-            mod rustdoc_filler_test;
             mod rustdoc_html_tag_test;
         }
     }

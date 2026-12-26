@@ -2,20 +2,16 @@ use crate::check::api::Rule;
 use crate::import::rule::ImportOrdering;
 use crate::import::rule::WildcardImport;
 use crate::module::rule::{PlatformPackage, TestMirror};
-use crate::naming::rule::{ClosureParameterName, ExplicitItName};
 use crate::suppression::rule::ExpectScope;
 use crate::test::check::usecase::read_case_context;
 use crate::test::syntax::util::assert_syntax_findings;
 use crate::tuple::rule::AnonymousTuple;
 
 #[test]
-fn given_expression_list_macros_when_checked_then_names_and_tuple_annotations_are_visited_recursively()
- {
+fn given_expression_list_macros_when_checked_then_tuple_annotations_are_visited_recursively() {
     let mut context = read_case_context("RootFileShape", "pass-tree");
-    context.crates[0].files[1].syntax = syn::parse_file("fn read() { vec![|x| x, |it| it, |value: (u8, u8)| value]; outer!(inner!(|y| y)); opaque!(type => |z| z); }").expect("valid syntax");
-    assert_eq!(ClosureParameterName.check(&context).len(), 2);
-    assert_eq!(ExplicitItName.check(&context).len(), 1);
-    assert_eq!(AnonymousTuple.check(&context).len(), 1);
+    context.crates[0].files[1].syntax = syn::parse_file("fn read() { vec![|value: (u8, u8)| value]; outer!(inner!(|other: (u8, u8)| other)); opaque!(type => |ignored: (u8, u8)| ignored); }").expect("valid syntax");
+    assert_eq!(AnonymousTuple.check(&context).len(), 2);
 }
 
 #[test]

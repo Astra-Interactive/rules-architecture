@@ -282,6 +282,55 @@ impl KindImportDirection {
             || Self::is_own_concept_memory(index, source, target)
     }
 
+    fn is_named_kind_pair_allowed(
+        context: &RuleContext,
+        index: &CrateIndex,
+        edge: &SourceEdge,
+        source: usize,
+        target: usize,
+        source_name: &str,
+        target_name: &str,
+    ) -> bool {
+        let is_role_target = context.is_role_kind(&index.crate_name, target_name);
+        match source_name {
+            "model" => target_name == "model",
+            "api" => {
+                target_name == "model"
+                    || (target_name == "api"
+                        && (Self::is_factory_parameter(index, edge)
+                            || Self::is_factory_import(index, edge)))
+            }
+            "usecase" => ["api", "model", "util"].contains(&target_name) || is_role_target,
+            "fake" => Self::is_fake_target_allowed(index, source, target, target_name),
+            "util" => {
+                ["model", "util"].contains(&target_name)
+                    || (target_name == "api" && !Self::is_trait_edge(index, edge))
+            }
+            "stub" => {
+                ["api", "model", "util"].contains(&target_name)
+                    || is_role_target
+                    || source == target
+            }
+            "decorator" => {
+                ["api", "model", "util"].contains(&target_name)
+                    || is_role_target
+                    || source == target
+            }
+            _ if context.is_technology_kind(&index.crate_name, source_name) => {
+                ["api", "model", "util"].contains(&target_name)
+                    || is_role_target
+                    || source == target
+            }
+            _ if context.is_entry_kind(&index.crate_name, source_name) => {
+                Self::is_entry_pair_allowed(context, &index.crate_name, source_name, target_name)
+            }
+            _ if context.is_role_kind(&index.crate_name, source_name) => {
+                ["api", "model", "util"].contains(&target_name) || is_role_target
+            }
+            _ => true,
+        }
+    }
+
     fn is_kind_pair_allowed(
         context: &RuleContext,
         ordinal: usize,
@@ -316,39 +365,15 @@ impl KindImportDirection {
         {
             return allowed;
         }
-        let is_role_target = context.is_role_kind(&index.crate_name, target_name);
-        match source_name {
-            "model" => target_name == "model",
-            "api" => {
-                target_name == "model"
-                    || (target_name == "api"
-                        && (Self::is_factory_parameter(index, edge)
-                            || Self::is_factory_import(index, edge)))
-            }
-            "usecase" => ["api", "model", "util"].contains(&target_name) || is_role_target,
-            "fake" => Self::is_fake_target_allowed(index, source, target, target_name),
-            "util" => {
-                ["model", "util"].contains(&target_name)
-                    || (target_name == "api" && !Self::is_trait_edge(index, edge))
-            }
-            "stub" => {
-                ["api", "model", "util"].contains(&target_name)
-                    || is_role_target
-                    || source == target
-            }
-            _ if context.is_technology_kind(&index.crate_name, source_name) => {
-                ["api", "model", "util"].contains(&target_name)
-                    || is_role_target
-                    || source == target
-            }
-            _ if context.is_entry_kind(&index.crate_name, source_name) => {
-                Self::is_entry_pair_allowed(context, &index.crate_name, source_name, target_name)
-            }
-            _ if context.is_role_kind(&index.crate_name, source_name) => {
-                ["model", "util"].contains(&target_name) || is_role_target
-            }
-            _ => true,
-        }
+        Self::is_named_kind_pair_allowed(
+            context,
+            index,
+            edge,
+            source,
+            target,
+            source_name,
+            target_name,
+        )
     }
 
     pub(crate) const FIXED_ENTRY_KINDS: [&str; 8] = [

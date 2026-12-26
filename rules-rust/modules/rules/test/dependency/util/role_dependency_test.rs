@@ -5,109 +5,164 @@ use crate::dependency::rule::UnitDependency;
 use crate::test::check::usecase::read_case_context;
 use crate::workspace::model::{Dependency, DependencyKind};
 
-const ROLE_VARIANTS: [Role; 14] = [
-    Role::EntryPoint,
-    Role::Platform,
-    Role::Context,
-    Role::Api,
-    Role::Impl,
-    Role::ImplUi,
-    Role::Technology,
-    Role::StorageContract,
-    Role::Contract,
-    Role::Core,
-    Role::CoreApi,
-    Role::CorePlatform,
-    Role::CoreUi,
-    Role::ProcMacro,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct RoleShape {
+    role: Role,
+    platform: bool,
+    host: bool,
+    ui_core: bool,
+}
+
+const ENTRY_POINT: RoleShape = RoleShape {
+    role: Role::EntryPoint,
+    platform: false,
+    host: false,
+    ui_core: false,
+};
+const API: RoleShape = RoleShape {
+    role: Role::Api,
+    platform: false,
+    host: false,
+    ui_core: false,
+};
+const IMPL_PLAIN: RoleShape = RoleShape {
+    role: Role::Impl,
+    platform: false,
+    host: false,
+    ui_core: false,
+};
+const IMPL_PLATFORM: RoleShape = RoleShape {
+    role: Role::Impl,
+    platform: true,
+    host: false,
+    ui_core: false,
+};
+const TECHNOLOGY: RoleShape = RoleShape {
+    role: Role::Technology,
+    platform: false,
+    host: false,
+    ui_core: false,
+};
+const UI_LOCAL: RoleShape = RoleShape {
+    role: Role::Ui,
+    platform: false,
+    host: false,
+    ui_core: false,
+};
+const UI_HOST: RoleShape = RoleShape {
+    role: Role::Ui,
+    platform: false,
+    host: true,
+    ui_core: false,
+};
+const CORE_PLAIN: RoleShape = RoleShape {
+    role: Role::Core,
+    platform: false,
+    host: false,
+    ui_core: false,
+};
+const CORE_PLATFORM: RoleShape = RoleShape {
+    role: Role::Core,
+    platform: true,
+    host: false,
+    ui_core: false,
+};
+const CORE_UI: RoleShape = RoleShape {
+    role: Role::Core,
+    platform: false,
+    host: false,
+    ui_core: true,
+};
+const PROC_MACRO: RoleShape = RoleShape {
+    role: Role::ProcMacro,
+    platform: false,
+    host: false,
+    ui_core: false,
+};
+
+const ALL_SHAPES: [RoleShape; 11] = [
+    ENTRY_POINT,
+    API,
+    IMPL_PLAIN,
+    IMPL_PLATFORM,
+    TECHNOLOGY,
+    UI_LOCAL,
+    UI_HOST,
+    CORE_PLAIN,
+    CORE_PLATFORM,
+    CORE_UI,
+    PROC_MACRO,
 ];
-const ROLE_ROWS: &[(Role, &[Role])] = &[
+
+const SHAPE_ROWS: &[(RoleShape, &[RoleShape])] = &[
     (
-        Role::EntryPoint,
+        ENTRY_POINT,
         &[
-            Role::Platform,
-            Role::Context,
-            Role::Api,
-            Role::Impl,
-            Role::ImplUi,
-            Role::Technology,
-            Role::StorageContract,
-            Role::Contract,
-            Role::Core,
-            Role::CoreApi,
-            Role::CorePlatform,
-            Role::CoreUi,
-            Role::ProcMacro,
+            API,
+            IMPL_PLAIN,
+            IMPL_PLATFORM,
+            TECHNOLOGY,
+            UI_LOCAL,
+            UI_HOST,
+            CORE_PLAIN,
+            CORE_PLATFORM,
+            CORE_UI,
+            PROC_MACRO,
+        ],
+    ),
+    (API, &[API, CORE_PLAIN, PROC_MACRO]),
+    (TECHNOLOGY, &[API, CORE_PLAIN, PROC_MACRO]),
+    (IMPL_PLAIN, &[API, CORE_PLAIN, PROC_MACRO]),
+    (IMPL_PLATFORM, &[API, CORE_PLAIN, CORE_PLATFORM, PROC_MACRO]),
+    (
+        UI_LOCAL,
+        &[
+            API,
+            IMPL_PLAIN,
+            IMPL_PLATFORM,
+            CORE_PLAIN,
+            CORE_PLATFORM,
+            CORE_UI,
+            PROC_MACRO,
         ],
     ),
     (
-        Role::Platform,
+        UI_HOST,
         &[
-            Role::Api,
-            Role::CoreApi,
-            Role::Core,
-            Role::CorePlatform,
-            Role::StorageContract,
-            Role::ProcMacro,
+            API,
+            IMPL_PLAIN,
+            IMPL_PLATFORM,
+            UI_LOCAL,
+            UI_HOST,
+            CORE_PLAIN,
+            CORE_PLATFORM,
+            CORE_UI,
+            PROC_MACRO,
         ],
     ),
-    (
-        Role::Context,
-        &[
-            Role::Api,
-            Role::CoreApi,
-            Role::Core,
-            Role::CorePlatform,
-            Role::StorageContract,
-            Role::ProcMacro,
-        ],
-    ),
-    (
-        Role::Api,
-        &[
-            Role::Api,
-            Role::CoreApi,
-            Role::Core,
-            Role::StorageContract,
-            Role::ProcMacro,
-        ],
-    ),
-    (
-        Role::Impl,
-        &[Role::Api, Role::CoreApi, Role::Core, Role::ProcMacro],
-    ),
-    (
-        Role::ImplUi,
-        &[
-            Role::Api,
-            Role::CoreApi,
-            Role::Core,
-            Role::CoreUi,
-            Role::Impl,
-            Role::ProcMacro,
-        ],
-    ),
-    (
-        Role::Technology,
-        &[
-            Role::Api,
-            Role::StorageContract,
-            Role::CoreApi,
-            Role::Core,
-            Role::ProcMacro,
-        ],
-    ),
-    (
-        Role::StorageContract,
-        &[Role::CoreApi, Role::Core, Role::ProcMacro],
-    ),
-    (Role::Contract, &[Role::ProcMacro]),
-    (Role::Core, &[Role::ProcMacro]),
-    (Role::CoreApi, &[Role::ProcMacro]),
-    (Role::CorePlatform, &[Role::CoreApi, Role::ProcMacro]),
-    (Role::CoreUi, &[Role::CoreApi, Role::ProcMacro]),
-    (Role::ProcMacro, &[]),
+    (CORE_PLAIN, &[CORE_PLAIN, PROC_MACRO]),
+    (CORE_UI, &[CORE_PLAIN, CORE_UI, PROC_MACRO]),
+    (CORE_PLATFORM, &[CORE_PLAIN, CORE_PLATFORM, PROC_MACRO]),
+    (PROC_MACRO, &[]),
 ];
+
+fn read_shape_role_context(from: RoleShape, to: RoleShape, kind: DependencyKind) -> RuleContext {
+    let mut context = read_role_context(from.role, to.role, kind);
+    context.project_config.crates[0].platform = from.platform;
+    context.project_config.crates[0].host = from.host;
+    context.project_config.crates[1].platform = to.platform;
+    context.project_config.crates[1].host = to.host;
+    if from.ui_core {
+        context.workspace.members[0].directory = "modules/core/ui".to_owned();
+        context.workspace.members[0].manifest.path = "modules/core/ui/Cargo.toml".to_owned();
+    }
+    if to.ui_core {
+        context.workspace.members[1].directory = "modules/core/ui/kit".to_owned();
+        context.workspace.members[1].manifest.path = "modules/core/ui/kit/Cargo.toml".to_owned();
+        context.workspace.members[0].dependencies[0].path = Some("modules/core/ui/kit".to_owned());
+    }
+    context
+}
 
 fn read_feature_context(table: &str, dependency: &str) -> RuleContext {
     use crate::workspace::api::WorkspaceReader;
@@ -193,29 +248,25 @@ pub(crate) fn read_role_context(from: Role, to: Role, kind: DependencyKind) -> R
     let mut provider_config = context.project_config.crates[0].clone();
     provider_config.name = "case-provider".to_owned();
     provider_config.role = Some(to);
+    provider_config.platform = false;
+    provider_config.host = false;
     context.project_config.crates[0].name = "case-consumer".to_owned();
     context.project_config.crates[0].role = Some(from);
+    context.project_config.crates[0].platform = false;
+    context.project_config.crates[0].host = false;
     context.project_config.crates.push(provider_config);
     context
 }
 
 #[test]
-fn given_persistent_role_rows_when_checked_then_each_forbidden_edge_and_external_or_allowed_edge_matches()
- {
+fn given_persistent_role_rows_when_checked_then_each_forbidden_edge_and_allowed_edge_matches() {
     for role in [
         "entry-point",
-        "platform",
-        "context",
         "api",
         "impl",
-        "impl-ui",
+        "ui",
         "technology",
-        "storage-contract",
-        "contract",
         "core",
-        "core-api",
-        "core-platform",
-        "core-ui",
         "proc-macro",
     ] {
         let fail = read_case_context("UnitDependency", &format!("fail-role-{role}"));
@@ -244,57 +295,43 @@ fn read_single_message(context: &RuleContext) -> String {
 #[test]
 fn given_edge_the_dependent_row_does_not_list_when_checked_then_the_message_names_both_roles_and_the_row()
  {
-    let context = read_role_context(Role::Context, Role::Context, DependencyKind::Normal);
+    let context = read_role_context(Role::Impl, Role::Impl, DependencyKind::Normal);
     assert_eq!(
-        "case-consumer (context) may not depend on case-provider (context): a context crate depends on api, core-api, core, core-platform and storage-contract crates (unit-dependencies.md, Between units)",
+        "case-consumer (impl) may not depend on case-provider (impl): an impl crate depends on api and non-platform, non-ui core crates (unit-dependencies.md, Between units)",
         read_single_message(&context)
     );
 }
 
 #[test]
 fn given_edge_that_fails_a_row_condition_when_checked_then_the_message_names_the_condition() {
-    let mut context = read_role_context(Role::Technology, Role::Api, DependencyKind::Normal);
-    context.workspace.members[1].directory = "modules/other/api".to_owned();
-    context.workspace.members[0].dependencies[0].path = Some("modules/other/api".to_owned());
+    let context = read_role_context(Role::Ui, Role::Ui, DependencyKind::Normal);
     assert_eq!(
-        "case-consumer (technology) may not depend on case-provider (api): a technology crate depends on the api crate beside it only (unit-dependencies.md, Between units)",
+        "case-consumer (ui) may not depend on case-provider (ui): a ui crate depends on another ui crate only with host = true (unit-dependencies.md, Between units)",
         read_single_message(&context)
     );
-    let mut context = read_role_context(Role::ImplUi, Role::Impl, DependencyKind::Normal);
-    context.project_config.crates[0].implementation_access = "none".to_owned();
+    let mut context = read_role_context(Role::Ui, Role::Impl, DependencyKind::Normal);
+    context.workspace.members[1].directory = "modules/other/implementation".to_owned();
+    context.workspace.members[0].dependencies[0].path =
+        Some("modules/other/implementation".to_owned());
     assert_eq!(
-        "case-consumer (impl-ui) may not depend on case-provider (impl): an impl-ui crate depends on its sibling impl only with implementation-access = \"siblings\" (unit-dependencies.md, Between units)",
-        read_single_message(&context)
-    );
-    let context = read_role_context(Role::ImplUi, Role::ImplUi, DependencyKind::Normal);
-    assert_eq!(
-        "case-consumer (impl-ui) may not depend on case-provider (impl-ui): an impl-ui crate depends on another impl-ui only with composition = \"host\" (unit-dependencies.md, Between units)",
-        read_single_message(&context)
-    );
-    let context = read_role_context(Role::Context, Role::Contract, DependencyKind::Normal);
-    assert_eq!(
-        "case-consumer (context) may not depend on case-provider (contract): a contract crate is reached from a route or a technology module (unit-dependencies.md, Between units)",
+        "case-consumer (ui) may not depend on case-provider (impl): a ui crate depends on an impl crate only when it is a sibling, in the same parent directory (unit-dependencies.md, Between units)",
         read_single_message(&context)
     );
 }
 
 #[test]
-fn given_dependent_that_depends_on_nothing_when_checked_then_the_message_says_so() {
-    for (role, name) in [(Role::ProcMacro, "proc-macro"), (Role::Core, "core")] {
-        let context = read_role_context(role, Role::Api, DependencyKind::Normal);
-        assert_eq!(
-            format!(
-                "case-consumer ({name}) depends on no crate of the project (proc-macro, core, core-api, contract)"
-            ),
-            read_single_message(&context)
-        );
-    }
+fn given_proc_macro_dependent_when_checked_then_the_message_says_it_depends_on_no_crate() {
+    let context = read_role_context(Role::ProcMacro, Role::Api, DependencyKind::Normal);
+    assert_eq!(
+        "case-consumer (proc-macro) depends on no crate of the project",
+        read_single_message(&context)
+    );
 }
 
 #[test]
 fn given_dependent_without_a_detected_role_when_checked_then_the_message_asks_for_the_declaration()
 {
-    let mut context = read_role_context(Role::Context, Role::Api, DependencyKind::Normal);
+    let mut context = read_role_context(Role::Impl, Role::Api, DependencyKind::Normal);
     context.project_config.crates[0].role = None;
     assert_eq!(
         "case-consumer has no role the linter detects: declare its role (README, Roles)",
@@ -304,7 +341,7 @@ fn given_dependent_without_a_detected_role_when_checked_then_the_message_asks_fo
 
 #[test]
 fn given_fake_feature_outside_dev_dependencies_when_checked_then_the_message_names_the_feature() {
-    let mut context = read_role_context(Role::Context, Role::Api, DependencyKind::Normal);
+    let mut context = read_role_context(Role::Impl, Role::Api, DependencyKind::Normal);
     context.workspace.members[0].dependencies[0].features = vec!["fake".to_owned()];
     assert_eq!(
         "case-consumer enables the fake feature of case-provider outside [dev-dependencies] (package-layout.rs.md, Tests)",
@@ -315,7 +352,7 @@ fn given_fake_feature_outside_dev_dependencies_when_checked_then_the_message_nam
 #[test]
 fn given_dependent_without_a_detected_role_when_it_enables_the_fake_feature_outside_dev_dependencies_then_the_message_names_the_feature()
  {
-    let mut context = read_role_context(Role::Context, Role::Api, DependencyKind::Normal);
+    let mut context = read_role_context(Role::Impl, Role::Api, DependencyKind::Normal);
     context.project_config.crates[0].role = None;
     context.workspace.members[0].dependencies[0].features = vec!["fake".to_owned()];
     assert_eq!(
@@ -325,41 +362,8 @@ fn given_dependent_without_a_detected_role_when_it_enables_the_fake_feature_outs
 }
 
 #[test]
-fn given_impl_ui_edge_to_an_impl_that_is_no_sibling_when_access_is_siblings_then_the_message_names_the_directory_condition()
- {
-    let mut context = read_role_context(Role::ImplUi, Role::Impl, DependencyKind::Normal);
-    context.project_config.crates[0].implementation_access = "siblings".to_owned();
-    context.workspace.members[1].directory = "modules/other/implementation".to_owned();
-    context.workspace.members[0].dependencies[0].path =
-        Some("modules/other/implementation".to_owned());
-    assert_eq!(
-        "case-consumer (impl-ui) may not depend on case-provider (impl): an impl-ui crate depends on an impl only when it is a sibling, in the same parent directory (unit-dependencies.md, Between units)",
-        read_single_message(&context)
-    );
-}
-
-#[test]
-fn given_route_or_technology_modules_when_checked_then_contract_access_is_production_only() {
-    let mut context = read_role_context(Role::Context, Role::Contract, DependencyKind::Normal);
-    assert_eq!(UnitDependency.check(&context).len(), 1);
-    for source in ["mod route {}", "mod file {}"] {
-        let source = crate::test::module::util::read_shape_context(source, &[]);
-        context.indexes = source.indexes;
-        context.indexes[0].crate_name = "case-consumer".to_owned();
-        assert!(UnitDependency.check(&context).is_empty());
-    }
-    let source = crate::test::module::util::read_shape_context(
-        "#[cfg(test)] mod test { mod route {} }",
-        &[],
-    );
-    context.indexes = source.indexes;
-    context.indexes[0].crate_name = "case-consumer".to_owned();
-    assert_eq!(UnitDependency.check(&context).len(), 1);
-}
-
-#[test]
 fn given_allowed_dependency_when_suppressed_then_exact_edge_is_accepted_but_cycle_remains() {
-    let mut context = read_role_context(Role::Core, Role::Context, DependencyKind::Normal);
+    let mut context = read_role_context(Role::Core, Role::Impl, DependencyKind::Normal);
     context.workspace.members[1].dependencies.push(Dependency {
         name: "case-consumer".to_owned(),
         code_name: "case_consumer".to_owned(),
@@ -403,11 +407,11 @@ fn given_allowed_dependency_when_suppressed_then_exact_edge_is_accepted_but_cycl
 }
 
 #[test]
-fn given_every_production_role_pair_when_checked_then_exact_dependency_table_is_enforced() {
-    for (from, allowed) in ROLE_ROWS {
-        for to in ROLE_VARIANTS {
+fn given_every_production_role_pair_when_checked_then_exact_seven_role_matrix_is_enforced() {
+    for (from, allowed) in SHAPE_ROWS {
+        for to in ALL_SHAPES {
             for kind in [DependencyKind::Normal, DependencyKind::Build] {
-                let context = read_role_context(*from, to, kind);
+                let context = read_shape_role_context(*from, to, kind);
                 let findings = UnitDependency.check(&context);
                 assert_eq!(
                     findings.is_empty(),
@@ -416,10 +420,6 @@ fn given_every_production_role_pair_when_checked_then_exact_dependency_table_is_
                 );
                 if let Some(finding) = findings.first() {
                     assert_eq!(finding.finding.subject, "case-consumer -> case-provider");
-                    assert_eq!(
-                        finding.finding.location.path,
-                        "modules/billing/consumer/Cargo.toml"
-                    );
                     assert_eq!(finding.finding.location.line, Some(12));
                 }
             }
@@ -428,20 +428,23 @@ fn given_every_production_role_pair_when_checked_then_exact_dependency_table_is_
 }
 
 #[test]
-fn given_composition_sibling_and_development_edges_when_checked_then_only_documented_additions_pass()
- {
+fn given_technology_to_non_sibling_api_and_ui_host_edges_when_checked_then_rules_match_matrix() {
     let mut context = read_role_context(Role::Technology, Role::Api, DependencyKind::Normal);
     context.workspace.members[1].directory = "modules/other/api".to_owned();
     context.workspace.members[0].dependencies[0].path = Some("modules/other/api".to_owned());
-    assert_eq!(UnitDependency.check(&context).len(), 1);
-    let mut context = read_role_context(Role::ImplUi, Role::ImplUi, DependencyKind::Normal);
-    assert_eq!(UnitDependency.check(&context).len(), 1);
-    context.project_config.crates[0].composition = "host".to_owned();
     assert!(UnitDependency.check(&context).is_empty());
-    let mut context = read_role_context(Role::ImplUi, Role::Impl, DependencyKind::Normal);
-    assert!(UnitDependency.check(&context).is_empty());
-    context.project_config.crates[0].implementation_access = "none".to_owned();
+
+    let mut context = read_role_context(Role::Ui, Role::Ui, DependencyKind::Normal);
     assert_eq!(UnitDependency.check(&context).len(), 1);
+    context.project_config.crates[0].host = true;
+    assert!(UnitDependency.check(&context).is_empty());
+
+    let mut context = read_role_context(Role::Ui, Role::Impl, DependencyKind::Normal);
+    assert!(UnitDependency.check(&context).is_empty());
+    context.workspace.members[1].directory = "modules/other/impl".to_owned();
+    context.workspace.members[0].dependencies[0].path = Some("modules/other/impl".to_owned());
+    assert_eq!(UnitDependency.check(&context).len(), 1);
+
     let mut context = read_role_context(Role::Impl, Role::Api, DependencyKind::Development);
     context.workspace.members[0].dependencies[0].features = vec!["fake".to_owned()];
     assert!(UnitDependency.check(&context).is_empty());
@@ -602,59 +605,15 @@ fn given_forwarding_fake_feature_when_another_crate_enables_it_then_the_edge_is_
     );
 }
 
-fn read_contract_access_context(from: Role, to: Role, source: &str) -> RuleContext {
-    let mut context = read_role_context(from, to, DependencyKind::Normal);
-    let source = crate::test::module::util::read_shape_context(source, &[]);
-    context.indexes = source.indexes;
-    context.indexes[0].crate_name = "case-consumer".to_owned();
-    context
-}
-
 #[test]
-fn given_contract_crate_with_a_route_or_technology_module_when_it_depends_on_another_contract_then_the_edge_is_reported()
+fn given_every_role_pair_when_the_edge_is_a_development_fake_feature_then_only_row_providers_and_api_pass()
  {
-    for source in ["mod route {}", "mod file {}"] {
-        let context = read_contract_access_context(Role::Contract, Role::Contract, source);
-        assert_eq!(
-            "case-consumer (contract) depends on no crate of the project (proc-macro, core, core-api, contract)",
-            read_single_message(&context),
-            "{source}"
-        );
-        let findings = UnitDependency.check(&context);
-        assert_eq!(
-            "case-consumer -> case-provider",
-            findings[0].finding.subject
-        );
-        assert_eq!(Some(12), findings[0].finding.location.line);
-    }
-}
-
-#[test]
-fn given_contract_crate_with_a_route_module_when_it_depends_on_a_proc_macro_then_the_edge_is_accepted()
- {
-    let context = read_contract_access_context(Role::Contract, Role::ProcMacro, "mod route {}");
-    assert!(UnitDependency.check(&context).is_empty());
-}
-
-#[test]
-fn given_dependent_other_than_contract_with_a_route_module_when_it_depends_on_a_contract_then_the_edge_is_accepted()
- {
-    for from in [Role::Context, Role::Api, Role::Impl, Role::Platform] {
-        let context = read_contract_access_context(from, Role::Contract, "mod route {}");
-        assert!(UnitDependency.check(&context).is_empty(), "{from:?}");
-    }
-}
-
-#[test]
-fn given_every_role_pair_when_the_edge_is_a_development_fake_feature_then_only_row_providers_and_fixture_holding_roles_pass()
- {
-    for (from, allowed) in ROLE_ROWS {
-        for to in ROLE_VARIANTS {
-            let mut context = read_role_context(*from, to, DependencyKind::Development);
+    for (from, allowed) in SHAPE_ROWS {
+        for to in ALL_SHAPES {
+            let mut context = read_shape_role_context(*from, to, DependencyKind::Development);
             context.workspace.members[0].dependencies[0].features = vec!["fake".to_owned()];
             let findings = UnitDependency.check(&context);
-            let holds_fixtures =
-                *from != Role::ProcMacro && matches!(to, Role::Api | Role::StorageContract);
+            let holds_fixtures = from.role != Role::ProcMacro && to.role == Role::Api;
             assert_eq!(
                 findings.is_empty(),
                 allowed.contains(&to) || holds_fixtures,
@@ -669,39 +628,19 @@ fn given_every_role_pair_when_the_edge_is_a_development_fake_feature_then_only_r
 }
 
 #[test]
-fn given_development_fake_feature_edge_to_a_fixture_holding_role_when_the_row_forbids_it_then_it_passes_only_in_dev_dependencies()
+fn given_development_fake_feature_edge_to_api_when_core_row_forbids_it_then_it_passes_only_in_dev_dependencies()
  {
-    for (from, to) in [
-        (Role::Contract, Role::Api),
-        (Role::Core, Role::StorageContract),
-        (Role::CoreApi, Role::Api),
-        (Role::Impl, Role::StorageContract),
-    ] {
-        let mut context = read_role_context(from, to, DependencyKind::Development);
-        context.workspace.members[0].dependencies[0].features = vec!["fake".to_owned()];
-        assert!(
-            UnitDependency.check(&context).is_empty(),
-            "{from:?} -> {to:?}"
-        );
-        context.workspace.members[0].dependencies[0].kind = DependencyKind::Normal;
-        assert_eq!(
-            1,
-            UnitDependency.check(&context).len(),
-            "{from:?} -> {to:?}"
-        );
-    }
-    let mut context = read_role_context(Role::Technology, Role::Api, DependencyKind::Development);
-    context.workspace.members[1].directory = "modules/other/api".to_owned();
-    context.workspace.members[0].dependencies[0].path = Some("modules/other/api".to_owned());
-    assert_eq!(UnitDependency.check(&context).len(), 1);
+    let mut context = read_role_context(Role::Core, Role::Api, DependencyKind::Development);
     context.workspace.members[0].dependencies[0].features = vec!["fake".to_owned()];
     assert!(UnitDependency.check(&context).is_empty());
+    context.workspace.members[0].dependencies[0].kind = DependencyKind::Normal;
+    assert_eq!(1, UnitDependency.check(&context).len());
 }
 
 #[test]
 fn given_dependent_without_a_detected_role_when_it_enables_the_fake_feature_in_dev_dependencies_then_the_missing_role_is_reported()
  {
-    let mut context = read_role_context(Role::Context, Role::Api, DependencyKind::Development);
+    let mut context = read_role_context(Role::Impl, Role::Api, DependencyKind::Development);
     context.project_config.crates[0].role = None;
     context.workspace.members[0].dependencies[0].features = vec!["fake".to_owned()];
     assert_eq!(
@@ -712,10 +651,10 @@ fn given_dependent_without_a_detected_role_when_it_enables_the_fake_feature_in_d
 
 #[test]
 fn given_every_role_pair_when_the_edge_is_a_normal_or_build_fake_feature_then_it_is_reported() {
-    for (from, _) in ROLE_ROWS {
-        for to in ROLE_VARIANTS {
+    for (from, _) in SHAPE_ROWS {
+        for to in ALL_SHAPES {
             for kind in [DependencyKind::Normal, DependencyKind::Build] {
-                let mut context = read_role_context(*from, to, kind);
+                let mut context = read_shape_role_context(*from, to, kind);
                 context.workspace.members[0].dependencies[0].features = vec!["fake".to_owned()];
                 assert_eq!(
                     1,
@@ -734,22 +673,22 @@ fn given_development_fake_feature_edge_the_row_forbids_when_checked_then_the_mes
         (
             Role::Api,
             Role::Impl,
-            "case-consumer (api) may not depend on case-provider (impl): an api crate depends on api, core-api, core and storage-contract crates (unit-dependencies.md, Between units)",
+            "case-consumer (api) may not depend on case-provider (impl): an api crate depends on api and non-platform, non-ui core crates (unit-dependencies.md, Between units)",
         ),
         (
             Role::Impl,
             Role::Technology,
-            "case-consumer (impl) may not depend on case-provider (technology): an impl crate depends on api, core-api and core crates (unit-dependencies.md, Between units)",
+            "case-consumer (impl) may not depend on case-provider (technology): an impl crate depends on api and non-platform, non-ui core crates (unit-dependencies.md, Between units)",
         ),
         (
-            Role::Context,
+            Role::Impl,
             Role::EntryPoint,
-            "case-consumer (context) may not depend on case-provider (entry-point): a context crate depends on api, core-api, core, core-platform and storage-contract crates (unit-dependencies.md, Between units)",
+            "case-consumer (impl) may not depend on case-provider (entry-point): an impl crate depends on api and non-platform, non-ui core crates (unit-dependencies.md, Between units)",
         ),
         (
-            Role::Contract,
+            Role::ProcMacro,
             Role::Technology,
-            "case-consumer (contract) depends on no crate of the project (proc-macro, core, core-api, contract)",
+            "case-consumer (proc-macro) depends on no crate of the project",
         ),
     ] {
         let mut context = read_role_context(from, to, DependencyKind::Development);

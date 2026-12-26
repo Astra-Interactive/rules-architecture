@@ -1,6 +1,6 @@
 use crate::check::model::CheckError;
-use crate::config::model::ProjectConfig;
-use crate::config::util::parse_project_config;
+use crate::config::model::{ProjectConfig, Role};
+use crate::config::util::{DEFAULT_ROLE_KINDS, parse_project_config};
 use crate::test::check::usecase::read_case_context;
 use crate::workspace::model::{Dependency, DependencyKind};
 use crate::workspace::util::parse_toml_file;
@@ -12,7 +12,7 @@ fn read_configuration(
     let mut context = read_case_context("RootFileShape", "pass-tree");
     context.workspace.root_manifest = parse_toml_file(
         "Cargo.toml",
-        &format!("[workspace.metadata.klibs-rules]\nproduct-kind = \"app\"\n{workspace_keys}\n"),
+        &format!("[workspace.metadata.klibs-rules]\n{workspace_keys}\n"),
     )
     .expect("workspace manifest");
     let member = &mut context.workspace.members[0];
@@ -31,8 +31,68 @@ fn read_configuration_error(workspace_keys: &str, package_keys: &str) -> String 
 }
 
 #[test]
+fn given_absent_workspace_metadata_table_when_configuration_is_read_then_defaults_to_empty_lists() {
+    let mut context = read_case_context("RootFileShape", "pass-tree");
+    context.workspace.root_manifest = parse_toml_file(
+        "Cargo.toml",
+        "[workspace]\nresolver = \"3\"\nmembers = [\"modules/sample\"]\n",
+    )
+    .expect("workspace manifest");
+    let config = parse_project_config(&context.workspace).expect("optional workspace metadata");
+    assert!(config.platform_words.is_empty());
+    assert!(config.manifest_exceptions.is_empty());
+    assert_eq!(config.crates.len(), 1);
+}
+
+#[test]
+fn given_removed_workspace_and_package_keys_when_configuration_is_read_then_emits_migration_errors()
+{
+    let product_kind = read_configuration_error("product-kind = \"app\"", "");
+    assert!(
+        product_kind.contains("`product-kind` was removed"),
+        "{product_kind}"
+    );
+    let ws_plural = read_configuration_error("plural-concepts = [\"logs\"]", "");
+    assert!(
+        ws_plural.contains("`plural-concepts` was removed"),
+        "{ws_plural}"
+    );
+    let pkg_plural = read_configuration_error("", "plural-concepts = [\"logs\"]");
+    assert!(
+        pkg_plural.contains("`plural-concepts` was removed"),
+        "{pkg_plural}"
+    );
+    let composition = read_configuration_error("", "role = \"ui\"\ncomposition = \"host\"");
+    assert!(
+        composition.contains("`composition` was removed") && composition.contains("host = true"),
+        "{composition}"
+    );
+    let impl_access =
+        read_configuration_error("", "role = \"ui\"\nimplementation-access = \"none\"");
+    assert!(
+        impl_access.contains("`implementation-access` was removed"),
+        "{impl_access}"
+    );
+}
+
+#[test]
 fn given_role_kinds_in_both_metadata_tables_when_configuration_is_read_then_the_key_is_known() {
     let result = read_configuration("role-kinds = [\"registry\"]", "role-kinds = [\"codec\"]");
+    assert!(result.is_ok(), "{:?}", result.err());
+}
+
+#[test]
+fn given_built_in_default_role_kinds_repeated_in_config_when_configuration_is_read_then_union_is_idempotent()
+ {
+    let list = DEFAULT_ROLE_KINDS
+        .iter()
+        .map(|word| format!("\"{word}\""))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let result = read_configuration(
+        &format!("role-kinds = [{list}]"),
+        &format!("role-kinds = [{list}]"),
+    );
     assert!(result.is_ok(), "{:?}", result.err());
 }
 
@@ -60,7 +120,15 @@ fn given_role_kinds_that_are_not_strings_when_configuration_is_read_then_reports
 #[test]
 fn given_a_role_kind_equal_to_a_fixed_kind_word_when_configuration_is_read_then_reports_the_word() {
     for word in [
-        "api", "model", "usecase", "util", "di", "stub", "fake", "table",
+        "api",
+        "model",
+        "usecase",
+        "util",
+        "di",
+        "stub",
+        "fake",
+        "table",
+        "decorator",
     ] {
         let workspace = read_configuration_error(&format!("role-kinds = [\"{word}\"]"), "");
         assert!(workspace.contains(&format!("\"{word}\"")), "{workspace}");
@@ -171,6 +239,68 @@ fn given_a_role_kind_in_snake_case_or_with_digits_when_configuration_is_read_the
         "",
     );
     assert!(result.is_ok(), "{:?}", result.err());
+}
+
+#[test]
+fn given_platform_and_host_flags_when_configuration_is_read_then_role_limits_and_overrides_apply() {
+    for role in ["core", "impl"] {
+        let config = read_configuration("", &format!("role = \"{role}\"\nplatform = true"))
+            .expect("platform allowed");
+        assert!(config.crates[0].platform);
+    }
+    for role in ["api", "ui", "technology", "entry-point", "proc-macro"] {
+        let error = read_configuration_error("", &format!("role = \"{role}\"\nplatform = true"));
+        assert!(
+            error.contains("`platform` is taken only"),
+            "{role}: {error}"
+        );
+    }
+    let bad_bool = read_configuration_error("", "role = \"impl\"\nplatform = \"yes\"");
+    assert!(
+        bad_bool.contains("`platform` must be a boolean"),
+        "{bad_bool}"
+    );
+
+    let ui_default = read_configuration("", "role = \"ui\"").expect("ui default");
+    assert_eq!(ui_default.crates[0].role, Some(Role::Ui));
+    assert!(!ui_default.crates[0].host);
+
+    let ui_host = read_configuration("", "role = \"ui\"\nhost = true").expect("ui host");
+    assert!(ui_host.crates[0].host);
+
+    for role in [
+        "api",
+        "impl",
+        "core",
+        "technology",
+        "entry-point",
+        "proc-macro",
+    ] {
+        let error = read_configuration_error("", &format!("role = \"{role}\"\nhost = true"));
+        assert!(error.contains("`host` is taken only"), "{role}: {error}");
+    }
+    let bad_host = read_configuration_error("", "role = \"ui\"\nhost = \"true\"");
+    assert!(bad_host.contains("`host` must be a boolean"), "{bad_host}");
+
+    let mut context = read_case_context("RootFileShape", "pass-tree");
+    context.workspace.root_manifest = parse_toml_file(
+        "Cargo.toml",
+        "[workspace.metadata.klibs-rules]\nplatform-words = [\"bukkit\"]\n",
+    )
+    .expect("workspace manifest");
+    context.workspace.members[0].directory = "modules/core/bukkit".to_owned();
+    let detected = parse_project_config(&context.workspace).expect("auto-detected");
+    assert_eq!(detected.crates[0].role, Some(Role::Core));
+    assert!(detected.crates[0].platform);
+
+    context.workspace.members[0].manifest = parse_toml_file(
+        "modules/core/bukkit/Cargo.toml",
+        "[package.metadata.klibs-rules]\nrole = \"core\"\nplatform = false\n",
+    )
+    .expect("override manifest");
+    let overridden = parse_project_config(&context.workspace).expect("overridden");
+    assert_eq!(overridden.crates[0].role, Some(Role::Core));
+    assert!(!overridden.crates[0].platform);
 }
 
 #[test]

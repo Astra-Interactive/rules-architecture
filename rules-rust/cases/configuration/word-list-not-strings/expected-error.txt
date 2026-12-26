@@ -1,1 +1,1 @@
-Cargo.toml:7: `entry-point-words` must be an array of strings
+Cargo.toml:6: `entry-point-words` must be an array of strings

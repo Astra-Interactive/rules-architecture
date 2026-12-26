@@ -137,7 +137,7 @@ fn given_framework_error_impl_when_checked_then_requires_error_kind_of_an_entry_
     ]);
     context.project_config.crates[0].role = Some(Role::EntryPoint);
     assert_placement_findings(&ImplPlacement, "ImplPlacement", &context, &[]);
-    context.project_config.crates[0].role = Some(Role::Context);
+    context.project_config.crates[0].role = Some(Role::Impl);
     assert_placement_findings(
         &ImplPlacement,
         "ImplPlacement",
@@ -196,9 +196,11 @@ fn read_foreign_contract_context(
     path: &str,
     source: &str,
     role: Option<Role>,
+    platform: bool,
 ) -> crate::check::model::RuleContext {
     let mut context = read_placement_context(&[("src/lib.rs", root), (path, source)]);
     context.project_config.crates[0].role = role;
+    context.project_config.crates[0].platform = platform;
     context.project_config.crates[0]
         .technology_words
         .push("futures".to_owned());
@@ -215,6 +217,7 @@ fn given_contract_impl_for_a_foreign_type_alone_in_its_technology_module_when_ch
         "src/futures/inventory_menu_screen.rs",
         FOREIGN_CONTRACT_IMPLEMENTATION,
         None,
+        false,
     );
     assert_placement_findings(&ImplPlacement, "ImplPlacement", &context, &[]);
 }
@@ -226,6 +229,7 @@ fn given_contract_impl_for_a_foreign_type_in_model_when_checked_then_it_is_repor
         "src/model/inventory_menu_screen.rs",
         FOREIGN_CONTRACT_IMPLEMENTATION,
         None,
+        false,
     );
     assert_placement_findings(
         &ImplPlacement,
@@ -243,6 +247,7 @@ fn given_contract_impl_for_a_foreign_type_in_a_file_named_otherwise_when_checked
         "src/futures/screen_adapter.rs",
         FOREIGN_CONTRACT_IMPLEMENTATION,
         None,
+        false,
     );
     assert_placement_findings(
         &ImplPlacement,
@@ -260,6 +265,7 @@ fn given_contract_impl_for_a_foreign_type_beside_a_struct_in_one_file_when_check
         "src/futures/inventory_menu_screen.rs",
         &format!("{FOREIGN_CONTRACT_IMPLEMENTATION}\nstruct Wrapper;"),
         None,
+        false,
     );
     assert_placement_findings(
         &ImplPlacement,
@@ -276,7 +282,8 @@ fn given_contract_impl_for_a_foreign_type_directly_in_a_concept_of_a_platform_cr
         &format!("{FOREIGN_CONTRACT_ROOT} mod screen {{ mod inventory_menu_screen; }}"),
         "src/screen/inventory_menu_screen.rs",
         FOREIGN_CONTRACT_IMPLEMENTATION,
-        Some(Role::Platform),
+        Some(Role::Impl),
+        true,
     );
     assert_placement_findings(&ImplPlacement, "ImplPlacement", &context, &[]);
 }
@@ -288,8 +295,33 @@ fn given_ext_trait_impl_for_a_foreign_type_in_util_when_checked_then_the_new_bra
         "src/util/inventory_ext.rs",
         "pub(crate) trait InventoryExt { fn compute(&self); }\nimpl InventoryExt for futures_executor::Inventory { fn compute(&self) {} }",
         None,
+        false,
     );
     assert_placement_findings(&ImplPlacement, "ImplPlacement", &context, &[]);
+}
+
+#[test]
+fn given_decorator_ext_trait_and_non_ext_trait_impls_when_checked_then_only_non_ext_reports() {
+    let context = read_placement_context(&[
+        (
+            "src/lib.rs",
+            "mod api { pub(crate) trait PaymentGateway {} }\nmod model { pub(crate) struct Order; }\nmod decorator { mod payment_gateway_ext; mod wrong; }",
+        ),
+        (
+            "src/decorator/payment_gateway_ext.rs",
+            "use crate::api::PaymentGateway;\npub(crate) trait PaymentGatewayExt { fn with_retry(self); }\nimpl<T: PaymentGateway> PaymentGatewayExt for std::sync::Arc<T> { fn with_retry(self) {} }\nimpl PaymentGatewayExt for crate::model::Order { fn with_retry(self) {} }",
+        ),
+        (
+            "src/decorator/wrong.rs",
+            "impl std::fmt::Display for crate::model::Order { fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { Ok(()) } }",
+        ),
+    ]);
+    assert_placement_findings(
+        &ImplPlacement,
+        "ImplPlacement",
+        &context,
+        &[("src/decorator/wrong.rs", 1, "Node")],
+    );
 }
 
 #[test]
@@ -307,6 +339,7 @@ fn given_blanket_forwarding_impl_over_a_std_pointer_when_checked_then_the_new_br
                 "use crate::api::MenuScreen;\nimpl<T: MenuScreen + ?Sized> MenuScreen for {self_type} {{}}"
             ),
             None,
+            false,
         );
         assert_placement_findings(&ImplPlacement, "ImplPlacement", &context, &[]);
     }
@@ -321,16 +354,17 @@ fn given_contract_impl_for_a_foreign_type_in_the_test_tree_when_checked_then_onl
         "src/unused.rs",
         "",
         None,
+        false,
     );
     assert_placement_findings(&ImplPlacement, "ImplPlacement", &context, &[]);
 }
 
 #[test]
 fn given_contract_impl_for_a_std_type_when_checked_then_every_role_reports_the_wrapper_message() {
-    for (role, directory) in [
-        (None, "futures"),
-        (Some(Role::Technology), "screen"),
-        (Some(Role::Platform), "screen"),
+    for (role, platform, directory) in [
+        (None, false, "futures"),
+        (Some(Role::Technology), false, "screen"),
+        (Some(Role::Impl), true, "screen"),
     ] {
         let path = format!("src/{directory}/string_menu_screen.rs");
         let context = read_foreign_contract_context(
@@ -338,6 +372,7 @@ fn given_contract_impl_for_a_std_type_when_checked_then_every_role_reports_the_w
             &path,
             "use crate::api::MenuScreen;\nimpl MenuScreen for std::string::String {}",
             role,
+            platform,
         );
         let findings = ImplPlacement.check(&context);
         assert_eq!(findings.len(), 1, "{role:?}: {findings:?}");
@@ -356,6 +391,7 @@ fn given_contract_impl_for_a_prelude_std_type_when_checked_then_the_wrapper_mess
             "src/futures/string_menu_screen.rs",
             &format!("use crate::api::MenuScreen;\nimpl MenuScreen for {self_type} {{}}"),
             None,
+            false,
         );
         let findings = ImplPlacement.check(&context);
         assert_eq!(findings.len(), 1, "{self_type}: {findings:?}");
@@ -381,6 +417,7 @@ fn given_forwarding_impl_over_a_pointer_to_the_same_contract_object_when_checked
             "src/model/forwarding.rs",
             &format!("use crate::api::MenuScreen;\nimpl MenuScreen for {self_type} {{}}"),
             None,
+            false,
         );
         assert_placement_findings(&ImplPlacement, "ImplPlacement", &context, &[]);
     }
@@ -389,6 +426,7 @@ fn given_forwarding_impl_over_a_pointer_to_the_same_contract_object_when_checked
         "src/model/forwarding.rs",
         "use crate::api::MenuScreen;\ntrait Other {}\nimpl MenuScreen for std::sync::Arc<dyn Other> {}",
         None,
+        false,
     );
     assert_eq!(ImplPlacement.check(&other).len(), 1);
 }

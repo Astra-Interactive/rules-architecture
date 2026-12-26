@@ -3,5 +3,4 @@ resolver = "3"
 members = ["modules/runtime-api", "modules/consumer"]
 
 [workspace.metadata.klibs-rules]
-product-kind = "app"
 
