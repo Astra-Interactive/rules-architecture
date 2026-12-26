@@ -1,0 +1,1 @@
+MainShape	instances/cli/src/main.rs:5	shop_cli::main	entry main builds a runtime, constructs/enables the root in one block_on, then disables it synchronously

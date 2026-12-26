@@ -678,6 +678,7 @@ pub(crate) mod module {
     pub(crate) mod rule {
         pub(crate) use api_configuration::ApiConfiguration;
         pub(crate) use associated_factory_function::AssociatedFactoryFunction;
+        pub(crate) use async_runtime_visitor::AsyncRuntimeVisitor;
         pub(crate) use constructor_dependency::ConstructorDependency;
         pub(crate) use contract_placement::ContractPlacement;
         pub(crate) use contract_unit_shape::ContractUnitShape;
@@ -751,6 +752,7 @@ pub(crate) mod module {
         pub(crate) use visibility_tier::VisibilityTier;
         mod api_configuration;
         mod associated_factory_function;
+        mod async_runtime_visitor;
         mod contract_placement;
         mod contract_unit_shape;
         mod core_shape;

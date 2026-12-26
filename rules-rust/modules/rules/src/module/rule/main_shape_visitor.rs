@@ -1,7 +1,8 @@
 use crate::check::model::RuleContext;
-use crate::module::util::is_di_type;
+use crate::module::rule::AsyncRuntimeVisitor;
+use crate::module::util::{is_di_type, lifecycle_implementation};
 use crate::runtime::rule::SelectBranches;
-use crate::source::model::Resolution;
+use crate::source::model::{IndexedItem, Resolution, WorkspaceResolvedPath};
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 
@@ -13,6 +14,7 @@ pub(crate) struct MainShapeVisitor<'context> {
     blocks: usize,
     in_block: bool,
     root: bool,
+    constructed_roots: Vec<WorkspaceResolvedPath>,
     enabled: bool,
     disabled_after: bool,
     roots: std::collections::BTreeSet<String>,
@@ -36,6 +38,7 @@ impl MainShapeVisitor<'_> {
             blocks: 0,
             in_block: false,
             root: false,
+            constructed_roots: Vec::new(),
             enabled: false,
             disabled_after: false,
             roots: std::collections::BTreeSet::new(),
@@ -123,7 +126,7 @@ impl MainShapeVisitor<'_> {
         }
     }
 
-    fn root_target(&self, target: &crate::source::model::WorkspaceResolvedPath) -> bool {
+    fn root_target(&self, target: &WorkspaceResolvedPath) -> bool {
         target.path.item.is_some_and(|identity| {
             let item = &self.context.indexes[target.index].items[identity];
             item.name == self.context.root_module_name()
@@ -131,12 +134,9 @@ impl MainShapeVisitor<'_> {
         })
     }
 
-    fn root_constructor(&self, expression: &syn::Expr) -> bool {
-        let syn::Expr::Call(call) = expression else {
-            return false;
-        };
+    fn find_constructed_roots(&self, call: &syn::ExprCall) -> Vec<WorkspaceResolvedPath> {
         let syn::Expr::Path(callee) = call.func.as_ref() else {
-            return false;
+            return Vec::new();
         };
         if callee
             .path
@@ -144,15 +144,20 @@ impl MainShapeVisitor<'_> {
             .last()
             .is_none_or(|segment| segment.ident != "new")
         {
-            return false;
+            return Vec::new();
         }
         let mut path = callee.path.clone();
         path.segments.pop();
         path.segments.pop_punct();
         self.context
             .resolve_workspace_path(self.ordinal, self.module, &path)
-            .iter()
-            .any(|target| self.root_target(target))
+            .into_iter()
+            .filter(|target| self.root_target(target))
+            .collect()
+    }
+
+    fn root_constructor(&self, expression: &syn::Expr) -> bool {
+        matches!(expression, syn::Expr::Call(call) if !self.find_constructed_roots(call).is_empty())
     }
 
     fn root_expression(&self, expression: &syn::Expr) -> bool {
@@ -294,6 +299,27 @@ impl MainShapeVisitor<'_> {
             && visitor.disabled_after
             && visitor.shutdown_waited
             && !visitor.early_exit
+    }
+
+    pub(crate) fn is_one_shot(
+        context: &RuleContext,
+        ordinal: usize,
+        item: &IndexedItem,
+        function: &syn::ItemFn,
+    ) -> bool {
+        let is_async = function.sig.asyncness.is_some();
+        if is_async || AsyncRuntimeVisitor::uses_runtime(context, ordinal, item) {
+            return false;
+        }
+        let mut visitor = Self::new(context, ordinal, item.module);
+        visitor.visit_block(&function.block);
+        let has_lifecycle = visitor.constructed_roots.iter().any(|target| {
+            target
+                .path
+                .item
+                .is_some_and(|identity| lifecycle_implementation(context, target.index, identity))
+        });
+        !visitor.constructed_roots.is_empty() && !has_lifecycle
     }
 }
 
@@ -440,21 +466,9 @@ impl<'ast> Visit<'ast> for MainShapeVisitor<'_> {
                 self.runtime |= builder;
                 self.builder_calls += usize::from(builder);
             }
-            let constructor = callee
-                .path
-                .segments
-                .last()
-                .is_some_and(|segment| segment.ident == "new");
-            if self.in_block && constructor {
-                let mut path = callee.path.clone();
-                path.segments.pop();
-                path.segments.pop_punct();
-                self.root |= self
-                    .context
-                    .resolve_workspace_path(self.ordinal, self.module, &path)
-                    .iter()
-                    .any(|target| self.root_target(target));
-            }
+            let constructed = self.find_constructed_roots(call);
+            self.root |= self.in_block && !constructed.is_empty();
+            self.constructed_roots.extend(constructed);
         }
         syn::visit::visit_expr_call(self, call);
     }
