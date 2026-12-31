@@ -128,7 +128,7 @@ tasks.withType<Detekt>().configureEach {
 
 tasks.test {
     useJUnitPlatform()
-    // The tests resolve the rules from Maven Local: this version is not on Central yet
+    // The tests resolve the rules from Maven Local: this version is not on Reposilite yet
     dependsOn(
         ":core:publishToMavenLocal",
         ":detekt:publishToMavenLocal",

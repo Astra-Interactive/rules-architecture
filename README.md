@@ -1,4 +1,4 @@
-[![maven_central](https://img.shields.io/maven-central/v/ru.astrainteractive.klibs.rules/detekt?style=flat-square&label=maven%20central)](https://central.sonatype.com/namespace/ru.astrainteractive.klibs.rules)
+[![reposilite](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Freposilite.astrainteractive.ru%2Freleases%2Fru%2Fastrainteractive%2Fklibs%2Frules%2Fdetekt%2Fmaven-metadata.xml&style=flat-square&label=reposilite)](https://reposilite.astrainteractive.ru/#/releases/ru/astrainteractive/klibs/rules)
 [![crates_io](https://img.shields.io/crates/v/klibs-rules?style=flat-square)](https://crates.io/crates/klibs-rules)
 [![kotlin_version](https://img.shields.io/badge/kotlin-2.4.10-blueviolet?style=flat-square)](https://github.com/Astra-Interactive/rules-architecture)
 [![detekt_version](https://img.shields.io/badge/detekt-2.0.0--alpha.6-orange?style=flat-square)](https://detekt.dev)
@@ -13,7 +13,7 @@ where, and naming.
 |          | [Kotlin](#kotlin)                                      | [Rust](#rust)                                               |
 |----------|--------------------------------------------------------|-------------------------------------------------------------|
 | Sources  | [`rules-kotlin`](rules-kotlin)                         | [`rules-rust`](rules-rust)                                  |
-| Ships as | Gradle plugins and libraries on Maven Central          | the `klibs-rules` crate on crates.io                        |
+| Ships as | Gradle plugins and libraries on Reposilite             | the `klibs-rules` crate on crates.io                        |
 | Runs as  | `./gradlew architectureLint`                           | `cargo klibs-rules`                                         |
 | Made of  | detekt rules, Konsist checks, Gradle structure checks  | a required rustc, clippy and rustfmt configuration and rules of its own |
 
@@ -43,7 +43,15 @@ klibs-rules-linter = { id = "ru.astrainteractive.klibs.rules.gradle.linter", ver
 klibs-rules-detekt = { id = "ru.astrainteractive.klibs.rules.gradle.detekt", version.ref = "klibs-rules" }
 ```
 
-The plugins are on Maven Central: add `mavenCentral()` to the `pluginManagement` repositories.
+Add the repository to both `pluginManagement` and `dependencyResolutionManagement` in `settings.gradle.kts`, next to
+`mavenCentral()`: the plugins come from the first, the rules the linter runs from the second.
+
+```kotlin
+repositories {
+    mavenCentral()
+    maven("https://reposilite.astrainteractive.ru/releases")
+}
+```
 
 ### 🛠️ Configuration
 
@@ -754,7 +762,7 @@ cargo test --workspace --locked  # KLIBS_RULES_BLESS=1 rewrites the expected fil
 - A pull request runs the checks of the project it changes: `rules-kotlin/` or `rules-rust/`.
 - A pull request that changes a project also changes its version: `klibs.project.version.string` in
   `rules-kotlin/gradle.properties`, `version` in `rules-rust/modules/rules/Cargo.toml`.
-- A push to `master` releases the changed project: `rules-kotlin` to Maven Central with the tag
+- A push to `master` releases the changed project: `rules-kotlin` to Reposilite with the tag
   `rules-kotlin-<version>`, `rules-rust` to crates.io with the tag `rules-rust-<version>`.
 
 </details>

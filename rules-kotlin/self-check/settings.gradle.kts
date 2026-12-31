@@ -2,6 +2,9 @@ pluginManagement {
     repositories {
         mavenLocal()
         mavenCentral()
+        maven("https://reposilite.astrainteractive.ru/releases") {
+            content { includeGroupAndSubgroups("ru.astrainteractive") }
+        }
         gradlePluginPortal()
     }
     plugins {
@@ -14,6 +17,9 @@ dependencyResolutionManagement {
     repositories {
         mavenLocal()
         mavenCentral()
+        maven("https://reposilite.astrainteractive.ru/releases") {
+            content { includeGroupAndSubgroups("ru.astrainteractive") }
+        }
     }
 }
 
