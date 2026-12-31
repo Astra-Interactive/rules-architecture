@@ -1,7 +1,8 @@
 [versions]
 android-gradle = "9.4.1"
-detekt = "2.0.0-alpha.6" # https://github.com/detekt/detekt - the version klibs-gradleplugin runs
-klibs-gradleplugin = "2.9.1" # https://github.com/makeevrserg/gradle-plugin
+detekt = "2.0.0-alpha.6" # https://github.com/detekt/detekt - the version klibs-rules runs
+klibs-gradleplugin = "2.15.1" # https://github.com/makeevrserg/gradle-plugin
+klibs-rules = "0.43.1" # https://github.com/Astra-Interactive/rules-architecture
 konsist = "0.18.1" # https://github.com/LemonAppDev/konsist
 kotlin-version = "2.5.0" # https://github.com/jetbrains/kotlin
 kover = "0.9.11" # https://github.com/Kotlin/kotlinx-kover
@@ -27,9 +28,9 @@ tests-junit-platform-launcher = { module = "org.junit.platform:junit-platform-la
 tests-kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test" }
 
 [plugins]
-klibs-gradle-detekt = { id = "ru.astrainteractive.gradleplugin.detekt", version.ref = "klibs-gradleplugin" }
 klibs-gradle-java-version = { id = "ru.astrainteractive.gradleplugin.java.version", version.ref = "klibs-gradleplugin" }
 klibs-gradle-publication = { id = "ru.astrainteractive.gradleplugin.publication", version.ref = "klibs-gradleplugin" }
 klibs-gradle-rootinfo = { id = "ru.astrainteractive.gradleplugin.rootinfo", version.ref = "klibs-gradleplugin" }
+klibs-rules-gradle-detekt = { id = "ru.astrainteractive.klibs.rules.gradle.detekt", version.ref = "klibs-rules" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin-version" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

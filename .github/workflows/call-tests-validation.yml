@@ -1,20 +1,29 @@
-name: "Tests"
+name: "tests-validation"
 on:
   workflow_call:
 
+permissions:
+  contents: read
+
 jobs:
-  tests:
-    name: "Run tests and coverage"
-    runs-on: ubuntu-latest
+  tests_validation:
+    name: Run tests on ${{ matrix.platform }}
+    runs-on: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ "ubuntu-latest" ]
+    defaults:
+      run:
+        working-directory: rules-kotlin
     steps:
-      - name: Checkout repository
+      - name: Checkout Git repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up JDK
         uses: ./.github/actions/setup-jdk
-      - name: Make gradlew executable
-        run: chmod +x rules-kotlin/gradlew
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6
+      - name: Give gradle permission
+        run: chmod +x gradlew
       - name: Run tests
-        uses: gradle/gradle-build-action@ac2d340dc04d9e1113182899e983b5400c17cda1 # v3
-        with:
-          build-root-directory: rules-kotlin
-          arguments: test koverVerify --stacktrace
+        run: ./gradlew test koverVerify --stacktrace

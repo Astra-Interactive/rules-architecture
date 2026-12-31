@@ -7,7 +7,7 @@ plugins {
     id("ru.astrainteractive.gradleplugin.java.version")
     id("ru.astrainteractive.gradleplugin.publication")
     id("ru.astrainteractive.gradleplugin.rootinfo")
-    id("ru.astrainteractive.gradleplugin.detekt")
+    id("ru.astrainteractive.klibs.rules.gradle.detekt")
 }
 
 kotlin {
@@ -128,7 +128,7 @@ tasks.withType<Detekt>().configureEach {
 
 tasks.test {
     useJUnitPlatform()
-    // The tests resolve the rules from Maven Local: this version is not on Central yet
+    // The tests resolve the rules from Maven Local: this version is not on Reposilite yet
     dependsOn(
         ":core:publishToMavenLocal",
         ":detekt:publishToMavenLocal",
