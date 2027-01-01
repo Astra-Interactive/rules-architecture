@@ -24,7 +24,7 @@ jobs:
       # Publishes klibs-rules when crates.io does not have its version yet, then tags the commit
       # and creates the GitHub release; does nothing when the version is already published.
       - name: Release the unpublished version
-        uses: release-plz/action@66b324fd6c72d05d2a08568492ecdd62bfb8a62b # v0.5.148
+        uses: release-plz/action@657f8e1af14ddd2a742c9aa156dcf4074329f273 # v0.5.150
         with:
           command: release
           manifest_path: rules-rust/Cargo.toml
